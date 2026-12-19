@@ -1,0 +1,205 @@
+use super::*;
+
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+use crate::domain::BenefitKind;
+use crate::error::{Error, Result};
+
+// ! A row of « What to farm, in order »: the first enabled row that
+// takes a campaign decides its rank. Every kind is listed exactly once.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+#[ts(repr(enum = name))]
+pub enum FarmRowKind {
+    PriorityCategories,
+    InGameItems,
+    Emotes,
+    Linked,
+    Unlinked,
+}
+
+impl FarmRowKind {
+    // ! A new account's rows, in their order (`FarmSettings::default`).
+    pub const ALL: [Self; 5] = [
+        Self::PriorityCategories,
+        Self::InGameItems,
+        Self::Emotes,
+        Self::Linked,
+        Self::Unlinked,
+    ];
+
+    // ! The rows whose « Only my pinned campaigns » option exists.
+    pub const fn pinnable(self) -> bool {
+        matches!(self, Self::Linked | Self::Unlinked)
+    }
+
+    const fn enabled_by_default(self) -> bool {
+        // ! A campaign waiting for the game account to be linked is not farmed
+        // until the user links it (the « Drop waiting for account linking »
+        // alert still fires so they know to).
+        !matches!(self, Self::InGameItems | Self::Emotes | Self::Unlinked)
+    }
+
+    // ! The reward kind a row stands for, when it stands for one: their order
+    // in the list picks a campaign's followed Drop, enabled or not.
+    pub const fn benefit(self) -> Option<BenefitKind> {
+        match self {
+            Self::InGameItems => Some(BenefitKind::InGameItem),
+            Self::Emotes => Some(BenefitKind::Emote),
+            Self::PriorityCategories | Self::Linked | Self::Unlinked => None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+#[ts(rename = "FarmRowType")]
+pub struct FarmRow {
+    pub kind: FarmRowKind,
+    pub enabled: bool,
+    // ! « Only my pinned campaigns »: the row takes only the pinned
+    // campaigns. Always off on a row that is not `pinnable`.
+    pub pinned_only: bool,
+}
+
+impl FarmRow {
+    pub const fn new(kind: FarmRowKind, enabled: bool) -> Self {
+        Self {
+            kind,
+            enabled,
+            pinned_only: false,
+        }
+    }
+}
+
+// ! « Then, order by »: orders the campaigns a row takes with the same standing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default, TS)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+#[ts(repr(enum = name))]
+pub enum FarmSort {
+    #[default]
+    EndingSoonest,
+    LowestRemaining,
+}
+
+// ! « Farm Drops »: above the rows and kept apart from them, so turning
+// it off and on again changes no row.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(default)]
+#[ts(rename = "FarmMastersType")]
+pub struct FarmMasters {
+    pub drops: bool,
+}
+
+impl Default for FarmMasters {
+    fn default() -> Self {
+        Self { drops: true }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(default)]
+#[ts(rename = "FarmSettingsType")]
+pub struct FarmSettings {
+    pub masters: FarmMasters,
+    pub rows: Vec<FarmRow>,
+    pub sort: FarmSort,
+    // ! « Placed by hand »: campaign ids in the order the user dragged
+    // them, ahead of every row.
+    pub campaign_order: Vec<String>,
+    pub pinned_campaign_ids: Vec<String>,
+    // ! The « Priority categories » row, in its order.
+    pub priority_categories: Vec<CategoryEntry>,
+    pub skip_unfinishable: bool,
+}
+
+pub fn default_farm_rows() -> Vec<FarmRow> {
+    FarmRowKind::ALL
+        .into_iter()
+        .map(|kind| FarmRow::new(kind, kind.enabled_by_default()))
+        .collect()
+}
+
+impl Default for FarmSettings {
+    fn default() -> Self {
+        Self {
+            masters: FarmMasters::default(),
+            rows: default_farm_rows(),
+            sort: FarmSort::default(),
+            campaign_order: Vec::new(),
+            pinned_campaign_ids: Vec::new(),
+            priority_categories: Vec::new(),
+            skip_unfinishable: true,
+        }
+    }
+}
+
+impl FarmSettings {
+    pub fn row(&self, kind: FarmRowKind) -> Option<&FarmRow> {
+        self.rows.iter().find(|row| row.kind == kind)
+    }
+
+    pub fn pinned(&self, campaign_id: &str) -> bool {
+        self.pinned_campaign_ids.iter().any(|id| id == campaign_id)
+    }
+
+    // ! The reward kinds in the order their rows are listed, then every other
+    // kind. Within a campaign, Kick credits every reward's watch time at
+    // once: this picks the Drop a campaign is followed by among those needing
+    // the same minutes left, and breaks the last ties between campaigns.
+    pub fn reward_priority(&self) -> Vec<BenefitKind> {
+        let mut kinds: Vec<BenefitKind> = self
+            .rows
+            .iter()
+            .filter_map(|row| row.kind.benefit())
+            .collect();
+
+        for kind in BenefitKind::ALL {
+            if !kinds.contains(&kind) {
+                kinds.push(kind);
+            }
+        }
+
+        kinds
+    }
+
+    pub(super) fn validate(&self) -> Result<()> {
+        if self.rows.len() != FarmRowKind::ALL.len()
+            || FarmRowKind::ALL
+                .iter()
+                .any(|kind| !self.rows.iter().any(|row| row.kind == *kind))
+        {
+            return Err(Error::InvalidRequest(
+                "farm.rows must hold each row once".into(),
+            ));
+        }
+
+        if self
+            .rows
+            .iter()
+            .any(|row| row.pinned_only && !row.kind.pinnable())
+        {
+            return invalid("farm.rows.pinned_only");
+        }
+
+        for (name, list) in [
+            ("farm.campaign_order", &self.campaign_order),
+            ("farm.pinned_campaign_ids", &self.pinned_campaign_ids),
+        ] {
+            if list.len() > LIST_MAX {
+                return invalid(name);
+            }
+
+            list.iter().try_for_each(|entry| short(name, entry))?;
+        }
+
+        if self.priority_categories.len() > LIST_MAX {
+            return invalid("farm.priority_categories");
+        }
+
+        self.priority_categories
+            .iter()
+            .try_for_each(|entry| short_category_entry("farm.priority_categories", entry))
+    }
+}

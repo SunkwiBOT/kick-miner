@@ -1,0 +1,15 @@
+/target
+/node_modules
+/ui/dist
+/miner-connect/dist
+/ui/.svelte-check
+/ui/src/lib/paraglide
+/src-tauri/gen
+/data
+/data-dev
+*.log
+.env
+.DS_Store
+/temp
+/tests/
+__pycache__/

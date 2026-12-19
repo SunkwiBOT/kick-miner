@@ -1,0 +1,35 @@
+pause:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: kick_miner
+          multiple: true
+    duration:
+      selector:
+        duration:
+resume:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: kick_miner
+          multiple: true
+refresh:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: kick_miner
+          multiple: true
+claim_drops:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: kick_miner
+          multiple: true

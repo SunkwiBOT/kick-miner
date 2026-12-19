@@ -1,0 +1,35 @@
+/* ! Every scroll area shows its scrollbar at rest, so a list, a table, a sheet or the page tells at a
+glance that it holds more. A styled WebKit scrollbar is a classic one, never an overlay: it stays shown
+in Chromium, Safari and every webview (WebView2, WKWebView, WebKitGTK), even with macOS's "show scroll
+bars when scrolling". */
+@layer base {
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  /* ! `--border`, not `--muted`: an app's muted tone may be its dialogs' own background. */
+  ::-webkit-scrollbar-track {
+    background: var(--border);
+    border-radius: 8px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--muted-foreground);
+    border: 2px solid transparent;
+    border-radius: 8px;
+    background-clip: padding-box;
+  }
+
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  /* ! Firefox only: Chromium reading `scrollbar-color` would drop the styled scrollbar above for its
+  own, an overlay one on macOS. Inherited, so set once at the root. */
+  @supports not selector(::-webkit-scrollbar) {
+    :root {
+      scrollbar-color: var(--muted-foreground) var(--border);
+    }
+  }
+}

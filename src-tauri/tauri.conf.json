@@ -1,0 +1,83 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Kick Miner",
+  "version": "0.0.0",
+  "identifier": "io.github.sunkwibot.kickminer",
+  "mainBinaryName": "kickminer",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "beforeBuildCommand": "npm run build",
+    "devUrl": "http://localhost:5173",
+    "frontendDist": "../ui/dist"
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEEzQUVBMTkxM0NERDM1RUIKUldUck5kMDhrYUd1bzV3VGU3VVB2eDhwcXcyRHk3bjFGRGJ1ZnVpRmR1UitlWGVqRk50WGVsRWgK",
+      "endpoints": [
+        "https://github.com/SunkwiBOT/kick-miner/releases/latest/download/latest.json"
+      ],
+      "requireSignedVersion": true
+    }
+  },
+  "app": {
+    "withGlobalTauri": false,
+    "windows": [
+      {
+        "label": "main",
+        "title": "Kick Miner",
+        "width": 1180,
+        "height": 760,
+        "minWidth": 900,
+        "minHeight": 560,
+        "resizable": true,
+        "center": true,
+        "visible": false,
+        "dragDropEnabled": false
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' data: https://files.kick.com https://ext.cdn.kick.com https://content.kick.com https://kick.com/img/; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' ipc: http://ipc.localhost; object-src 'none'; base-uri 'self'; form-action 'self'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "createUpdaterArtifacts": true,
+    "targets": ["appimage", "rpm", "deb", "nsis", "app", "dmg"],
+    "icon": [
+      "icons/32x32.png",
+      "icons/16x16.png",
+      "icons/24x24.png",
+      "icons/48x48.png",
+      "icons/64x64.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.png",
+      "icons/512x512.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "category": "Utility",
+    "shortDescription": "Farm Kick Drops, channel points and level XP on as many accounts as you want",
+    "longDescription": "Watches Kick streams without video for you, on as many accounts as you want: farms timed Drops, channel points, level XP and daily rewards, with priorities per category and per channel, auto-claim, Discord and Telegram notifications. No browser needed.",
+    "linux": {
+      "appimage": { "bundleMediaFramework": false },
+      "deb": {
+        "desktopTemplate": "../packaging/kick-miner.desktop"
+      },
+      "rpm": {
+        "epoch": 0,
+        "release": "1",
+        "desktopTemplate": "../packaging/kick-miner.desktop"
+      }
+    },
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "installerHooks": "./windows/hooks.nsh",
+        "languages": ["English", "French", "German", "Spanish", "SpanishInternational", "Portuguese", "PortugueseBR", "Italian", "Dutch", "Polish", "Russian", "Ukrainian", "Czech", "Hungarian", "Romanian", "Bulgarian", "Greek", "Turkish", "Swedish", "Danish", "Norwegian", "Finnish", "SimpChinese", "TradChinese", "Japanese", "Korean", "Thai", "Vietnamese", "Indonesian"],
+        "displayLanguageSelector": false
+      }
+    },
+    "macOS": { "minimumSystemVersion": "13.0" }
+  }
+}

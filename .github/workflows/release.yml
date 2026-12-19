@@ -1,0 +1,675 @@
+name: release
+run-name: release v${{ inputs.version }}${{ inputs.dry_run && ' (dry run)' || '' }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to publish, without the leading v (for example 0.2.0)"
+        required: true
+        type: string
+      notes:
+        description: "Release notes in Markdown (## Features, ## Changes, ## Fixes…); several lines: gh workflow run release.yml -f notes=\"$(cat notes.md)\""
+        required: true
+        type: string
+      dry_run:
+        description: "Build every file from this branch as workflow artifacts only: no tag, release or image. Run it once before the first real release of a repository"
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions: {}
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+      ref: ${{ steps.check.outputs.ref }}
+      tagged: ${{ steps.tag.outputs.tagged }}
+      pubkey: ${{ steps.key.outputs.pubkey }}
+      image: ${{ steps.check.outputs.image }}
+    steps:
+      - name: Check the notes
+        if: ${{ !inputs.dry_run }}
+        env:
+          RELEASE_NOTES: ${{ inputs.notes }}
+        run: |
+          if [ -z "${RELEASE_NOTES//[[:space:]]/}" ]; then
+            echo "::error::a release needs its notes"
+            exit 1
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      # ! Miner Connect's extension is closed source: a tree holding any of its sources is
+      # never released.
+      - name: Check that no extension source ships
+        run: python3 .github/check-public-tree.py
+
+      # ! Every build embeds the updater key picked here, and the signing secret must be its
+      # pair, or no installed copy would accept the update. The public repository ships the key
+      # of src-tauri/tauri.conf.json; any other repository (a fork) signs with its own secret
+      # and names that secret's public key in its `TAURI_UPDATER_PUBKEY` variable.
+      - name: Check the signing key against the updater key
+        id: key
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          REPOSITORY_PUBKEY: ${{ vars.TAURI_UPDATER_PUBKEY }}
+        run: |
+          if [ "$GITHUB_REPOSITORY" = "SunkwiBOT/kick-miner" ]; then
+            pubkey="$(jq -r .plugins.updater.pubkey src-tauri/tauri.conf.json)"
+          else
+            pubkey="${REPOSITORY_PUBKEY:?set the TAURI_UPDATER_PUBKEY variable to the public key of the signing secret of this repository}"
+          fi
+          sudo apt-get update
+          sudo apt-get install -y minisign
+          cli_version="$(jq -r '.packages["node_modules/@tauri-apps/cli"].version' package-lock.json)"
+          mkdir key-check
+          printf 'Kick Miner updater key check\n' > key-check/file
+          npx --yes "@tauri-apps/cli@$cli_version" signer sign key-check/file
+          base64 -d < key-check/file.sig > key-check/file.minisig
+          minisign -V -q -P "$(base64 -d <<< "$pubkey" | tail -n 1)" -m key-check/file -x key-check/file.minisig \
+            || { echo "::error::TAURI_SIGNING_PRIVATE_KEY is not the pair of the updater key this build embeds"; exit 1; }
+          rm -r key-check
+          echo "pubkey=$pubkey" >> "$GITHUB_OUTPUT"
+
+      # ! A dry run builds the branch as it is: its files carry the version it declares.
+      - name: Check the version
+        id: check
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          python3 .github/bump-version.py --check-next "$RELEASE_VERSION"
+          if [ "$DRY_RUN" = "true" ]; then
+            echo "version=$(python3 .github/bump-version.py --current)" >> "$GITHUB_OUTPUT"
+            echo "ref=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=$RELEASE_VERSION" >> "$GITHUB_OUTPUT"
+            echo "ref=v$RELEASE_VERSION" >> "$GITHUB_OUTPUT"
+          fi
+          echo "image=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+
+      # ! The « What's new » window reads the bundled changelog of the version it runs: its notes
+      # must sit under `## v<version>`, not under « Unreleased ».
+      - name: Check the bundled changelog
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: python3 .github/bump-version.py --check-changelog "$RELEASE_VERSION"
+
+      - name: Write it into the project
+        if: ${{ !inputs.dry_run }}
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: python3 .github/bump-version.py "$RELEASE_VERSION"
+
+      - name: Tag the release
+        id: tag
+        if: ${{ !inputs.dry_run }}
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          version="v$RELEASE_VERSION"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No version change to commit"
+          else
+            git commit -m "chore(release): $version"
+          fi
+
+          git tag -a "$version" -m "$version - Kick Miner"
+          # ! Only the tag is pushed: the release commit stays off `main` on purpose.
+          git push origin "refs/tags/$version"
+          echo "tagged=true" >> "$GITHUB_OUTPUT"
+
+      # ! The draft exists before any build starts: each `publish` job finds it and uploads into
+      # it, where two jobs creating it at once would leave two drafts.
+      - name: Create the draft release
+        if: ${{ !inputs.dry_run }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_VERSION: ${{ inputs.version }}
+          RELEASE_NOTES: ${{ inputs.notes }}
+        run: |
+          gh release create "v$RELEASE_VERSION" --draft --verify-tag \
+            --title "v$RELEASE_VERSION - Kick Miner" --notes-file - <<< "$RELEASE_NOTES"
+
+  # ! No job restores a cache: a release builds from its source alone, and nothing another
+  # run wrote can reach the signing key. The checks run beside the builds; `finalize` waits
+  # for them before anything is made public.
+  # ! The code checks (`cargo fmt --check` and `cargo clippy`) run
+  # here too, plus `npm audit`, on every system the release builds for: a
+  # Rust warning or a known vulnerability only on Windows or macOS must still
+  # block the release. `cargo audit` reads the whole Cargo.lock whatever the
+  # system, so it runs once, on Linux. An ARM64 build compiles the same code
+  # as the x64 one of its system, so it adds no check here.
+  checks:
+    name: Checks (${{ matrix.name }})
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux
+            platform: ubuntu-22.04
+          - name: Windows
+            platform: windows-latest
+          - name: macOS
+            platform: macos-latest
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.version.outputs.ref }}
+
+      - name: Install WebKitGTK and packaging tools
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev \
+            librsvg2-dev patchelf rpm file
+
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: "1.100.1"
+          components: rustfmt, clippy
+          # ! A universal macOS binary is linked from both architectures.
+          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+
+      - name: Install the interface dependencies
+        run: npm ci
+
+      - name: Generate the interface messages
+        run: npm run build
+
+      - name: Audit the npm dependencies
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Check Rust
+        run: |
+          cargo fmt --all --check
+          cargo clippy --workspace --all-targets --locked -- -D warnings
+
+      - uses: taiki-e/install-action@17db32337b3715288dea8304bf85edea507ed2df # v2.91.4
+        if: matrix.platform == 'ubuntu-22.04'
+        with:
+          tool: cargo-audit
+
+      - name: Audit Rust dependencies
+        if: matrix.platform == 'ubuntu-22.04'
+        run: cargo audit
+
+  publish:
+    name: ${{ matrix.name }}
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: "Linux x64 (AppImage, deb, rpm)"
+            platform: ubuntu-22.04
+            args: --bundles appimage,rpm,deb -- --locked
+            assets: "kick-miner_[arch][setup][ext]"
+          # ! The same Ubuntu as x64, so both need the same glibc (2.35): Raspberry Pi OS
+          # Bookworm and Debian 12 run them.
+          - name: "Linux ARM64 (AppImage, deb, rpm)"
+            platform: ubuntu-22.04-arm
+            args: --bundles appimage,rpm,deb -- --locked
+            assets: "kick-miner_[arch][setup][ext]"
+          - name: "Windows x64 (installer, portable)"
+            platform: windows-latest
+            args: --bundles nsis -- --locked
+            assets: "kick-miner_[platform]_[arch][setup][ext]"
+            portable: kick-miner_windows_x64_portable.exe
+          - name: "Windows ARM64 (installer, portable)"
+            platform: windows-11-arm
+            args: --bundles nsis -- --locked
+            assets: "kick-miner_[platform]_[arch][setup][ext]"
+            portable: kick-miner_windows_arm64_portable.exe
+          - name: "macOS (dmg, app)"
+            platform: macos-latest
+            # ! The macOS updater installs the signed `.app.tar.gz` that only the `app`
+            # bundle produces.
+            args: --bundles app,dmg --target universal-apple-darwin -- --locked
+            assets: "kick-miner_macos_[arch][setup][ext]"
+    runs-on: ${{ matrix.platform }}
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.version.outputs.ref }}
+
+      - name: Install WebKitGTK and packaging tools
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev \
+            librsvg2-dev patchelf rpm file
+
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: "1.100.1"
+          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+
+      - name: Install the interface dependencies
+        run: npm ci
+
+      # ! The updater key the `version` job checked against the signing secret, and the feed of the
+      # repository publishing this release: its latest.json is signed with that key's secret.
+      - name: Embed the updater key and feed
+        shell: bash
+        env:
+          UPDATER_PUBKEY: ${{ needs.version.outputs.pubkey }}
+        run: |
+          printf '{"plugins":{"updater":{"pubkey":"%s","endpoints":["https://github.com/%s/releases/latest/download/latest.json"]}}}' \
+            "$UPDATER_PUBKEY" "$GITHUB_REPOSITORY" > updater-key.json
+
+      # ! Without a tag (dry run) tauri-action creates no release and uploads the files as
+      # workflow artifacts, named like the release assets.
+      - name: Build, sign and publish
+        uses: tauri-apps/tauri-action@2bdb93444bec41549fade7826d20ae1631b599eb # v1.0.1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NO_STRIP: "true"
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tagName: ${{ !inputs.dry_run && format('v{0}', needs.version.outputs.version) || '' }}
+          releaseDraft: true
+          prerelease: false
+          # ! The builds would each rewrite the shared latest.json and could drop each other's
+          # systems: `finalize` writes it once, from the .sig files uploaded here, then deletes them.
+          uploadUpdaterJson: false
+          uploadUpdaterSignatures: true
+          # ! A fixed file name without the product name's "&": GitHub drops it from
+          # asset names but tauri-action does not. No version either, so the README links
+          # to `releases/latest/download/<name>` always find the file.
+          releaseAssetNamePattern: ${{ matrix.assets }}
+          uploadWorkflowArtifacts: ${{ inputs.dry_run }}
+          workflowArtifactNamePattern: ${{ matrix.assets }}
+          args: --config updater-key.json ${{ matrix.args }}
+
+      # ! Tauri names each Linux package after its own architecture name (`amd64`, `x86_64`,
+      # `aarch64`, `arm64`): the release names them all `linux_x64`/`linux_arm64`, their
+      # signatures too so `finalize` finds them beside them. The release page shows an
+      # asset's label, set at upload to its first name: it is renamed too.
+      - name: Name the Linux packages after their system
+        if: ${{ !inputs.dry_run && runner.os == 'Linux' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          case "$RUNNER_ARCH" in
+            X64) arch=x64 froms="amd64.AppImage amd64.deb x86_64.rpm" ;;
+            ARM64) arch=arm64 froms="aarch64.AppImage arm64.deb aarch64.rpm" ;;
+            *) echo "::error::no Linux package name for $RUNNER_ARCH"; exit 1 ;;
+          esac
+          for from in $froms; do
+            for suffix in "" .sig; do
+              name="kick-miner_$from$suffix"
+              url="$(gh release view "v$RELEASE_VERSION" --json assets \
+                --jq ".assets[] | select(.name == \"$name\") | .apiUrl")"
+              : "${url:?the draft has no $name}"
+              new="kick-miner_linux_$arch.${from#*.}$suffix"
+              gh api --method PATCH "repos/$GH_REPO/releases/assets/${url##*/}" \
+                -f name="$new" -f label="$new" > /dev/null
+            done
+          done
+
+      - name: Name the portable Windows executable
+        if: matrix.portable
+        shell: bash
+        env:
+          PORTABLE: ${{ matrix.portable }}
+        run: cp target/release/kickminer.exe "$PORTABLE"
+
+      - name: Attach the portable Windows executable
+        if: ${{ matrix.portable && !inputs.dry_run }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PORTABLE: ${{ matrix.portable }}
+          RELEASE_VERSION: ${{ needs.version.outputs.version }}
+        run: gh release upload "v$RELEASE_VERSION" "$PORTABLE" --clobber
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ matrix.portable && inputs.dry_run }}
+        with:
+          name: ${{ matrix.portable }}
+          path: ${{ matrix.portable }}
+          if-no-files-found: error
+          retention-days: 7
+
+  # ! The image is pushed by digest only: `finalize` tags it once the checks pass, so a
+  # withdrawn run never tags anything. A dry run pushes nothing.
+  docker:
+    needs: version
+    runs-on: ubuntu-latest
+    outputs:
+      digest: ${{ steps.build.outputs.digest }}
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.version.outputs.ref }}
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+        with:
+          # ! Its binfmt image cache is on by default: a release restores nothing another run wrote.
+          cache-image: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        if: ${{ !inputs.dry_run }}
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # ! One build for both: the image is pushed, and the server binary it runs is kept for
+      # the release, one folder per platform (`linux_amd64`, `linux_arm64`). The Dockerfile
+      # links it statically against musl, so it runs on any Linux of that architecture.
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        id: build
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          outputs: |
+            ${{ !inputs.dry_run && format('type=image,name={0},push-by-digest=true,name-canonical=true,push=true', needs.version.outputs.image) || '' }}
+            type=local,dest=server
+
+      - name: Name the server binaries like the release assets
+        run: |
+          mkdir release
+          install -m 755 server/linux_amd64/kick-miner release/kick-miner-server_linux_x64
+          install -m 755 server/linux_arm64/kick-miner release/kick-miner-server_linux_arm64
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: kick-miner-server_linux_x64
+          path: release/kick-miner-server_linux_x64
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: kick-miner-server_linux_arm64
+          path: release/kick-miner-server_linux_arm64
+          if-no-files-found: error
+          retention-days: 7
+
+  # ! Miner Connect's userscript, one readable file attached to every release: Kick Miner and
+  # the userscript's own `@updateURL` read it at `releases/latest/download/miner-connect.user.js`.
+  userscript:
+    needs: version
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.version.outputs.ref }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+      - name: Install the interface dependencies
+        run: npm ci
+      - name: Build the userscript
+        run: npm run userscript:build
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: miner-connect.user.js
+          path: miner-connect/dist/miner-connect.user.js
+          if-no-files-found: error
+          retention-days: 7
+
+  dry-run:
+    needs: [version, checks, publish, docker, userscript]
+    if: ${{ inputs.dry_run }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    steps:
+      - name: List the files a release would get
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          # ! The Linux packages are only renamed on a real release's assets: normalize the
+          # names here too, so a dry run lists the same files a release would get.
+          names="$(gh api --paginate "repos/$GH_REPO/actions/runs/$RUN_ID/artifacts" --jq '.artifacts[].name' \
+            | sed -E 's/^kick-miner_(amd64|x86_64)\./kick-miner_linux_x64./; s/^kick-miner_(aarch64|arm64)\./kick-miner_linux_arm64./' \
+            | sort)"
+          echo "$names"
+          {
+            echo "### Files a release would get"
+            echo
+            while read -r name; do echo "- \`$name\`"; done <<< "$names"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  finalize:
+    needs: [version, checks, publish, docker, userscript]
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: kick-miner-server_*
+          merge-multiple: true
+          path: server
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: miner-connect.user.js
+          path: userscript
+
+      # ! No latest.json entry: the server never replaces itself. Docker users pull the new
+      # image; a systemd install replaces this file and restarts the service.
+      - name: Attach the server binaries
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_VERSION: ${{ needs.version.outputs.version }}
+        run: gh release upload "v$RELEASE_VERSION" --clobber server/*
+
+      - name: Attach Miner Connect's userscript
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_VERSION: ${{ needs.version.outputs.version }}
+        run: gh release upload "v$RELEASE_VERSION" --clobber userscript/miner-connect.user.js
+
+      # ! The only writer of latest.json, once every build is in the draft: each entry points at
+      # the public download (the API URLs are limited to 60 requests an hour per IP) and carries
+      # the signature uploaded beside its file. A missing file or signature stops the release.
+      - name: Write latest.json and sign the portable copies
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_VERSION: ${{ needs.version.outputs.version }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          tag="v$RELEASE_VERSION"
+          base="https://github.com/$GH_REPO/releases/download/$tag"
+          macos="kick-miner_macos_universal.app.tar.gz"
+          # ! Each updater key and the asset it installs. The portable keys are the ones
+          # `updates.rs` builds from its architecture.
+          entries="
+            linux-x86_64=kick-miner_linux_x64.AppImage
+            linux-x86_64-appimage=kick-miner_linux_x64.AppImage
+            linux-x86_64-deb=kick-miner_linux_x64.deb
+            linux-x86_64-rpm=kick-miner_linux_x64.rpm
+            linux-aarch64=kick-miner_linux_arm64.AppImage
+            linux-aarch64-appimage=kick-miner_linux_arm64.AppImage
+            linux-aarch64-deb=kick-miner_linux_arm64.deb
+            linux-aarch64-rpm=kick-miner_linux_arm64.rpm
+            windows-x86_64=kick-miner_windows_x64-setup.exe
+            windows-x86_64-nsis=kick-miner_windows_x64-setup.exe
+            windows-x86_64-portable=kick-miner_windows_x64_portable.exe
+            windows-aarch64=kick-miner_windows_arm64-setup.exe
+            windows-aarch64-nsis=kick-miner_windows_arm64-setup.exe
+            windows-aarch64-portable=kick-miner_windows_arm64_portable.exe
+            darwin-aarch64=$macos
+            darwin-aarch64-app=$macos
+            darwin-x86_64=$macos
+            darwin-x86_64-app=$macos
+            darwin-universal=$macos
+            darwin-universal-app=$macos
+          "
+          portables="kick-miner_windows_x64_portable.exe kick-miner_windows_arm64_portable.exe"
+
+          mkdir draft
+          gh release view "$tag" --json assets --jq '.assets[].name' > draft/assets.txt
+          gh release download "$tag" --pattern '*.sig' --dir draft
+
+          # ! A portable copy ships no Tauri bundle the CLI signs on its own during `publish`:
+          # each is signed here instead, against the same version, so the app can verify it like
+          # every other platform. `--app-version` is what `requireSignedVersion` checks against.
+          cli_version="$(jq -r '.packages["node_modules/@tauri-apps/cli"].version' package-lock.json)"
+          for portable in $portables; do
+            gh release download "$tag" --pattern "$portable" --dir draft
+            npx --yes "@tauri-apps/cli@$cli_version" signer sign --app-version "$RELEASE_VERSION" "draft/$portable"
+          done
+
+          platforms='{}'
+          for entry in $entries; do
+            key="${entry%%=*}"
+            asset="${entry#*=}"
+            grep -qxF "$asset" draft/assets.txt || { echo "::error::the draft has no $asset for $key"; exit 1; }
+            [ -s "draft/$asset.sig" ] || { echo "::error::$asset has no signature for $key"; exit 1; }
+            platforms="$(jq --arg key "$key" --arg url "$base/$asset" --rawfile signature "draft/$asset.sig" \
+              '.[$key] = {url: $url, signature: $signature}' <<< "$platforms")"
+          done
+
+          jq -n --arg version "$RELEASE_VERSION" \
+            --arg notes "$(gh release view "$tag" --json body --jq .body)" \
+            --arg pub_date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --argjson platforms "$platforms" \
+            '{version: $version, notes: $notes, pub_date: $pub_date, platforms: $platforms}' > latest.json
+          gh release upload "$tag" latest.json --clobber
+
+          # ! The signatures live in latest.json only: the release does not list them.
+          grep '\.sig$' draft/assets.txt | while read -r signature; do
+            gh release delete-asset "$tag" "$signature" --yes
+          done
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # ! The release text names the versioned image: it exists before the release goes public.
+      - name: Tag the image with its version
+        env:
+          IMAGE: ${{ needs.version.outputs.image }}
+          DIGEST: ${{ needs.docker.outputs.digest }}
+          RELEASE_VERSION: ${{ needs.version.outputs.version }}
+        run: docker buildx imagetools create --tag "$IMAGE:$RELEASE_VERSION" "$IMAGE@${DIGEST:?docker pushed no digest}"
+
+      - name: Publish the complete release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_VERSION: ${{ needs.version.outputs.version }}
+        run: gh release edit "v$RELEASE_VERSION" --draft=false
+
+      - name: Tag the image as latest
+        env:
+          IMAGE: ${{ needs.version.outputs.image }}
+          DIGEST: ${{ needs.docker.outputs.digest }}
+        run: docker buildx imagetools create --tag "$IMAGE:latest" "$IMAGE@$DIGEST"
+
+  # ! Runs only once the image is live and the release published, since the app's
+  # Dockerfile builds on top of that image. Needs no checks for the dry-run branch:
+  # a dry run never reaches `finalize`.
+  home-assistant:
+    needs: [version, finalize]
+    if: ${{ !inputs.dry_run && github.repository == 'SunkwiBOT/kick-miner' }}
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Check the apps token
+        id: token
+        env:
+          HA_APPS_TOKEN: ${{ secrets.HA_APPS_TOKEN }}
+        run: |
+          if [ -z "$HA_APPS_TOKEN" ]; then
+            echo "::notice::HA_APPS_TOKEN is not set, skipping the Home Assistant app release"
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.token.outputs.present == 'true'
+        with:
+          repository: SunkwiBOT/home-assistant-apps
+          token: ${{ secrets.HA_APPS_TOKEN }}
+
+      - name: Release the app
+        if: steps.token.outputs.present == 'true'
+        env:
+          RELEASE_VERSION: ${{ needs.version.outputs.version }}
+          RELEASE_NOTES: ${{ inputs.notes }}
+        run: |
+          .github/scripts/release.sh kick "$RELEASE_VERSION" <<< "$RELEASE_NOTES"
+          git push origin HEAD:main
+
+  # ! After a failed run start a NEW run: "Re-run failed jobs" would check out
+  # the withdrawn tag and fail. Past "Publish the complete release" a new run is
+  # refused (the version is published): the steps left are done by hand.
+  withdraw:
+    needs: [version, checks, publish, docker, userscript, finalize]
+    # ! Only a run that created its own tag may remove it: a refused version must
+    # never delete the release already published under that number. A dry run tags nothing.
+    # `always()`: a job GitHub itself cancels (no runner) skips `finalize` without failing
+    # the run's other jobs, and `failure()` / `cancelled()` both stay false then.
+    if: ${{ always() && needs.version.outputs.tagged == 'true' && needs.finalize.result != 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Remove the tag and the draft release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          draft="$(gh release view "v$RELEASE_VERSION" --json isDraft --jq .isDraft 2>/dev/null || echo missing)"
+          if [ "$draft" = "false" ]; then
+            echo "v$RELEASE_VERSION is already published: nothing to withdraw"
+            exit 0
+          fi
+          gh release delete "v$RELEASE_VERSION" --yes --cleanup-tag || true
+          gh api -X DELETE "repos/$GH_REPO/git/refs/tags/v$RELEASE_VERSION" || true

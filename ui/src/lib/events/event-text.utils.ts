@@ -1,0 +1,499 @@
+import { BetResult } from "../bindings/BetResult";
+import { EventKind } from "../bindings/EventKind";
+import { FarmRowKind } from "../bindings/FarmRowKind";
+import { MinerKind } from "../bindings/MinerKind";
+import { Notice } from "../bindings/Notice";
+import type { MinerEventType } from "../bindings/MinerEventType";
+import { PointsPause } from "../bindings/PointsPause";
+import { PointsReason } from "../bindings/PointsReason";
+import { PredictionSkip } from "../bindings/PredictionSkip";
+import { PauseReason } from "../bindings/PauseReason";
+import { QueueBlock } from "../bindings/QueueBlock";
+import { campaignOf, catalogueCampaign } from "../catalogue/catalogue.svelte";
+import { reasonLabel } from "./event-reasons.utils";
+import { describeCode } from "../errors/errors.utils";
+import { number } from "../format.utils";
+import { t } from "../i18n/i18n.svelte";
+import { channelUrl } from "../../platform/links";
+import { account } from "../state/app.svelte";
+import { openCampaignSheet } from "../state/sheets";
+import { campaignOwnImage } from "../../platform/campaigns";
+import { PictureKind } from "../../components/ui/picture.constants";
+import { relativeTime } from "../time/time.utils";
+import { textCategory } from "../catalogue/categories.utils";
+import {
+  categoryMarker,
+  escapeEmphasis,
+  linkMarker,
+  personMarker,
+  strong,
+  type LinkTargetType,
+  type TextCategoryType,
+  type TextLinkType,
+  type TextPersonType,
+  type TextPictureType,
+} from "../text.utils";
+
+type ShortLongTextType = [short: () => string, long: (args: { channel: string }) => string];
+
+const WATCH_POINTS_TEXTS: Record<PointsReason, ShortLongTextType> = {
+  [PointsReason.SUBSCRIBED]: [t.ev_watch_points_subscribed_short, t.ev_watch_points_subscribed],
+  [PointsReason.LIST_ORDER]: [t.ev_watch_points_list_order_short, t.ev_watch_points_list_order],
+  [PointsReason.MILESTONE_REACHED]: [
+    t.ev_watch_points_milestone_reached_short,
+    t.ev_watch_points_milestone_reached,
+  ],
+  [PointsReason.FOLLOWED]: [t.ev_watch_points_followed_short, t.ev_watch_points_followed],
+};
+
+type BoldType = (value: string | number | undefined) => string | undefined;
+
+const noBetReason = (event: MinerEventType, bold: BoldType): string | undefined => {
+  const { skip, balance, count, required } = event.context;
+  const minimum = bold(required);
+
+  switch (skip) {
+    case PredictionSkip.PREDICTIONS_OFF:
+      return t.ev_no_bet_predictions_off();
+    case PredictionSkip.PAUSED:
+      return t.ev_no_bet_paused();
+    case PredictionSkip.NOT_ENOUGH_POINTS:
+      return minimum && balance !== undefined
+        ? t.ev_no_bet_not_enough_points({ balance: bold(balance) ?? "", minimum })
+        : undefined;
+    case PredictionSkip.TOO_FEW_BETTORS:
+      return minimum && count !== undefined
+        ? t.ev_no_bet_too_few_bettors({ bettors: bold(count) ?? "", minimum })
+        : undefined;
+    case PredictionSkip.NO_OUTCOME:
+      return t.ev_no_bet_no_outcome();
+    case PredictionSkip.FILTERED:
+      return t.ev_no_bet_filtered();
+    case PredictionSkip.STAKE_TOO_SMALL:
+      return minimum ? t.ev_no_bet_stake_too_small({ minimum }) : undefined;
+    case PredictionSkip.CLOSED_BEFORE_BET_TIME:
+      return t.ev_no_bet_closed_before_bet_time();
+    case PredictionSkip.BET_REFUSED:
+      return t.ev_no_bet_bet_refused();
+    case PredictionSkip.EXCLUDED:
+      return t.ev_no_bet_excluded();
+    case PredictionSkip.BET_FAILED:
+    case undefined:
+      return undefined;
+  }
+};
+
+type EventLinkTargetType = LinkTargetType | null;
+
+const campaignSheet = (event: MinerEventType): EventLinkTargetType => {
+  const id = event.context.campaign_id;
+  const owner = account(event.account_id);
+  const campaign =
+    id === undefined ? undefined : owner ? campaignOf(owner, id) : catalogueCampaign(id);
+
+  return campaign ? { open: () => openCampaignSheet(campaign, owner?.id ?? null) } : null;
+};
+
+// ! A sentence and what its markers name: links, people (a round avatar) and games (box art).
+export type EventTextType = {
+  text: string;
+  links: TextLinkType[];
+  people: TextPersonType[];
+  categories: TextCategoryType[];
+};
+
+export type EventTextOptionsType = {
+  channelShown: boolean;
+  linked: boolean;
+  // ! An event's game stands in its own column (`eventGame`) where the surface
+  // has one; anywhere else (a toast, a chart's tooltip) the sentence names it.
+  gameShown: boolean;
+};
+
+export const eventText = (
+  event: MinerEventType,
+  { channelShown, linked, gameShown }: EventTextOptionsType,
+): EventTextType => {
+  const context = event.context;
+  const links: TextLinkType[] = [];
+  const categories: TextCategoryType[] = [];
+
+  const named = (label: string | undefined, target: EventLinkTargetType): string | undefined => {
+    if (label === undefined) {
+      return undefined;
+    }
+
+    if (linked && target) {
+      links.push({ label, ...target });
+
+      return linkMarker(links.length - 1);
+    }
+
+    return strong(label);
+  };
+
+  const bold = (value: string | number | undefined): string | undefined =>
+    value === undefined ? undefined : strong(typeof value === "number" ? number(value) : value);
+
+  const campaignTarget = linked ? campaignSheet(event) : null;
+  const channel = named(
+    context.channel_name ?? context.channel,
+    context.channel ? { url: channelUrl(context.channel) } : null,
+  );
+  const drop = named(context.drop_name, campaignTarget);
+  const campaign = drop
+    ? bold(context.campaign_name)
+    : named(context.campaign_name, campaignTarget);
+  const fallback = escapeEmphasis(event.title);
+
+  const channelOnly = ([short, long]: ShortLongTextType): string =>
+    channel ? (channelShown ? short() : long({ channel })) : fallback;
+
+  const pick = <A extends object>(
+    [short, long]: [(args: A) => string, (args: A & { channel: string }) => string],
+    args: A,
+  ): string => (channel ? (channelShown ? short(args) : long({ ...args, channel })) : fallback);
+
+  const text = ((): string => {
+    switch (event.kind) {
+      case EventKind.WATCH_STARTED:
+        if (campaign) {
+          return pick([t.ev_watch_drop_short, t.ev_watch_drop], { campaign });
+        }
+
+        if (!context.watch_reason) {
+          return context.miner === MinerKind.LEVEL
+            ? channelOnly([t.ev_watch_idle_short, t.ev_watch_idle])
+            : fallback;
+        }
+
+        return channelOnly(WATCH_POINTS_TEXTS[context.watch_reason]);
+      case EventKind.WATCH_STOPPED:
+        return channelOnly([t.ev_watch_stopped_short, t.ev_watch_stopped]);
+      case EventKind.DROP_CLAIMED:
+        return drop && campaign ? t.ev_drop_claimed({ drop, campaign }) : fallback;
+      case EventKind.CAMPAIGN_FINISHED:
+        return campaign ? t.ev_campaign_finished({ campaign }) : fallback;
+      case EventKind.CAMPAIGN_SET_ASIDE:
+        return campaign && context.set_aside_until && context.required !== undefined
+          ? t.ev_campaign_set_aside({
+              campaign,
+              minutes: bold(context.required) ?? "",
+              retryTime: strong(
+                relativeTime(context.set_aside_until, new Date(event.at).getTime()),
+              ),
+            })
+          : fallback;
+      case EventKind.CAMPAIGN_RETRIED:
+        return campaign ? t.ev_campaign_retried({ campaign }) : fallback;
+      case EventKind.DROP_UNLINKED:
+        return drop && campaign ? t.ev_drop_unlinked({ drop, campaign }) : fallback;
+      case EventKind.CAMPAIGN_UNLINKED:
+        if (!campaign || context.farm_row !== FarmRowKind.PRIORITY_CATEGORIES) {
+          return fallback;
+        }
+
+        return gameShown || !context.category
+          ? t.ev_campaign_unlinked_priority({ campaign })
+          : t.ev_campaign_unlinked_priority_game({
+              campaign,
+              game: categoryMarker(
+                categories.push(
+                  textCategory({
+                    name: context.category,
+                    box_art_url: context.art,
+                    slug: context.category_slug,
+                  }),
+                ) - 1,
+              ),
+            });
+      case EventKind.DROP_PROGRESS:
+        if (context.current === undefined || context.required === undefined) {
+          return fallback;
+        }
+
+        return drop
+          ? t.ev_drop_progress({
+              drop,
+              current: bold(context.current) ?? "",
+              required: bold(context.required) ?? "",
+            })
+          : t.ev_drop_progress_unknown({
+              current: bold(context.current) ?? "",
+              required: bold(context.required) ?? "",
+            });
+      case EventKind.ERROR:
+        if (context.notice === Notice.BET_FAILED) {
+          return channelOnly([t.ev_bet_failed_short, t.ev_bet_failed]);
+        }
+
+        if (context.notice === Notice.CLOCK_SKEW && context.required !== undefined) {
+          return t.ev_clock_skew({ minutes: bold(context.required) ?? "" });
+        }
+
+        if (context.problem) {
+          return describeCode(context.problem);
+        }
+
+        return drop && context.drop_id && context.status
+          ? t.ev_claim_refused({ drop, status: strong(context.status) })
+          : fallback;
+      case EventKind.POINTS_EARNED: {
+        if (context.earned === undefined) {
+          return fallback;
+        }
+
+        const reason = context.reason;
+
+        return reason !== undefined
+          ? pick([t.ev_points_reason_short, t.ev_points_reason], {
+              count: context.earned,
+              points: bold(context.earned) ?? "",
+              reason: reasonLabel(reason),
+            })
+          : pick([t.ev_points_short, t.ev_points], {
+              count: context.earned,
+              points: bold(context.earned) ?? "",
+            });
+      }
+      case EventKind.POINTS_SPENT: {
+        if (context.spent !== undefined) {
+          return pick([t.ev_points_spent_short, t.ev_points_spent], {
+            count: context.spent,
+            points: bold(context.spent) ?? "",
+          });
+        }
+
+        if (context.balance === undefined) {
+          return fallback;
+        }
+
+        return pick([t.ev_points_spent_balance_short, t.ev_points_spent_balance], {
+          balance: bold(context.balance) ?? "",
+        });
+      }
+      case EventKind.PREDICTION_PLACED: {
+        if (context.points === undefined) {
+          return fallback;
+        }
+
+        return pick([t.ev_bet_placed_short, t.ev_bet_placed], {
+          count: context.points,
+          points: bold(context.points) ?? "",
+          outcome: bold(context.outcome) ?? "",
+        });
+      }
+      case EventKind.PREDICTION_SKIPPED: {
+        const reason = noBetReason(event, bold);
+
+        return reason ? pick([t.ev_no_bet_short, t.ev_no_bet], { reason }) : fallback;
+      }
+      case EventKind.PREDICTION_RESULT: {
+        if (context.bet_result === BetResult.WIN) {
+          const won = context.points_won ?? 0;
+
+          return t.ev_bet_won({ count: won, points: bold(won) ?? "" });
+        }
+
+        if (context.bet_result === BetResult.LOSE) {
+          const lost = context.staked ?? 0;
+
+          return t.ev_bet_lost({ count: lost, points: bold(lost) ?? "" });
+        }
+
+        return context.bet_result === BetResult.REFUND ? t.ev_bet_refund() : fallback;
+      }
+      case EventKind.CHAT_MENTION:
+        if (!context.chatter) {
+          return fallback;
+        }
+
+        return pick([t.ev_chat_mention_short, t.ev_chat_mention], {
+          chatter: strong(context.chatter),
+        });
+      case EventKind.STREAM_ONLINE:
+        return channelOnly([t.ev_online_short, t.ev_online]);
+      case EventKind.STREAM_OFFLINE:
+        return channelOnly([t.ev_offline_short, t.ev_offline]);
+      case EventKind.LOGIN_COMPLETED:
+        return t.ev_login({ login: strong(context.account_name ?? event.account_login) });
+      case EventKind.SESSION_EXPIRED:
+        return t.ev_session_expired();
+      case EventKind.UPDATE_AVAILABLE:
+        return context.version
+          ? t.ev_update_available({ version: strong(context.version) })
+          : fallback;
+      case EventKind.VERSION_UPDATED:
+        return context.version && context.previous_version
+          ? t.ev_version_updated({
+              version: strong(context.version),
+              previous: strong(context.previous_version),
+            })
+          : fallback;
+      case EventKind.INFO:
+        if (context.notice === Notice.SESSION_VALID_AGAIN) {
+          return t.ev_session_valid_again();
+        }
+
+        if (
+          context.notice === Notice.GOAL_RESUMED &&
+          context.balance !== undefined &&
+          context.required !== undefined
+        ) {
+          return pick([t.ev_goal_resumed_short, t.ev_goal_resumed], {
+            balance: bold(context.balance) ?? "",
+            goal: bold(context.required) ?? "",
+          });
+        }
+
+        if (campaign && context.queue_block === QueueBlock.NO_LIVE_CHANNEL) {
+          return t.ev_campaign_no_live_channel({ campaign });
+        }
+
+        if (campaign && context.points_pause === PointsPause.DROPS_SESSION) {
+          return pick([t.ev_points_paused_drops_short, t.ev_points_paused_drops], { campaign });
+        }
+
+        if (campaign && context.points_pause === PointsPause.EXCLUDED) {
+          return pick([t.ev_points_paused_excluded_short, t.ev_points_paused_excluded], {
+            campaign,
+          });
+        }
+
+        return campaign && context.queue_block === QueueBlock.ONE_CAMPAIGN_AT_A_TIME
+          ? t.ev_campaign_waiting({ campaign })
+          : fallback;
+      case EventKind.PAUSED:
+        if (context.pause_reason === PauseReason.QUIET_WINDOW) {
+          return t.ev_paused_quiet_window();
+        }
+
+        if (context.pause_reason === PauseReason.UNREADABLE_PROXY) {
+          return t.ev_paused_unreadable_proxy();
+        }
+
+        if (context.pause_until) {
+          return t.ev_paused_scheduled({
+            resumeTime: strong(relativeTime(context.pause_until, new Date(event.at).getTime())),
+          });
+        }
+
+        return t.status_paused();
+      case EventKind.RESUMED:
+        return t.ev_resumed();
+      case EventKind.LEVEL_UP:
+        return context.level !== undefined && context.previous_level !== undefined
+          ? t.ev_level_up({
+              level: bold(context.level) ?? "",
+              previous: bold(context.previous_level) ?? "",
+            })
+          : fallback;
+      case EventKind.REWARD_CLAIMED: {
+        const challenge = context.challenge_name ?? "";
+
+        return context.reward_name
+          ? t.ev_reward_claimed({
+              reward: strong(context.reward_name),
+              challenge: strong(challenge),
+            })
+          : t.ev_reward_claimed_unknown({ reward: strong(challenge) });
+      }
+      case EventKind.MILESTONE_REACHED:
+        return context.required !== undefined
+          ? pick([t.ev_milestone_points_short, t.ev_milestone_points], {
+              points: bold(context.required) ?? "",
+            })
+          : fallback;
+    }
+  })();
+
+  return { text, links, people: [], categories };
+};
+
+// ! An event as its toast tells it: one sentence led by the account (its picture inline), the
+// names it is about bold, its game with its box art. Kinds that never toast read as in the Journal.
+export const eventNotice = (event: MinerEventType): EventTextType => {
+  const context = event.context;
+  const people: TextPersonType[] = [
+    {
+      name: context.account_name ?? event.account_login,
+      avatar: context.account_avatar,
+      channel: null,
+    },
+  ];
+  const categories: TextCategoryType[] = [];
+  const links: TextLinkType[] = [];
+  const owner = account(event.account_id);
+  const found =
+    context.campaign_id === undefined
+      ? undefined
+      : owner
+        ? campaignOf(owner, context.campaign_id)
+        : catalogueCampaign(context.campaign_id);
+  // ! A campaign or its Drop named in a toast opens the campaign's sheet, its picture beside it.
+  const named = (label: string, picture: TextPictureType | undefined): string =>
+    found
+      ? linkMarker(
+          links.push({
+            label,
+            open: () => openCampaignSheet(found, owner?.id ?? null),
+            picture,
+          }) - 1,
+        )
+      : strong(label);
+  const who = personMarker(0);
+  const drop = context.drop_name
+    ? named(
+        context.drop_name,
+        context.reward ? { url: context.reward, kind: PictureKind.TILE } : undefined,
+      )
+    : "";
+  const ownImage = found && campaignOwnImage(found);
+  const campaign = context.campaign_name
+    ? named(context.campaign_name, ownImage ? { url: ownImage, kind: PictureKind.TILE } : undefined)
+    : "";
+
+  const text = ((): string | undefined => {
+    switch (event.kind) {
+      case EventKind.DROP_CLAIMED: {
+        if (!drop || !campaign) {
+          return undefined;
+        }
+
+        const game = context.category
+          ? categoryMarker(
+              categories.push(
+                textCategory({
+                  name: context.category,
+                  box_art_url: context.art,
+                  slug: context.category_slug,
+                }),
+              ) - 1,
+            )
+          : "";
+
+        return game
+          ? t.ev_notice_drop_claimed({ account: who, drop, campaign, game })
+          : t.ev_notice_drop_claimed_no_game({ account: who, drop, campaign });
+      }
+      case EventKind.DROP_UNLINKED:
+        return drop && campaign
+          ? t.ev_notice_drop_unlinked({ account: who, drop, campaign })
+          : undefined;
+      case EventKind.CAMPAIGN_UNLINKED:
+        return campaign && context.farm_row === FarmRowKind.PRIORITY_CATEGORIES
+          ? t.ev_notice_campaign_unlinked_priority({ account: who, campaign })
+          : undefined;
+      case EventKind.LOGIN_COMPLETED:
+        return t.ev_notice_login({ account: who });
+      case EventKind.SESSION_EXPIRED:
+        return t.ev_notice_session_expired({ account: who });
+      default:
+        return undefined;
+    }
+  })();
+
+  return text === undefined
+    ? eventText(event, { channelShown: false, linked: false, gameShown: false })
+    : { text, links, people, categories };
+};

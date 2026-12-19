@@ -1,0 +1,726 @@
+use super::*;
+
+impl<T: KickApi> AccountMiner<T> {
+    pub(super) async fn apply_plan(&mut self, now: Timestamp) {
+        if !self.effectively_mining() {
+            return;
+        }
+
+        setaside::expire(&mut self.set_aside, now);
+        self.check_milestones(now);
+        self.cooled_channels.retain(|_, until| *until > now);
+
+        let aside = setaside::active(&self.set_aside, now);
+        let retried: Vec<(String, String)> = self
+            .campaigns
+            .values()
+            .filter(|campaign| {
+                !aside.contains_key(&campaign.id)
+                    && setaside::take_pending_retry(&mut self.set_aside, &campaign.id)
+            })
+            .map(|campaign| (campaign.id.clone(), campaign.name.clone()))
+            .collect();
+
+        for (campaign_id, campaign_name) in &retried {
+            self.retry_campaign(campaign_id, campaign_name);
+        }
+
+        let live_by_campaign = self.live_by_campaign().await;
+        self.rotate_stalled_channel(now, &live_by_campaign);
+
+        for streamer in &self.settings.channel_points.streamers {
+            self.streamer_points
+                .entry(streamer.login.clone())
+                .or_default();
+        }
+
+        let empty = PointsState::default();
+        let followed: Vec<(&Channel, StreamerSettings)> = if self.follows_fallback() {
+            self.followed_live
+                .iter()
+                .map(|channel| (channel, StreamerSettings::new(&channel.login)))
+                .collect()
+        } else {
+            Vec::new()
+        };
+        let streamers: Vec<StreamerState> = self
+            .settings
+            .channel_points
+            .streamers
+            .iter()
+            .map(|settings| StreamerState {
+                settings,
+                tier: self.watch_tier(settings),
+                channel: self.channels_cache.get(&settings.login),
+                points: self
+                    .streamer_points
+                    .get(&settings.login)
+                    .expect("seeded above"),
+            })
+            .chain(followed.iter().map(|(channel, settings)| StreamerState {
+                settings,
+                tier: WatchTier::Followed,
+                channel: Some(*channel),
+                points: &empty,
+            }))
+            .collect();
+
+        let current_owned = self.active_drop_campaign().and_then(|campaign_id| {
+            self.slots
+                .iter()
+                .find(|slot| matches!(&slot.purpose, SlotPurpose::Drop { campaign_id: id, .. } if *id == campaign_id))
+                .map(|slot| (campaign_id, slot.channel.id.clone()))
+        });
+        let current =
+            current_owned
+                .as_ref()
+                .map(|(campaign_id, channel_id)| scheduler::CurrentDrop {
+                    campaign_id,
+                    channel_id,
+                });
+
+        let mut plan = scheduler::plan(
+            &scheduler::FarmInput::new(&self.settings, self.context.spread_rank),
+            self.campaigns.values(),
+            &aside,
+            &live_by_campaign,
+            &streamers,
+            current,
+            now,
+        );
+
+        for item in &mut plan.queue {
+            if item.blocked == Some(scheduler::QueueBlock::SetAside) {
+                item.set_aside_stall_minutes = Some(PROGRESS_STALL_MINUTES);
+            }
+        }
+
+        self.tell_campaigns_unlinked(&plan.left_out);
+        self.last_queue = plan.queue;
+        self.last_left_out = plan.left_out;
+        self.tell_points_paused(&plan.points_paused);
+
+        let mut keep = Vec::new();
+        let previous: Vec<ActiveSlot> = std::mem::take(&mut self.slots);
+        // ! The idle slot is never in the plan: without this it was stopped
+        // and restarted on every pass, reconnecting its socket every 20 s.
+        let idle_wanted = scheduler::idle_wanted(&self.settings, &plan.slots);
+
+        for mut slot in previous {
+            let wanted = (slot.purpose != SlotPurpose::Idle)
+                .then(|| {
+                    plan.slots.iter().find(|wanted| {
+                        wanted.channel.login == slot.channel.login
+                            && slot.purpose.keeps_stream(&wanted.purpose)
+                            && slot.matches_broadcast(&wanted.channel)
+                    })
+                })
+                .flatten();
+            let still_wanted = if slot.purpose == SlotPurpose::Idle {
+                idle_wanted && self.still_live(&slot).await
+            } else {
+                wanted.is_some()
+            };
+
+            if still_wanted {
+                // ! The next drop of the same campaign keeps the stream and its
+                // socket: only the slot's purpose moves on.
+                if let Some(wanted) = wanted {
+                    let told = !slot.purpose.same_watch(&wanted.purpose);
+
+                    slot.purpose = wanted.purpose.clone();
+
+                    if told {
+                        let event = self.watch_started_event(&slot.channel, &slot.purpose);
+
+                        self.publish(event);
+                    }
+                }
+
+                keep.push(slot);
+            } else {
+                let stop = self.stop_reason(&slot, &plan.slots, plan.switch);
+
+                self.stop_slot(slot, stop).await;
+            }
+        }
+
+        self.slots = keep;
+
+        for wanted in plan.slots {
+            let already = self
+                .slots
+                .iter()
+                .any(|slot| slot.channel.login == wanted.channel.login);
+
+            if !already {
+                self.start_slot(wanted.channel, wanted.purpose).await;
+            }
+        }
+
+        if idle_wanted && self.slots.is_empty() {
+            if let Some(channel) = self.idle_channel().await {
+                self.start_slot(channel, SlotPurpose::Idle).await;
+            }
+        }
+    }
+
+    // ! The idle stream is read on the channel reads' schedule, a failed read
+    // keeping the last one: an unanswered question confirms nothing.
+    async fn still_live(&mut self, slot: &ActiveSlot) -> bool {
+        let refused = |miner: &Self, channel: &Channel| {
+            scheduler::idle_refused(
+                &miner.settings,
+                miner.campaigns.values(),
+                channel,
+                Timestamp::now(),
+            )
+        };
+
+        if let Some(channel) = self.channels_cache.get(&slot.channel.login) {
+            return channel.live && slot.matches_broadcast(channel) && !refused(self, channel);
+        }
+
+        let now = tokio::time::Instant::now();
+
+        if self
+            .idle_checked_at
+            .is_some_and(|at| now.duration_since(at) < CHANNELS_INTERVAL)
+        {
+            return true;
+        }
+
+        match self.client.channel(&slot.channel.login).await {
+            Ok(channel) => {
+                let read = channels::to_domain_channel(&channel);
+
+                self.idle_checked_at = Some(now);
+
+                read.live && slot.matches_broadcast(&read) && !refused(self, &read)
+            }
+            Err(error) => {
+                tracing::debug!(account = %self.login, channel = %slot.channel.login, %error, "idle stream lookup failed");
+
+                true
+            }
+        }
+    }
+
+    // ! The planned stream is read once more before its socket opens: a stream
+    // that ended or left the campaign's category since the list was read is
+    // remembered as such, so the next plan picks another one.
+    fn refuses(&self, read: &Channel, purpose: &SlotPurpose, now: Timestamp) -> bool {
+        !read.live
+            || match purpose {
+                SlotPurpose::Drop { campaign_id, .. } => self
+                    .campaigns
+                    .get(campaign_id)
+                    .is_some_and(|campaign| !scheduler::streams_for(campaign, read)),
+                SlotPurpose::Idle => {
+                    scheduler::idle_refused(&self.settings, self.campaigns.values(), read, now)
+                }
+                SlotPurpose::Points { .. } => {
+                    scheduler::points_refused(&self.settings, self.campaigns.values(), read, now)
+                }
+            }
+    }
+
+    pub(super) async fn start_slot(&mut self, channel: Channel, purpose: SlotPurpose) {
+        // ! Never a watch on a session Kick refused: `LoginRequired` holds no slot.
+        if self.status == AccountStatus::LoginRequired {
+            return;
+        }
+
+        let resolved = match self.client.channel(&channel.login).await {
+            Ok(resolved) => resolved,
+            Err(error) => {
+                tracing::debug!(account = %self.login, channel = %channel.login, %error, "channel resolve failed before watching");
+
+                return;
+            }
+        };
+        let read = channels::to_domain_channel(&resolved);
+        let now = Timestamp::now();
+
+        if self.refuses(&read, &purpose, now) {
+            if let Some(cached) = self.channels_cache.get_mut(&read.login) {
+                *cached = read;
+            }
+
+            self.refused_reads
+                .insert(channel.login, self.context.clock.corrected_now());
+
+            return;
+        }
+
+        let Some(livestream) = resolved.livestream.filter(|live| live.is_live) else {
+            return;
+        };
+
+        self.refused_reads.remove(&channel.login);
+
+        if purpose == SlotPurpose::Idle {
+            self.idle_checked_at = Some(tokio::time::Instant::now());
+        }
+
+        // ! A fresh Drop watch starts its own stall clock: nothing credited
+        // yet is not the same as nothing credited for `CHANNEL_STALL_MINUTES`.
+        if matches!(purpose, SlotPurpose::Drop { .. }) {
+            self.drop_credit_at = now;
+        }
+
+        // ! The fresh read, not the plan's copy: its category is the one the
+        // checks above just passed.
+        let mut channel = read;
+
+        channel.broadcast_id = Some(livestream.id.to_string());
+
+        // ! The account's own: removing or locking it stops the socket too,
+        // whatever the slot's own bookkeeping was doing then.
+        let cancel = self.cancel.child_token();
+
+        self.client.start_viewer_socket(
+            resolved.id,
+            resolved.slug,
+            livestream.id,
+            self.context.watch_intervals.clone(),
+            cancel.clone(),
+            self.viewer_events_tx.clone(),
+        );
+
+        let event = self.watch_started_event(&channel, &purpose);
+
+        self.publish(event);
+
+        self.slots.push(ActiveSlot {
+            channel,
+            purpose,
+            since: Timestamp::now(),
+            channel_id: resolved.id,
+            cancel,
+            socket_failures: 0,
+            unshared_seconds: 0,
+        });
+    }
+
+    // ! Why a watched stream stops, as far as the plan and this account's own
+    // reads tell: a Drops watch only moves for its stream ending, leaving the
+    // campaign's category, or a live channel of the streamer list.
+    fn stop_reason(
+        &self,
+        slot: &ActiveSlot,
+        wanted: &[scheduler::Slot],
+        switch: Option<scheduler::ChannelSwitch>,
+    ) -> Stop {
+        if let Some(paused) = self
+            .points_paused
+            .iter()
+            .find(|p| p.login == slot.channel.login)
+        {
+            return Stop::new(match paused.pause {
+                PointsPause::DropsSession => StopReason::PointsDropsSession,
+                PointsPause::Excluded => StopReason::PointsExcluded,
+            });
+        }
+
+        let SlotPurpose::Drop { campaign_id, .. } = &slot.purpose else {
+            return Stop::new(StopReason::PlanChanged);
+        };
+        let next = wanted.iter().find_map(|wanted| match &wanted.purpose {
+            SlotPurpose::Drop {
+                campaign_id: id, ..
+            } => Some((id, &wanted.channel)),
+            SlotPurpose::Points { .. } | SlotPurpose::Idle => None,
+        });
+
+        match next {
+            Some((id, next)) if id == campaign_id => {
+                let read = self.channels_cache.get(&slot.channel.login).or(self
+                    .drops_watch_read
+                    .as_ref()
+                    .filter(|read| read.login == slot.channel.login));
+
+                match (switch, read) {
+                    (Some(scheduler::ChannelSwitch::Listed), _) => Stop {
+                        next: Some(next.display_name.clone()),
+                        ..Stop::new(StopReason::ListedLive)
+                    },
+                    (_, Some(read)) if !read.live => Stop::new(StopReason::StreamEnded),
+                    (_, Some(read)) if !slot.matches_broadcast(read) => {
+                        Stop::new(StopReason::StreamRestarted)
+                    }
+                    (_, Some(_)) => Stop::new(StopReason::LeftCategory),
+                    (_, None) => Stop::new(StopReason::LeftLiveChannels),
+                }
+            }
+            Some((id, _)) => Stop {
+                next: Some(
+                    self.campaigns
+                        .get(id)
+                        .map_or_else(|| id.clone(), |campaign| campaign.name.clone()),
+                ),
+                ..Stop::new(StopReason::ComesFirst)
+            },
+            None => match self
+                .last_queue
+                .iter()
+                .find(|item| &item.campaign_id == campaign_id)
+            {
+                None => Stop::new(StopReason::LeftOrder),
+                Some(item) if item.blocked == Some(scheduler::QueueBlock::SetAside) => {
+                    Stop::new(StopReason::SetAside)
+                }
+                Some(_) => Stop::new(StopReason::NoLiveChannel),
+            },
+        }
+    }
+
+    async fn stop_slot(&mut self, slot: ActiveSlot, stop: Stop) {
+        slot.cancel.cancel();
+
+        let detail = stop
+            .reason
+            .describe(stop.next.as_deref().unwrap_or_default());
+        let campaign_id = match &slot.purpose {
+            SlotPurpose::Drop { campaign_id, .. } => Some(campaign_id.clone()),
+            SlotPurpose::Points { .. } | SlotPurpose::Idle => None,
+        };
+        let event = self
+            .emit(
+                EventKind::WatchStopped,
+                format!("Stopped watching {}", slot.channel.display_name),
+            )
+            .context(EventContext {
+                miner: Some(miner_of(&slot.purpose)),
+                campaign_id,
+                stop_reason: Some(stop.reason),
+                next: stop.next,
+                ..EventContext::channel(slot.channel.login.clone())
+            })
+            .detail(detail);
+
+        self.publish(event);
+    }
+
+    pub(super) async fn stop_all_slots(&mut self, reason: StopReason) {
+        let slots = std::mem::take(&mut self.slots);
+
+        for slot in slots {
+            self.stop_slot(slot, Stop::new(reason)).await;
+        }
+    }
+
+    pub(super) fn watch_started_event(
+        &mut self,
+        channel: &Channel,
+        purpose: &SlotPurpose,
+    ) -> MinerEvent {
+        let title = match purpose {
+            SlotPurpose::Drop { .. } => format!("Watching {} for Drops", channel.display_name),
+            SlotPurpose::Points { .. } => format!("Watching {} for points", channel.display_name),
+            SlotPurpose::Idle => format!("Watching {} for XP", channel.display_name),
+        };
+        let (watch_reason, campaign_id) = match purpose {
+            SlotPurpose::Points { reason } => (Some(*reason), None),
+            SlotPurpose::Drop { campaign_id, .. } => {
+                self.campaign_channels
+                    .insert(campaign_id.clone(), channel.login.clone());
+
+                (None, Some(campaign_id.clone()))
+            }
+            SlotPurpose::Idle => (None, None),
+        };
+
+        self.emit(EventKind::WatchStarted, title)
+            .context(EventContext {
+                miner: Some(miner_of(purpose)),
+                watch_reason,
+                campaign_id,
+                ..EventContext::channel(channel.login.clone())
+            })
+    }
+
+    fn tell_points_paused(&mut self, paused: &[PausedStreamer]) {
+        let fresh: Vec<PausedStreamer> = paused
+            .iter()
+            .filter(|item| !self.points_paused.contains(item))
+            .cloned()
+            .collect();
+
+        self.points_paused = paused.to_vec();
+
+        for PausedStreamer {
+            login,
+            campaign_id,
+            pause,
+            excluded_by,
+            matched,
+        } in fresh
+        {
+            let name = campaign_id
+                .as_ref()
+                .and_then(|id| self.campaigns.get(id))
+                .map(|c| c.name.clone())
+                .unwrap_or_default();
+
+            tracing::info!(
+                account = %self.login,
+                channel = %login,
+                campaign_id,
+                "points channel paused: {}",
+                pause.describe(),
+            );
+
+            let list = excluded_by.map(|by| by.list);
+            let (category, word) = match list {
+                Some(ExclusionList::Category) => (matched.clone(), None),
+                Some(ExclusionList::Word) => (None, matched.clone()),
+                _ => (None, None),
+            };
+            let matched = matched.unwrap_or_default();
+            let text = match (pause, list) {
+                (PointsPause::DropsSession, _) => format!(
+                    "Channel points paused on {login} while {name} is farmed: Kick credits a Drop only on a channel watched alone"
+                ),
+                (PointsPause::Excluded, Some(ExclusionList::Category)) => format!(
+                    "Channel points paused on {login}: it streams {matched}, which this account excludes from channel points"
+                ),
+                (PointsPause::Excluded, Some(ExclusionList::Word)) => format!(
+                    "Channel points paused on {login}: its live title holds \"{matched}\", which this account excludes from channel points"
+                ),
+                (PointsPause::Excluded, _) => format!(
+                    "Channel points paused on {login}: it streams {name}, which this account ignores for channel points"
+                ),
+            };
+            let event = self.emit(EventKind::Info, text).context(EventContext {
+                points_pause: Some(pause),
+                excluded_by,
+                category,
+                word,
+                campaign_id,
+                ..EventContext::channel(login)
+            });
+
+            self.publish(event);
+        }
+    }
+
+    // ! Silent: the account only ever hears about a stalled campaign once,
+    // when it first gets set aside (`set_aside_campaign`); the retries that
+    // follow, successful or not, stay in the journal only.
+    fn retry_campaign(&mut self, campaign_id: &str, campaign_name: &str) {
+        let event = self
+            .emit(
+                EventKind::CampaignRetried,
+                format!("Retrying {campaign_name}"),
+            )
+            .context(EventContext::campaign(campaign_id.to_owned()))
+            .silent();
+
+        self.publish(event);
+    }
+
+    // ! `notify`: false past the stall's first notification, while its own
+    // retry delay keeps doubling (`setaside::observe`); still journaled.
+    pub(super) fn set_aside_campaign(
+        &mut self,
+        campaign_id: &str,
+        drop_id: &str,
+        retry_at: Timestamp,
+        first: bool,
+        notify: bool,
+    ) {
+        let name = self
+            .campaigns
+            .get(campaign_id)
+            .map(|campaign| campaign.name.clone())
+            .unwrap_or_default();
+        // ! The first time names watching the Drop's stream elsewhere as the
+        // likely cause, since Kick never confirms it the way Twitch's drop
+        // session answer does; every one after that is a plain stall.
+        let hint = if first {
+            " (you may be watching this Drop's stream yourself, elsewhere)"
+        } else {
+            ""
+        };
+        let mut event = self
+            .emit(
+                EventKind::CampaignSetAside,
+                format!(
+                    "{name} is set aside: no progress in {PROGRESS_STALL_MINUTES} minutes{hint}, retrying at {} UTC",
+                    retry_at.strftime("%Y-%m-%d %H:%M"),
+                ),
+            )
+            .context(EventContext {
+                required: Some(PROGRESS_STALL_MINUTES),
+                set_aside_until: Some(retry_at),
+                maybe_elsewhere: first,
+                ..EventContext::drop(campaign_id, drop_id)
+            });
+
+        if !notify {
+            event = event.silent();
+        }
+
+        self.publish(event);
+    }
+
+    pub(super) async fn handle_viewer_event(&mut self, channel_id: u64, event: ViewerEvent) {
+        let Some(index) = self
+            .slots
+            .iter()
+            .position(|slot| slot.channel_id == channel_id)
+        else {
+            return;
+        };
+
+        match event {
+            ViewerEvent::Connected => {
+                self.slots[index].socket_failures = 0;
+
+                if self
+                    .slots
+                    .iter()
+                    .all(|slot| slot.socket_failures < WATCH_SOCKET_FAILURES_MAX)
+                {
+                    self.watch_socket_problem = None;
+                }
+            }
+            ViewerEvent::TrackingSent(credited) => {
+                self.count_watched(credited);
+
+                if let SlotPurpose::Drop { campaign_id, .. } = &self.slots[index].purpose {
+                    setaside::record_watch(&mut self.set_aside, campaign_id, credited);
+                }
+
+                self.share_watch(index, credited);
+            }
+            ViewerEvent::Failed(error) => {
+                self.socket_failed(index, ErrorCode::WatchSocketUnreachable, &error.to_string());
+            }
+            ViewerEvent::Blocked(address) => {
+                let cause = format!("{} answers {address}", WatchSocketHost::Websockets.name());
+
+                self.socket_failed(index, ErrorCode::WatchSocketBlocked, &cause);
+            }
+        }
+    }
+
+    fn count_watched(&mut self, credited: Duration) {
+        self.watched_seconds += credited.as_secs();
+        self.stats.minutes_watched = self
+            .stats
+            .minutes_watched
+            .saturating_add(self.watched_seconds / 60);
+        self.watched_seconds %= 60;
+    }
+
+    fn socket_failed(&mut self, index: usize, code: ErrorCode, cause: &str) {
+        let slot = &mut self.slots[index];
+
+        slot.socket_failures = slot.socket_failures.saturating_add(1);
+
+        tracing::debug!(account = %self.login, channel = %slot.channel.login, failures = slot.socket_failures, cause, "viewer socket failed");
+
+        if slot.socket_failures >= WATCH_SOCKET_FAILURES_MAX {
+            let login = slot.channel.login.clone();
+
+            self.watch_socket_failed(code, cause, login);
+        }
+    }
+
+    // ! Nothing is credited while no viewer socket connects, Drops included:
+    // the account shows it, and the Journal tells it once per episode.
+    fn watch_socket_failed(&mut self, code: ErrorCode, cause: &str, login: String) {
+        if self.watch_socket_problem == Some(code) {
+            return;
+        }
+
+        self.watch_socket_problem = Some(code);
+        self.problem = Some(code);
+
+        let host = WatchSocketHost::Websockets.name();
+
+        tracing::warn!(account = %self.login, channel = %login, cause, "{host} cannot be reached: nothing is credited until it can");
+
+        let event = self
+            .emit(
+                EventKind::Error,
+                format!("{host} cannot be reached ({cause}): nothing is credited until it can"),
+            )
+            .context(EventContext {
+                problem: Some(code),
+                ..EventContext::channel(login)
+            });
+
+        self.publish(event);
+        self.push_snapshot();
+    }
+
+    // ! Checked once a plan pass, with a fresh live list: a classic Drops watch
+    // with no credited progress for `CHANNEL_STALL_MINUTES` gives way to
+    // another live channel of the campaign, kept out for the cooldown. The
+    // campaign itself is only set aside at `PROGRESS_STALL_MINUTES`, after
+    // every live channel had its turn, like Twitch.
+    fn rotate_stalled_channel(
+        &mut self,
+        now: Timestamp,
+        live_by_campaign: &HashMap<String, Vec<Channel>>,
+    ) -> bool {
+        let stalled = now.duration_since(self.drop_credit_at).as_mins();
+
+        if stalled < i64::from(CHANNEL_STALL_MINUTES) {
+            return false;
+        }
+
+        let Some((campaign_id, channel)) = self.slots.iter().find_map(|slot| match &slot.purpose {
+            SlotPurpose::Drop { campaign_id, .. } => {
+                Some((campaign_id.clone(), slot.channel.clone()))
+            }
+            SlotPurpose::Points { .. } | SlotPurpose::Idle => None,
+        }) else {
+            return false;
+        };
+        let Some(campaign) = self.campaigns.get(&campaign_id) else {
+            return false;
+        };
+        let another = live_by_campaign.get(&campaign_id).is_some_and(|list| {
+            list.iter().any(|other| {
+                other.id != channel.id
+                    && other.live
+                    && scheduler::streams_for(campaign, other)
+                    && !self
+                        .cooled_channels
+                        .contains_key(&(campaign_id.clone(), other.id.clone()))
+            })
+        });
+
+        if !another {
+            return false;
+        }
+
+        tracing::info!(
+            account = %self.login,
+            channel = %channel.display_name,
+            campaign = %campaign.name,
+            minutes = stalled,
+            "Rotating off a channel that credits no Drops minutes",
+        );
+        self.cooled_channels
+            .insert((campaign_id, channel.id), now + CHANNEL_COOLDOWN);
+        self.drop_credit_at = now;
+
+        true
+    }
+}
+
+pub(super) struct Stop {
+    reason: StopReason,
+    next: Option<String>,
+}
+
+impl Stop {
+    fn new(reason: StopReason) -> Self {
+        Self { reason, next: None }
+    }
+}

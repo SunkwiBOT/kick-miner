@@ -1,0 +1,32 @@
+{
+  "extends": "@tsconfig/svelte/tsconfig.json",
+  "compilerOptions": {
+    "target": "ESNext",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "allowJs": true,
+    "checkJs": false,
+    "isolatedModules": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "types": ["vite/client"],
+    "rootDirs": ["./src", "../vendor/miner-kit/ui/src"],
+    "paths": {
+      "$lib": ["./src/lib", "../vendor/miner-kit/ui/src/lib"],
+      "$lib/*": ["./src/lib/*", "../vendor/miner-kit/ui/src/lib/*"],
+      "$demo-runtime": ["./src/lib/demo/demo-backend.ts"],
+      "$demo-banner": ["../vendor/miner-kit/ui/src/components/layout/DemoBanner.svelte"]
+    }
+  },
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.svelte",
+    "../vendor/miner-kit/ui/src/**/*.ts",
+    "../vendor/miner-kit/ui/src/**/*.svelte"
+  ]
+}

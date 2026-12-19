@@ -1,0 +1,155 @@
+<script lang="ts">
+  import { AccountConnectionKind } from "../../lib/bindings/AccountConnectionKind";
+  import { CommandName } from "../../lib/bindings/CommandName";
+  import type { AccountConnectionType } from "../../lib/bindings/AccountConnectionType";
+  import type { SnapshotType } from "../../lib/bindings/SnapshotType";
+  import { isSignedIn } from "../../lib/site-account/site-account.utils";
+  import { t } from "../../lib/i18n/i18n.svelte";
+  import { IconName } from "../../lib/icons.constants";
+  import { siteHost, siteStatsUrl } from "../../lib/site-account/site.utils";
+  import { app } from "../../lib/state/app.svelte";
+  import { run } from "../../lib/state/session";
+  import { strong } from "../../lib/text.utils";
+  import { BadgeMeaning } from "../../lib/badge-meanings.constants";
+  import Avatar from "../ui/Avatar.svelte";
+  import Badge from "../ui/Badge.svelte";
+  import ConfirmDialog from "../ui/ConfirmDialog.svelte";
+  import ExternalButton from "../ui/ExternalButton.svelte";
+  import Panel from "../ui/Panel.svelte";
+  import RichText from "../ui/RichText.svelte";
+  import TextButton from "../ui/TextButton.svelte";
+  import { ButtonSize, ButtonType, ButtonVariant } from "../ui/button.constants";
+  import { AvatarSize } from "../ui/picture.constants";
+  import CatalogueCadence from "../site-account/CatalogueCadence.svelte";
+
+  type SettingsAccountPropsType = { snapshot: SnapshotType };
+
+  let { snapshot }: SettingsAccountPropsType = $props();
+
+  type ConnectionBadgeType = { text: string; meaning: BadgeMeaning; icon: IconName };
+
+  const connectionBadge = (connection: AccountConnectionType): ConnectionBadgeType | null => {
+    // ! The tag read as its enum, so every kind is answered.
+    switch (connection.type as AccountConnectionKind) {
+      case AccountConnectionKind.CONNECTED:
+        return {
+          text: t.account_state_connected(),
+          meaning: BadgeMeaning.ACTIVE,
+          icon: IconName.CIRCLE_CHECK,
+        };
+      case AccountConnectionKind.UNREACHABLE:
+        return {
+          text: t.account_state_unreachable(),
+          meaning: BadgeMeaning.ATTENTION,
+          icon: IconName.CLOUD_OFF,
+        };
+      case AccountConnectionKind.REVOKED:
+        return {
+          text: t.account_state_disconnected(),
+          meaning: BadgeMeaning.ERROR,
+          icon: IconName.ALERT,
+        };
+      case AccountConnectionKind.SIGNED_OUT:
+        return {
+          text: t.account_state_signed_out(),
+          meaning: BadgeMeaning.OFF,
+          icon: IconName.LOGOUT,
+        };
+      case AccountConnectionKind.UNAVAILABLE:
+        return null;
+    }
+  };
+
+  const view = $derived(snapshot.site_account);
+  const signedIn = $derived(isSignedIn(view.connection));
+  const badge = $derived(connectionBadge(view.connection));
+  const domain = $derived(strong(siteHost()));
+
+  let confirmingSignOut = $state(false);
+  let signingOut = $state(false);
+
+  const signOut = async (): Promise<void> => {
+    signingOut = true;
+
+    if (await run({ command: CommandName.SIGN_OUT_ACCOUNT }, t.account_signed_out())) {
+      confirmingSignOut = false;
+    }
+
+    signingOut = false;
+  };
+</script>
+
+<Panel title={t.settings_account_title()}>
+  {#snippet actions()}
+    {#if badge}<Badge text={badge.text} meaning={badge.meaning} icon={badge.icon} />{/if}
+  {/snippet}
+  {#if signedIn}
+    <div class="flex flex-wrap items-center gap-3" data-account-profile>
+      {#if view.profile}
+        <Avatar
+          url={view.profile.avatar_url}
+          name={view.profile.display_name}
+          size={AvatarSize.MD}
+        />
+        <span class="min-w-0 truncate text-sm font-semibold">{view.profile.display_name}</span>
+      {/if}
+      <TextButton
+        label={t.account_sign_out()}
+        icon={IconName.LOGOUT}
+        variant={ButtonVariant.DANGER_GHOST}
+        size={ButtonSize.MD}
+        type={ButtonType.BUTTON}
+        disabled={false}
+        class="ml-auto"
+        onclick={() => (confirmingSignOut = true)}
+      />
+    </div>
+  {:else}
+    <!-- ! The catalogue's pace sits under the sentence, beside the button: no empty line between them. -->
+    <div class="flex flex-wrap items-center gap-3">
+      <div class="flex min-w-0 flex-1 flex-col gap-1 text-hint text-muted-foreground">
+        <p><RichText text={t.settings_account_signed_out_text({ domain })} /></p>
+        <p><CatalogueCadence /></p>
+      </div>
+      <TextButton
+        label={t.account_sign_in()}
+        icon={IconName.LOG_IN}
+        variant={ButtonVariant.PRIMARY}
+        size={ButtonSize.MD}
+        type={ButtonType.BUTTON}
+        disabled={view.connection.type === AccountConnectionKind.UNAVAILABLE}
+        onclick={() => (app.accountDialog = true)}
+      />
+    </div>
+  {/if}
+  {#if signedIn}<p class="text-hint text-muted-foreground"><CatalogueCadence /></p>{/if}
+  <p class="border-t pt-4 text-hint text-muted-foreground" data-account-sent>
+    <RichText text={t.settings_account_sent_hint({ setting: strong(t.account_sync_account()) })} />
+  </p>
+  <!-- ! Sent stats are deleted on the site only, never from the app: this opens the account's page there. -->
+  <div class="flex flex-wrap items-center gap-3 border-t pt-4" data-account-manage>
+    <p class="min-w-64 flex-1 text-hint text-muted-foreground">
+      <RichText text={t.settings_account_manage_hint({ domain })} />
+    </p>
+    <ExternalButton
+      url={siteStatsUrl()}
+      label={t.settings_account_manage({ domain: siteHost() })}
+      variant={ButtonVariant.OUTLINE}
+      size={ButtonSize.MD}
+      icon={IconName.CHART}
+    />
+  </div>
+</Panel>
+
+<ConfirmDialog
+  open={confirmingSignOut}
+  title={t.account_sign_out_title()}
+  text={t.account_sign_out_text({ domain })}
+  confirmLabel={t.account_sign_out()}
+  busyLabel={t.account_signing_out()}
+  confirmIcon={IconName.LOGOUT}
+  confirmVariant={ButtonVariant.DANGER}
+  busy={signingOut}
+  onconfirm={signOut}
+  oncancel={() => (confirmingSignOut = false)}
+/>

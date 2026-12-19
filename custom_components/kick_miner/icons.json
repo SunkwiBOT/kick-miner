@@ -1,0 +1,48 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "vault": { "default": "mdi:lock-open-variant", "state": { "off": "mdi:lock" } },
+      "problem": { "default": "mdi:alert-circle-outline" }
+    },
+    "button": {
+      "refresh": { "default": "mdi:refresh" },
+      "claim_drops": { "default": "mdi:gift-open" }
+    },
+    "sensor": {
+      "active_accounts": { "default": "mdi:account-multiple-check" },
+      "status": {
+        "default": "mdi:pickaxe",
+        "state": {
+          "starting": "mdi:timer-sand",
+          "idle": "mdi:sleep",
+          "paused": "mdi:pause-circle",
+          "login_required": "mdi:account-alert"
+        }
+      },
+      "watched_channel": { "default": "mdi:television-play" },
+      "category": { "default": "mdi:shape" },
+      "points": { "default": "mdi:star-circle" },
+      "channel_points": { "default": "mdi:star-circle-outline" },
+      "drop_campaign": { "default": "mdi:parachute" },
+      "drop": { "default": "mdi:gift" },
+      "drop_progress": { "default": "mdi:progress-clock" },
+      "drop_remaining": { "default": "mdi:timer-outline" },
+      "next_campaign": { "default": "mdi:skip-next-circle" },
+      "drops_claimed_today": { "default": "mdi:gift-open" },
+      "claimable_drops": { "default": "mdi:gift-outline" },
+      "drops_needing_link": { "default": "mdi:link-off" },
+      "streak": { "default": "mdi:fire" },
+      "level": { "default": "mdi:medal" },
+      "level_progress": { "default": "mdi:chart-donut" }
+    },
+    "switch": {
+      "mining": { "default": "mdi:pickaxe", "state": { "off": "mdi:pause-circle" } }
+    }
+  },
+  "services": {
+    "pause": { "service": "mdi:pause-circle" },
+    "resume": { "service": "mdi:play-circle" },
+    "refresh": { "service": "mdi:refresh" },
+    "claim_drops": { "service": "mdi:gift-open" }
+  }
+}

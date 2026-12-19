@@ -1,0 +1,344 @@
+import type { AccountSnapshotType } from "../bindings/AccountSnapshotType";
+import type { CampaignType } from "../bindings/CampaignType";
+import type { QueueItemType } from "../bindings/QueueItemType";
+import type { QueueReason } from "../bindings/QueueReason";
+import {
+  CLAIMED_VIEW,
+  IGNORED_VIEW,
+  LINK_UNKNOWN_VIEW,
+  MINING_VIEW,
+  NOT_LINKED_VIEW,
+  NOT_PINNED_VIEW,
+  SET_ASIDE_VIEW,
+} from "../badge-views.constants";
+import {
+  PLATFORM_FACET_TITLES,
+  PLATFORM_STATE_VIEWS,
+  platformFacetLabel,
+} from "../../platform/campaign-views";
+import { minesCampaign } from "../catalogue/campaign-progress.utils";
+import { campaignNeedsLink } from "../../platform/campaigns";
+import { dropDone, dropNeedsSub, dropOwned } from "../../platform/drops";
+import { listAll, shortDuration } from "../format.utils";
+import { t } from "../i18n/i18n.svelte";
+import { IconName } from "../icons.constants";
+import type { TimelineTagType } from "../catalogue/timeline.utils";
+import { relativeTime } from "../time/time.utils";
+import { strong } from "../text.utils";
+import { excludedByHint } from "./exclusions.utils";
+import { PLATFORM_FARM_ROWS } from "../../platform/farm";
+import { FarmRowKind } from "../bindings/FarmRowKind";
+import { BadgeMeaning } from "../badge-meanings.constants";
+import {
+  QUEUE_REASON_HINTS,
+  QUEUE_REASON_ICONS,
+  QUEUE_REASON_LABELS,
+  queueBlockHint,
+  queueBlockLabel,
+  queueMiningHint,
+} from "./accounts.utils";
+import {
+  excludedDropIds,
+  facetKey,
+  QUEUE_BLOCK_STATES,
+  type AccountCampaignType,
+  type CampaignGroupsType,
+  type FacetValueType,
+} from "./campaign-groups.utils";
+import {
+  CAMPAIGN_GROUPS,
+  CampaignFacet,
+  CampaignGroup,
+  CampaignState,
+  LinkFacet,
+  STATE_GROUPS,
+} from "./campaign-groups.constants";
+
+export type CampaignStateViewType = {
+  text: string;
+  meaning: BadgeMeaning;
+  icon: IconName;
+  hint: string;
+};
+
+export type StateViewType = {
+  text: () => string;
+  meaning: BadgeMeaning;
+  icon: IconName;
+  hint: (entry: AccountCampaignType, now: number) => string;
+};
+
+const STATE_VIEWS: Record<CampaignState, StateViewType> = {
+  [CampaignState.MINING]: MINING_VIEW,
+  [CampaignState.QUEUED]: {
+    text: () => t.dashboard_queue_blocked_one_campaign_at_a_time(),
+    meaning: BadgeMeaning.PENDING,
+    icon: IconName.LIST_ORDERED,
+    hint: () => t.badge_hint_blocked_one_at_a_time(),
+  },
+  [CampaignState.NO_LIVE_CHANNEL]: {
+    text: () => t.dashboard_queue_blocked_no_live_channel(),
+    meaning: BadgeMeaning.ATTENTION,
+    icon: IconName.RADIO,
+    hint: () => t.badge_hint_blocked_no_live(),
+  },
+  [CampaignState.SET_ASIDE]: {
+    ...SET_ASIDE_VIEW,
+    hint: (entry, now) =>
+      t.badge_hint_blocked_set_aside({
+        retryTime: strong(relativeTime(entry.queued?.set_aside_until, now)),
+      }),
+  },
+  [CampaignState.CLAIMED_LINKED]: {
+    text: () => t.campaign_state_claimed_linked(),
+    meaning: BadgeMeaning.DONE,
+    icon: IconName.LINK,
+    hint: () => t.badge_hint_claimed(),
+  },
+  [CampaignState.CLAIMED]: CLAIMED_VIEW,
+  [CampaignState.DONE]: {
+    text: () => t.campaign_state_done(),
+    meaning: BadgeMeaning.NEW,
+    icon: IconName.GIFT,
+    hint: () => t.badge_hint_ready(),
+  },
+  [CampaignState.DONE_NOT_LINKED]: {
+    text: () => t.campaign_state_done_not_linked(),
+    meaning: BadgeMeaning.ATTENTION,
+    icon: IconName.ALERT,
+    hint: () => t.badge_hint_not_linked(),
+  },
+  [CampaignState.CLAIM_FAILED]: {
+    text: () => t.campaign_state_claim_failed(),
+    meaning: BadgeMeaning.ERROR,
+    icon: IconName.ALERT,
+    hint: () => t.campaign_hint_claim_failed({ journal: strong(t.nav_history()) }),
+  },
+  [CampaignState.IGNORED]: {
+    ...IGNORED_VIEW,
+    hint: (entry) =>
+      entry.excludedBy
+        ? excludedByHint(entry.excludedBy)
+        : t.campaign_hint_ignored({ tab: strong(t.drops_tab_priorities_exclusions()) }),
+  },
+  [CampaignState.FILTERED]: {
+    text: () => t.campaign_state_filtered(),
+    meaning: BadgeMeaning.OFF,
+    icon: IconName.EYE_OFF,
+    hint: (entry) =>
+      entry.excludedBy
+        ? excludedByHint(entry.excludedBy)
+        : t.campaign_hint_filtered({ setting: strong(t.settings_section_account_exclusions()) }),
+  },
+  [CampaignState.WAITING]: {
+    text: () => t.campaign_state_waiting(),
+    meaning: BadgeMeaning.PENDING,
+    icon: IconName.CLOCK,
+    hint: () => t.campaign_hint_waiting(),
+  },
+  [CampaignState.UNFINISHABLE]: {
+    text: () => t.campaign_state_unfinishable(),
+    meaning: BadgeMeaning.OFF,
+    icon: IconName.CLOCK,
+    hint: () =>
+      t.campaign_hint_unfinishable({ setting: strong(t.account_drops_skip_unfinishable()) }),
+  },
+  [CampaignState.NOT_PINNED]: {
+    ...NOT_PINNED_VIEW,
+    hint: () => t.pin_hint_not_pinned(),
+  },
+  [CampaignState.NOT_LINKED]: {
+    ...NOT_LINKED_VIEW,
+    hint: () =>
+      t.farm_hint_not_linked({
+        row: strong(PLATFORM_FARM_ROWS[FarmRowKind.UNLINKED].label()),
+        setting: strong(t.farm_order_title()),
+      }),
+  },
+  [CampaignState.ROW_OFF]: {
+    text: () => t.campaign_state_lane_off(),
+    meaning: BadgeMeaning.OFF,
+    icon: IconName.LIST_ORDERED,
+    hint: () => t.campaign_hint_lane_off({ setting: strong(t.farm_order_title()) }),
+  },
+  [CampaignState.MASTER_OFF]: {
+    text: () => t.farm_state_master_off(),
+    meaning: BadgeMeaning.OFF,
+    icon: IconName.LIST_ORDERED,
+    hint: (entry) =>
+      t.farm_hint_master_off({ setting: listAll((entry.mastersOff ?? []).map(strong)) }),
+  },
+  [CampaignState.NOT_ACTIVE]: {
+    text: () => t.campaign_state_not_active(),
+    meaning: BadgeMeaning.PENDING,
+    icon: IconName.CALENDAR,
+    hint: () => t.campaign_hint_not_active(),
+  },
+  ...PLATFORM_STATE_VIEWS,
+};
+
+export const stateLabel = (state: CampaignState): string => STATE_VIEWS[state].text();
+
+export const campaignStateView = (
+  entry: AccountCampaignType,
+  now: number,
+): CampaignStateViewType => {
+  const view = STATE_VIEWS[entry.state];
+
+  return { text: view.text(), meaning: view.meaning, icon: view.icon, hint: view.hint(entry, now) };
+};
+
+// ! The queue's own wording (the set-aside retry time), with the icon and meaning of the same campaign state.
+export const queueStateView = (
+  account: AccountSnapshotType,
+  item: QueueItemType,
+  now: number,
+): CampaignStateViewType | null => {
+  if (minesCampaign(account, item.campaign_id)) {
+    const view = STATE_VIEWS[CampaignState.MINING];
+
+    return {
+      text: view.text(),
+      meaning: view.meaning,
+      icon: view.icon,
+      hint: queueMiningHint(item),
+    };
+  }
+
+  if (!item.blocked) {
+    return null;
+  }
+
+  const view = STATE_VIEWS[QUEUE_BLOCK_STATES[item.blocked]];
+
+  return {
+    text: queueBlockLabel(item, now),
+    meaning: view.meaning,
+    icon: view.icon,
+    hint: queueBlockHint(item, now),
+  };
+};
+
+export const queueReasonView = (reason: QueueReason): CampaignStateViewType => ({
+  text: QUEUE_REASON_LABELS[reason](),
+  meaning: BadgeMeaning.LABEL,
+  icon: QUEUE_REASON_ICONS[reason],
+  hint: QUEUE_REASON_HINTS[reason](),
+});
+
+// ! A campaign out of the queue is blurred under its state; one in it stays clear.
+export const overlaid = (state: CampaignState): boolean =>
+  STATE_GROUPS[state] !== CampaignGroup.TO_MINE;
+
+export const etaView = (startsIn: number): CampaignStateViewType => ({
+  text: t.rewards_eta({ etaTime: strong(shortDuration(startsIn)) }),
+  meaning: BadgeMeaning.PENDING,
+  icon: IconName.CLOCK,
+  hint: t.rewards_eta_hint(),
+});
+
+export const timelineTag = (
+  entry: AccountCampaignType,
+  startsIn: number | null,
+  now: number,
+): TimelineTagType => ({
+  ...(startsIn === null ? campaignStateView(entry, now) : etaView(startsIn)),
+  muted: overlaid(entry.state),
+});
+
+const GROUP_LABELS: Record<CampaignGroup, () => string> = {
+  [CampaignGroup.TO_MINE]: () => t.rewards_tab_to_mine(),
+  [CampaignGroup.BLOCKED]: () => t.rewards_tab_blocked(),
+};
+
+const GROUP_ICONS: Record<CampaignGroup, IconName> = {
+  [CampaignGroup.TO_MINE]: IconName.PLAY,
+  [CampaignGroup.BLOCKED]: IconName.LOCK,
+};
+
+const GROUP_EMPTY: Record<CampaignGroup, () => string> = {
+  [CampaignGroup.TO_MINE]: () => t.rewards_empty_to_mine(),
+  [CampaignGroup.BLOCKED]: () => t.rewards_empty_blocked(),
+};
+
+export const groupEmpty = (group: CampaignGroup): string => GROUP_EMPTY[group]();
+
+export const groupOptions = (
+  groups: CampaignGroupsType,
+): { value: CampaignGroup; label: string; icon: IconName; count: number }[] =>
+  CAMPAIGN_GROUPS.map((group) => ({
+    value: group,
+    label: GROUP_LABELS[group](),
+    icon: GROUP_ICONS[group],
+    count: groups[group].length,
+  }));
+
+export const groupsCount = (groups: CampaignGroupsType): number =>
+  CAMPAIGN_GROUPS.reduce((sum, group) => sum + groups[group].length, 0);
+
+const FACET_LABELS: Record<CampaignFacet, () => string> = {
+  [CampaignFacet.STATE]: () => t.rewards_filter_state(),
+  [CampaignFacet.REASON]: () => t.rewards_filter_reason(),
+  [CampaignFacet.LINK]: () => t.rewards_filter_link(),
+  ...PLATFORM_FACET_TITLES,
+};
+
+const LINK_LABELS: Record<LinkFacet, () => string> = {
+  [LinkFacet.LINKED]: () => t.dashboard_linked(),
+  [LinkFacet.UNKNOWN]: LINK_UNKNOWN_VIEW.text,
+  [LinkFacet.NOT_LINKED]: NOT_LINKED_VIEW.text,
+  [LinkFacet.NO_LINK]: () => t.rewards_link_none(),
+};
+
+const LINK_ICONS: Record<LinkFacet, IconName> = {
+  [LinkFacet.LINKED]: IconName.LINK,
+  [LinkFacet.UNKNOWN]: LINK_UNKNOWN_VIEW.icon,
+  [LinkFacet.NOT_LINKED]: NOT_LINKED_VIEW.icon,
+  [LinkFacet.NO_LINK]: IconName.CHECK,
+};
+
+const facetLabel = (option: FacetValueType): { label: string; icon?: IconName } => {
+  switch (option.facet) {
+    case CampaignFacet.STATE:
+      return { label: stateLabel(option.value), icon: STATE_VIEWS[option.value].icon };
+    case CampaignFacet.REASON:
+      return { label: QUEUE_REASON_LABELS[option.value](), icon: QUEUE_REASON_ICONS[option.value] };
+    case CampaignFacet.LINK:
+      return { label: LINK_LABELS[option.value](), icon: LINK_ICONS[option.value] };
+    default:
+      return platformFacetLabel(option);
+  }
+};
+
+export const filterOptions = (
+  options: readonly FacetValueType[],
+): { value: string; label: string; icon?: IconName; group: string }[] =>
+  options.map((option) => ({
+    value: facetKey(option),
+    group: FACET_LABELS[option.facet](),
+    ...facetLabel(option),
+  }));
+
+// ! The core keeps mining a campaign whose game account is not linked, but its drops are only
+// given once it is: told until the user links it.
+export const linkNotice = (account: AccountSnapshotType, campaign: CampaignType): string | null => {
+  if (campaign.linked !== false || !campaignNeedsLink(campaign)) {
+    return null;
+  }
+
+  const excluded = excludedDropIds(account);
+  const waiting = campaign.drops.find(
+    (drop) =>
+      !excluded.has(drop.id) &&
+      !dropDone(drop) &&
+      !dropOwned(drop) &&
+      !dropNeedsSub(drop) &&
+      (drop.instance_id !== undefined || drop.current_minutes >= drop.required_minutes),
+  );
+
+  if (waiting) {
+    return t.campaign_notice_unlinked_done({ drop: strong(waiting.name) });
+  }
+
+  return minesCampaign(account, campaign.id) ? t.campaign_notice_unlinked_mining() : null;
+};

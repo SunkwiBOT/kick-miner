@@ -1,0 +1,74 @@
+<script lang="ts">
+  import { NoticeKey } from "../../lib/bindings/NoticeKey";
+  import { peopleMarkers } from "../../lib/format.utils";
+  import { t } from "../../lib/i18n/i18n.svelte";
+  import { noticeDismissed } from "../../lib/notices/notices.svelte";
+  import { AccountSettingRow, AccountSettingsSection } from "../../lib/state/routes.constants";
+  import { openSetting } from "../../lib/state/section-spy.svelte";
+  import { Page } from "../../lib/state/state.constants";
+  import { linkMarker, type TextLinkType, type TextPersonType } from "../../lib/text.utils";
+  import DismissibleNotice from "../ui/DismissibleNotice.svelte";
+  import { NoticeTone } from "../ui/ui.constants";
+  import type { StatsActionPropsType } from "./stats.types";
+
+  // ! Above the page for an account that bets with its history off: each of its new predictions
+  // is lost, whether or not the user ever opens the export menu. An account that never bets has
+  // nothing to lose. The setting's name is the link, to the first named account's switch, which
+  // offers « Apply to other accounts » once turned on; the accounts are named, never links. Closed,
+  // it names only the accounts it was not closed for, its « ? » in the page header once closed for
+  // all of them.
+  let { accounts, help = false }: StatsActionPropsType = $props();
+
+  const notRecording = $derived(
+    accounts.filter(
+      (account) =>
+        !account.settings.channel_points.prediction_history &&
+        account.settings.channel_points.streamers.some(
+          (streamer) => streamer.enabled && streamer.predictions.enabled,
+        ),
+    ),
+  );
+  const open = $derived(
+    notRecording.filter((account) => !noticeDismissed(account, NoticeKey.PREDICTION_HISTORY)),
+  );
+  const named = $derived(open.length > 0 ? open : notRecording);
+  const links = $derived<TextLinkType[]>([
+    {
+      label: t.account_points_prediction_history(),
+      open: () =>
+        openSetting(
+          Page.ACCOUNT_SETTINGS,
+          AccountSettingsSection.POINTS,
+          AccountSettingRow.PREDICTION_HISTORY,
+          named[0].id,
+        ),
+    },
+  ]);
+  const people = $derived<TextPersonType[]>(
+    named.map((account) => ({
+      name: account.display_name,
+      avatar: account.avatar_url,
+      channel: null,
+    })),
+  );
+  const markers = $derived(peopleMarkers(0, named.length));
+</script>
+
+{#if named.length > 0}
+  <DismissibleNotice
+    accounts={named}
+    notice={NoticeKey.PREDICTION_HISTORY}
+    tone={NoticeTone.WARNING}
+    label={t.account_points_prediction_history()}
+    text={named.length === accounts.length && accounts.length > 1
+      ? t.predictions_history_off({ setting: linkMarker(0), accounts: markers })
+      : t.predictions_history_off_for({
+          count: named.length,
+          setting: linkMarker(0),
+          accounts: markers,
+        })}
+    {links}
+    {people}
+    {help}
+  />
+{/if}

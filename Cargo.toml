@@ -1,0 +1,61 @@
+[workspace]
+resolver = "2"
+members = ["miner-core", "miner-server", "src-tauri", "vendor/miner-kit"]
+
+[workspace.package]
+version = "0.0.0"
+edition = "2021"
+rust-version = "1.95"
+license = "MIT"
+repository = "https://github.com/SunkwiBOT/kick-miner"
+
+[workspace.dependencies]
+miner-core = { path = "miner-core" }
+miner-kit = { path = "vendor/miner-kit" }
+anyhow = "1"
+thiserror = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync", "time", "net", "fs", "signal"] }
+tokio-util = { version = "0.7", features = ["rt", "io"] }
+futures-util = { version = "0.3", features = ["sink"] }
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "json", "form", "multipart", "gzip", "http2", "socks"] }
+reqwest-websocket = "0.6"
+jiff = { version = "0.2", features = ["serde", "tzdb-bundle-always"] }
+url = { version = "2", features = ["serde"] }
+ipnet = "2"
+regex = "1"
+base64 = "0.23"
+rand = "0.10"
+hex = "0.4"
+rusqlite = { version = "0.44", features = ["bundled"] }
+aes-gcm = "0.11"
+argon2 = "0.6"
+zeroize = { version = "1", features = ["derive"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+tracing-appender = "0.2"
+dirs = "7"
+axum = { version = "0.8", features = ["ws", "macros"] }
+tower-http = { version = "0.7", features = ["compression-gzip", "set-header"] }
+rust-embed = { version = "8", features = ["interpolate-folder-path"] }
+mime_guess = "2"
+subtle = "2"
+sha2 = "0.11"
+hmac = "0.13"
+semver = "1"
+ts-rs = { version = "12", features = ["jiff-impl", "no-serde-warnings"] }
+sys-locale = "0.3"
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+opt-level = 1
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

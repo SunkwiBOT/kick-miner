@@ -1,0 +1,39 @@
+/* ! A text link's external icon takes no room and has no background: shown, it stands just beside the name,
+over what sits there (`LinkText`, `link.utils.ts`), never over the name's own characters. The glyphs under
+it vanish whatever their colour (a named highlight, no box), a separator drawn before the next part too;
+a picture under it fades out from its edge on the link's side with a mask gradient, the edge fade's way. */
+::highlight(link-icon-under) {
+  color: transparent;
+}
+
+[data-link-icon-under="end"] {
+  mask-image: linear-gradient(
+    to right,
+    transparent var(--link-icon-under),
+    #000 calc(var(--link-icon-under) + 0.25em)
+  );
+}
+
+/* ! Opacity, not colour: the separator's own rule (`parts.css`) sets its colour. */
+[data-link-icon-under="before"]::before {
+  opacity: 0;
+}
+
+[data-link-icon-under="start"] {
+  mask-image: linear-gradient(
+    to left,
+    transparent var(--link-icon-under),
+    #000 calc(var(--link-icon-under) + 0.25em)
+  );
+}
+
+/* ! The icon's holder, glued to the name's glyph by a word joiner: a line that wraps anywhere never breaks
+between them, which would draw the icon at the next line's start (or the previous one's end). No size nor
+letter spacing: the text beside the name stays at its blank. No height either: a box of the sentence's line
+height centred on a zero-size glyph would reach below the text and make its line taller. */
+[data-slot="external-link-anchor"]::before {
+  content: "\2060";
+  font-size: 0;
+  line-height: 0;
+  letter-spacing: 0;
+}

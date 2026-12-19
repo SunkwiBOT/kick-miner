@@ -1,0 +1,41 @@
+/* ! A line of parts split by « · » (`Parts`, `Part`): each part carries the separator before it, so a
+wrapped line never ends on one, and the row is pulled back by a separator's width inside a box that
+clips its left side only, so a line never starts on one either. In the components layer: a part's own
+utilities (`items-center`) win over these defaults. */
+@layer components {
+  .parts {
+    --part-gap: 1em;
+    display: flex;
+    min-width: 0;
+    clip-path: inset(-100vh -100vw -100vh 0);
+  }
+
+  .parts-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    min-width: 0;
+    margin-inline-start: calc(-1 * var(--part-gap));
+  }
+
+  /* ! A flex box: its « · » and its content side by side, the content shrinking to what the line leaves. */
+  .part {
+    display: flex;
+    align-items: baseline;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .part > * {
+    min-width: 0;
+  }
+
+  .part::before {
+    content: "·" / "";
+    display: inline-block;
+    flex-shrink: 0;
+    width: var(--part-gap);
+    text-align: center;
+    color: var(--color-muted-foreground);
+  }
+}

@@ -1,0 +1,66 @@
+import type { AccountSettingsType } from "../bindings/AccountSettingsType";
+import type { AccountSnapshotType } from "../bindings/AccountSnapshotType";
+import type { PointsRule } from "../bindings/PointsRule";
+import { type LabelledPointsReasonType, POINTS_REASON_LABELS } from "../accounts/accounts.utils";
+import { moveLike, placeOf } from "../accounts/changes.utils";
+import { saveSwitch } from "../accounts/farm-edits";
+import { changeAccounts, ruleMoved } from "../state/bulk.svelte";
+import { PLATFORM_POINTS_RULES } from "../../platform/points";
+
+// ! A rule of the viewing order or a fallback after it, as the app declares it: the reasons its
+// channels are watched for, its own setting's name and description when it is one, and the live
+// channels it takes.
+export type PointsRuleViewType = {
+  reasons: LabelledPointsReasonType[];
+  title: (() => string) | null;
+  text: () => string;
+  toggle: {
+    on: (settings: AccountSettingsType) => boolean;
+    set: (settings: AccountSettingsType, on: boolean) => void;
+  } | null;
+  takes: (account: AccountSnapshotType, login: string) => boolean;
+};
+
+// ! The app's own support channel: its row after the fallbacks while it is last of the list,
+// watched only when nothing else is live, under the one « Support » badge, else a line telling its
+// place in the list.
+export type PointsSupportViewType = {
+  text: () => string;
+  switchLabel: () => string;
+  placeText: (place: number) => string;
+};
+
+// ! A rule is named by its setting when it is one, else by the reason its channels are watched for.
+export const ruleName = (view: PointsRuleViewType): string =>
+  view.title?.() ?? POINTS_REASON_LABELS[view.reasons[0]]();
+
+// ! The order and each switch save at once, with their toast and « Apply to other accounts ».
+export const moveRule = (
+  account: AccountSnapshotType,
+  order: PointsRule[],
+  moved: PointsRule,
+): Promise<void> => {
+  const place = placeOf(order, moved);
+  const said = ruleMoved(ruleName(PLATFORM_POINTS_RULES[moved]), place.index);
+
+  return changeAccounts([account.id], said, (settings) => {
+    const next = moveLike(settings.channel_points.rule_order, moved, place);
+
+    if (next) {
+      const order = settings.channel_points.rule_order;
+
+      settings.channel_points.rule_order = next.flatMap((key) =>
+        order.filter((rule) => rule === key),
+      );
+    }
+  });
+};
+
+export const switchRule = (
+  account: AccountSnapshotType,
+  view: PointsRuleViewType,
+  on: boolean,
+): Promise<void> =>
+  view.toggle && view.title
+    ? saveSwitch(account, view.title(), on, (settings) => view.toggle?.set(settings, on))
+    : Promise.resolve();

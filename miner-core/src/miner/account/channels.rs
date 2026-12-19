@@ -1,0 +1,418 @@
+use super::*;
+use miner_kit::feed::refresh_interval;
+
+pub(super) fn to_domain_category(
+    category: &crate::kick::types::Category,
+) -> crate::domain::Category {
+    crate::domain::Category {
+        id: category.id.clone(),
+        name: category.name.clone(),
+        slug: category.slug.clone(),
+        box_art_url: None,
+    }
+}
+
+pub(super) fn to_domain_channel(channel: &crate::kick::channels::Channel) -> Channel {
+    Channel {
+        id: channel.slug.clone(),
+        login: channel.slug.clone(),
+        display_name: channel.username.clone(),
+        avatar_url: channel.avatar_url.clone(),
+        live: channel.livestream.as_ref().is_some_and(|l| l.is_live),
+        broadcast_id: channel.livestream.as_ref().map(|l| l.id.to_string()),
+        viewers: channel.livestream.as_ref().map(|l| u64::from(l.viewers)),
+        category: channel
+            .livestream
+            .as_ref()
+            .and_then(|l| l.category.as_ref())
+            .map(to_domain_category),
+        title: channel.livestream.as_ref().and_then(|l| l.title.clone()),
+    }
+}
+
+impl<T: KickApi> AccountMiner<T> {
+    pub(super) async fn refresh_channels(&mut self) -> Result<()> {
+        let logins: Vec<String> = self
+            .settings
+            .channel_points
+            .streamers
+            .iter()
+            .filter(|streamer| streamer.enabled)
+            .map(|streamer| streamer.login.clone())
+            .collect();
+
+        for login in &logins {
+            match self.client.channel(login).await {
+                Ok(channel) => {
+                    let domain = to_domain_channel(&channel);
+                    let live = domain.live;
+                    let was_live = self
+                        .channels_cache
+                        .get(login)
+                        .is_some_and(|channel| channel.live);
+                    let display_name = domain.display_name.clone();
+
+                    if live != was_live && self.channels_cache.contains_key(login) {
+                        let kind = if live {
+                            EventKind::StreamOnline
+                        } else {
+                            EventKind::StreamOffline
+                        };
+                        let title = format!(
+                            "{display_name} is {}",
+                            if live { "live" } else { "offline" }
+                        );
+                        let event = self
+                            .emit(kind, title)
+                            .context(EventContext::channel(login.clone()));
+
+                        self.publish(event);
+                    }
+
+                    self.channels_cache.insert(login.clone(), domain);
+                    self.chatroom_ids.insert(login.clone(), channel.chatroom_id);
+                }
+                Err(Error::Unauthorized) => return Err(Error::Unauthorized),
+                Err(error) => {
+                    tracing::debug!(account = %self.login, channel = %login, %error, "channel lookup failed");
+                }
+            }
+        }
+
+        self.channels_cache
+            .retain(|login, _| logins.contains(login));
+        self.chatroom_ids.retain(|login, _| logins.contains(login));
+
+        self.read_drops_watch(&logins).await?;
+        self.read_category_live().await
+    }
+
+    // ! The first campaign of the mining order waiting for a live channel the
+    // catalogue has no fresh list for: one lookup of its category on Kick,
+    // kept as long as a catalogue list is trusted.
+    async fn read_category_live(&mut self) -> Result<()> {
+        // ! Every read time aged here is on the servers' clock: the
+        // catalogue's own, and this account's reads stamped to match.
+        let now = self.context.clock.corrected_now();
+        let max_age =
+            drops_api::live_channels_max_age(refresh_interval(&*self.context.catalog.read().await));
+        let fresh = |read_at: Timestamp| now.duration_since(read_at) < max_age;
+
+        self.category_reads.retain(|_, entry| fresh(entry.read_at));
+        self.refused_reads.retain(|_, at| fresh(*at));
+
+        if self.has_drop_slot() {
+            return Ok(());
+        }
+
+        let target = {
+            let catalog = self.context.catalog.read().await;
+
+            self.last_queue
+                .iter()
+                .filter(|item| item.blocked == Some(scheduler::QueueBlock::NoLiveChannel))
+                .filter(|item| !self.category_reads.contains_key(&item.campaign_id))
+                .find(|item| {
+                    !catalog
+                        .live_channels
+                        .get(&item.campaign_id)
+                        .is_some_and(|entry| fresh(entry.read_at))
+                })
+                .and_then(|item| self.campaigns.get(&item.campaign_id))
+                .map(|campaign| (campaign.id.clone(), campaign.category.clone()))
+        };
+        let Some((campaign_id, category)) = target else {
+            return Ok(());
+        };
+
+        match self
+            .client
+            .category_livestreams(Some(&category.id), LIVE_LOOKUP_LIMIT)
+            .await
+        {
+            Ok(found) => {
+                let channels = found
+                    .into_iter()
+                    .map(|live| {
+                        let mut channel = live_channel(live);
+
+                        channel.category.get_or_insert_with(|| category.clone());
+
+                        channel
+                    })
+                    .collect();
+
+                self.category_reads.insert(
+                    campaign_id,
+                    drops_api::CampaignChannels {
+                        read_at: now,
+                        channels,
+                    },
+                );
+            }
+            Err(Error::Unauthorized) => return Err(Error::Unauthorized),
+            Err(error) => {
+                tracing::debug!(account = %self.login, category = %category.name, %error, "category live channels lookup failed");
+            }
+        }
+
+        Ok(())
+    }
+
+    // ! A listed streamer is read above already; any other stream the Drops
+    // slot watches is read here, on the same schedule. A failed read keeps the
+    // last one: an unanswered question confirms nothing.
+    async fn read_drops_watch(&mut self, listed: &[String]) -> Result<()> {
+        let Some(login) = self
+            .drops_watch()
+            .map(|(_, channel)| channel.login.clone())
+            .filter(|login| !listed.contains(login))
+        else {
+            self.drops_watch_read = None;
+
+            return Ok(());
+        };
+
+        if self
+            .drops_watch_read
+            .as_ref()
+            .is_some_and(|read| read.login != login)
+        {
+            self.drops_watch_read = None;
+        }
+
+        match self.client.channel(&login).await {
+            Ok(channel) => self.drops_watch_read = Some(to_domain_channel(&channel)),
+            Err(Error::Unauthorized) => return Err(Error::Unauthorized),
+            Err(error) => {
+                tracing::debug!(account = %self.login, channel = %login, %error, "watched stream lookup failed");
+            }
+        }
+
+        Ok(())
+    }
+
+    fn drops_watch(&self) -> Option<(&str, &Channel)> {
+        self.slots.iter().find_map(|slot| match &slot.purpose {
+            SlotPurpose::Drop { campaign_id, .. } => Some((campaign_id.as_str(), &slot.channel)),
+            SlotPurpose::Points { .. } | SlotPurpose::Idle => None,
+        })
+    }
+
+    // ! The catalogue's own `liveChannels`, refreshed every 5 min, or this
+    // account's own category read when it has no fresh one, with this
+    // account's own reads on top: a listed streamer's or the Drops watch's
+    // read replaces its catalogue copy, adds it when it streams the
+    // campaign's category, and drops it when it does not; a stream refused by
+    // a later read is left out. The watched stream with no own read yet
+    // stays: a catalogue read leaving it out is no proof it ended.
+    pub(super) async fn live_by_campaign(&self) -> HashMap<String, Vec<Channel>> {
+        let catalog = self.context.catalog.read().await;
+        let now = self.context.clock.corrected_now();
+        let max_age = drops_api::live_channels_max_age(refresh_interval(&*catalog));
+        let lists = self.category_reads.iter().chain(
+            catalog
+                .live_channels
+                .iter()
+                .filter(|(_, entry)| now.duration_since(entry.read_at) < max_age),
+        );
+        let mut live: HashMap<String, Vec<Channel>> = HashMap::new();
+
+        for (id, entry) in lists {
+            let refused = |channel: &Channel| {
+                self.refused_reads
+                    .get(&channel.login)
+                    .is_some_and(|at| *at >= entry.read_at)
+            };
+
+            live.insert(
+                id.clone(),
+                entry
+                    .channels
+                    .iter()
+                    .filter(|channel| !refused(channel))
+                    .cloned()
+                    .collect(),
+            );
+        }
+
+        let own: Vec<&Channel> = self
+            .channels_cache
+            .values()
+            .chain(self.drops_watch_read.as_ref())
+            .collect();
+        let watch = self.drops_watch();
+
+        for campaign in self.campaigns.values() {
+            for channel in &own {
+                let counts = channel.live && scheduler::streams_for(campaign, channel);
+
+                if let Some(list) = live.get_mut(&campaign.id) {
+                    list.retain(|c| c.login != channel.login);
+                }
+
+                if counts {
+                    live.entry(campaign.id.clone())
+                        .or_default()
+                        .push((*channel).clone());
+                }
+            }
+
+            if let Some((_, watched)) = watch.filter(|(id, _)| *id == campaign.id) {
+                let read = own.iter().any(|c| c.login == watched.login);
+                let listed = live
+                    .get(&campaign.id)
+                    .is_some_and(|list| list.iter().any(|c| c.login == watched.login));
+
+                if !read && !listed {
+                    live.entry(campaign.id.clone())
+                        .or_default()
+                        .push(watched.clone());
+                }
+            }
+        }
+
+        // ! A channel just rotated off a campaign for crediting nothing stays
+        // out of its live list until the cooldown passes.
+        for (campaign_id, list) in live.iter_mut() {
+            list.retain(|channel| {
+                !self
+                    .cooled_channels
+                    .contains_key(&(campaign_id.clone(), channel.id.clone()))
+            });
+        }
+
+        live
+    }
+
+    // ! The follow list serves only the followed channels watched while no
+    // listed streamer fills a points slot, when that option is on.
+    pub(super) async fn refresh_follows(&mut self, now: tokio::time::Instant) {
+        if !self.follows_fallback() {
+            self.followed_live.clear();
+            self.followed_live_at = None;
+
+            return;
+        }
+
+        if self
+            .followed_at
+            .is_none_or(|at| now.duration_since(at) >= FOLLOWS_INTERVAL)
+        {
+            match self.client.followed_channels(FOLLOWS_MAX).await {
+                Ok(channels) => {
+                    self.followed = channels.into_iter().map(|c| c.slug).collect();
+                    self.followed_at = Some(now);
+                    self.followed_live_at = None;
+                }
+                Err(error) => {
+                    self.handle_error(error).await;
+
+                    return;
+                }
+            }
+        }
+
+        if self
+            .followed_live_at
+            .is_none_or(|at| now.duration_since(at) >= FOLLOWED_LIVE_INTERVAL)
+        {
+            self.refresh_followed_live(now).await;
+        }
+    }
+
+    pub(super) fn follows_fallback(&self) -> bool {
+        self.settings.channel_points.follows.enabled && self.settings.farms_points()
+    }
+
+    // ! In follow order, the listed streamers left out (they are read with the
+    // list already), until as many live channels as the account has slots.
+    async fn refresh_followed_live(&mut self, now: tokio::time::Instant) {
+        let listed: HashSet<&str> = self
+            .settings
+            .channel_points
+            .streamers
+            .iter()
+            .map(|s| s.login.as_str())
+            .collect();
+        let candidates: Vec<String> = self
+            .followed
+            .iter()
+            .filter(|login| !listed.contains(login.as_str()))
+            .take(FOLLOWED_LIVE_MAX)
+            .cloned()
+            .collect();
+        let wanted = self.settings.slots();
+        let mut live = Vec::new();
+
+        for login in candidates {
+            if live.len() >= wanted {
+                break;
+            }
+
+            match self.client.channel(&login).await {
+                Ok(channel) => {
+                    let channel = to_domain_channel(&channel);
+
+                    if channel.live {
+                        live.push(channel);
+                    }
+                }
+                Err(Error::Unauthorized) => {
+                    self.handle_error(Error::Unauthorized).await;
+
+                    return;
+                }
+                Err(error) => {
+                    tracing::debug!(account = %self.login, channel = %login, %error, "followed channel lookup failed");
+                }
+            }
+        }
+
+        self.followed_live = live;
+        self.followed_live_at = Some(now);
+    }
+
+    // ! The first live channel of the streamer list, else the first of the
+    // site's most-viewed live channels, never one the account keeps out.
+    pub(super) async fn idle_channel(&self) -> Option<Channel> {
+        let now = Timestamp::now();
+        let allowed = |channel: &Channel| {
+            !scheduler::idle_refused(&self.settings, self.campaigns.values(), channel, now)
+        };
+
+        if let Some(channel) = self
+            .settings
+            .channel_points
+            .streamers
+            .iter()
+            .filter(|streamer| streamer.enabled)
+            .filter_map(|streamer| self.channels_cache.get(&streamer.login))
+            .find(|channel| channel.live && allowed(channel))
+        {
+            return Some(channel.clone());
+        }
+
+        let top = self
+            .client
+            .category_livestreams(None, LIVE_LOOKUP_LIMIT)
+            .await
+            .ok()?;
+
+        top.into_iter().map(live_channel).find(allowed)
+    }
+}
+
+fn live_channel(live: crate::kick::channels::LiveChannel) -> Channel {
+    Channel {
+        id: live.slug.clone(),
+        login: live.slug,
+        display_name: live.username,
+        avatar_url: None,
+        live: true,
+        broadcast_id: None,
+        viewers: Some(u64::from(live.viewers)),
+        category: live.category.as_ref().map(to_domain_category),
+        title: live.title,
+    }
+}

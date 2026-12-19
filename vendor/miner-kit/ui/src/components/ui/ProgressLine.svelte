@@ -1,0 +1,367 @@
+<script lang="ts">
+  import { Progress } from "$lib/components/ui/progress";
+  import { cn } from "$lib/utils";
+  import { percent } from "../../lib/format.utils";
+  import { t } from "../../lib/i18n/i18n.svelte";
+  import { plainText, strong } from "../../lib/text.utils";
+  import RichText from "./RichText.svelte";
+  import {
+    PROGRESS_COUNT_CLASSES,
+    ProgressFill,
+    ProgressLayout,
+    ProgressLook,
+  } from "./ui.constants";
+
+  type ProgressLinePropsType = {
+    current: number;
+    required: number;
+    label?: string;
+    layout: ProgressLayout;
+    look: ProgressLook;
+    fill?: ProgressFill;
+  };
+
+  let {
+    current,
+    required,
+    label,
+    layout,
+    look,
+    fill = ProgressFill.PRIMARY,
+  }: ProgressLinePropsType = $props();
+
+  const beside = $derived(layout === ProgressLayout.BESIDE);
+
+  const value = $derived(percent(current, required));
+  const done = $derived(required > 0 && current >= required);
+
+  // ! The completion plays only when this bar was seen below its count: one already done when it
+  // mounts shows the done state still, however often it is shown again.
+  let seenBelow = $state(false);
+
+  $effect(() => {
+    if (!done) {
+      seenBelow = true;
+    }
+  });
+
+  const completing = $derived(done && seenBelow);
+
+  const text = $derived(
+    label ?? t.campaign_progress({ current: strong(current), required: strong(required) }),
+  );
+
+  const spoken = $derived(plainText(text));
+</script>
+
+<span
+  class={cn(
+    "flex w-full gap-x-2 gap-y-1",
+    beside ? "items-center" : "flex-col",
+    layout === ProgressLayout.CENTRED && "items-center",
+  )}
+  data-progress-line
+  data-fill={fill}
+  data-active={look === ProgressLook.MINED && !done ? "" : undefined}
+  data-idle={look === ProgressLook.IDLE && !done ? "" : undefined}
+  data-done={done ? "" : undefined}
+  data-completing={completing ? "" : undefined}
+>
+  <!-- ! A count toward premium days is the taller bar, as in the support row it belongs to. -->
+  <span
+    class={cn(
+      "relative",
+      fill === ProgressFill.PREMIUM ? "h-2" : "h-1.5",
+      beside ? "flex-1" : "w-full",
+    )}
+    style:--progress={value}
+  >
+    <!-- ! A border of its own, never only its background colour: a row's hover or selected tint
+         can land on the exact same grey as the track, and without it the track would vanish into
+         the row, leaving only the fill floating. -->
+    <Progress {value} class="h-full border border-border-strong" aria-label={spoken}>
+      <span class="progress-stripes" aria-hidden="true"><span></span></span>
+      <span class="progress-done" aria-hidden="true"></span>
+      <span class="progress-blink" aria-hidden="true"></span>
+    </Progress>
+    <span class="progress-edge" aria-hidden="true">
+      <span class="progress-glow"></span>
+      <span class="progress-ring"></span>
+    </span>
+  </span>
+  <span
+    class={cn("grid shrink-0 text-muted-foreground tabular-nums", PROGRESS_COUNT_CLASSES[layout])}
+  >
+    {#if !done || completing}
+      <span class="progress-count" aria-hidden={done ? "true" : undefined}>
+        <RichText {text} />
+      </span>
+    {/if}
+    {#if done}
+      <span
+        class="progress-check inline-flex items-center gap-1 font-semibold text-success-emphasis"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          class="size-3.5"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M20 6 9 17l-5-5" pathLength="1" />
+        </svg>
+        {t.progress_done()}
+      </span>
+    {/if}
+  </span>
+</span>
+
+<style>
+  /* ! The glow and the indicator share this colour, the generic accent unless a reward type
+     overrides it below. */
+  [data-progress-line] {
+    --progress-fill-color: var(--primary);
+  }
+
+  /* ! Every layer below moves by transform or opacity only, and a still bar hides its effects. */
+  .progress-count,
+  .progress-check {
+    grid-area: 1 / 1;
+  }
+
+  .progress-edge {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    transform: translateX(calc((var(--progress) - 100) * 1%));
+    transition: transform var(--progress-fill-duration) var(--progress-fill-ease);
+  }
+
+  @starting-style {
+    .progress-edge {
+      transform: translateX(-100%);
+    }
+  }
+
+  /* ! The filled part of the indicator, its right end: the stripes never slide off-screen. */
+  .progress-stripes {
+    display: none;
+    position: absolute;
+    inset-block: 0;
+    right: 0;
+    width: calc(var(--progress) * 1%);
+    overflow: hidden;
+    border-radius: inherit;
+  }
+
+  .progress-stripes > span {
+    --stripe: color-mix(in oklab, var(--primary-foreground) 18%, transparent);
+    position: absolute;
+    inset-block: 0;
+    left: -12px;
+    right: 0;
+    background-image: linear-gradient(
+      135deg,
+      var(--stripe) 25%,
+      transparent 25% 50%,
+      var(--stripe) 50% 75%,
+      transparent 75%
+    );
+    background-size: 12px 12px;
+    animation: progress-stripes 1.6s linear infinite;
+  }
+
+  .progress-glow {
+    display: none;
+    position: absolute;
+    top: 50%;
+    right: -5px;
+    width: 16px;
+    height: 16px;
+    margin-top: -8px;
+    border-radius: 50%;
+    background: radial-gradient(
+      circle,
+      color-mix(in oklab, var(--progress-fill-color) 20%, white) 0 1.5px,
+      color-mix(in oklab, var(--progress-fill-color) 85%, transparent) 2.5px,
+      color-mix(in oklab, var(--progress-fill-color) 30%, transparent) 5px,
+      transparent 8px
+    );
+    animation: progress-glow 1.8s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+  }
+
+  /* ! The gradient spans the filled part alone: the indicator is the bar's whole width slid left, so
+     its background is the shown share, from its right end, and grows with it. */
+  [data-fill="PREMIUM"] :global([data-slot="progress-indicator"]) {
+    background: linear-gradient(to right, var(--progress-premium-from), var(--progress-premium-to))
+      right / calc(var(--progress) * 1%) 100% no-repeat;
+    transition:
+      transform var(--progress-fill-duration) var(--progress-fill-ease),
+      background-size var(--progress-fill-duration) var(--progress-fill-ease);
+  }
+
+  /* ! The reward type's own colour (the Drops / Badges / Channel points palette), so a bar reads as
+     the same kind of reward as the badges and icons around it, not the app's generic accent. */
+  [data-fill="DROPS"] {
+    --progress-fill-color: var(--drops-emphasis);
+  }
+
+  [data-fill="BADGES"] {
+    --progress-fill-color: var(--badges-emphasis);
+  }
+
+  [data-fill="POINTS"] {
+    --progress-fill-color: var(--points-emphasis);
+  }
+
+  [data-fill="DROPS"] :global([data-slot="progress-indicator"]),
+  [data-fill="BADGES"] :global([data-slot="progress-indicator"]),
+  [data-fill="POINTS"] :global([data-slot="progress-indicator"]) {
+    background: var(--progress-fill-color);
+  }
+
+  [data-idle] :global([data-slot="progress-indicator"]) {
+    background: var(--muted-foreground);
+  }
+
+  [data-active] .progress-stripes,
+  [data-active] .progress-glow {
+    display: block;
+  }
+
+  /* ! Done, the fill is green and the count a check. Reached while shown, the fill blinks white
+     and turns green, a ring leaves the tip and the check is drawn, once the fill reaches its end. */
+  .progress-done,
+  .progress-blink,
+  .progress-ring {
+    display: none;
+    position: absolute;
+    pointer-events: none;
+  }
+
+  .progress-done,
+  .progress-blink {
+    inset: 0;
+    border-radius: inherit;
+  }
+
+  .progress-done {
+    background: var(--success-emphasis);
+  }
+
+  .progress-blink {
+    background: white;
+    opacity: 0;
+  }
+
+  .progress-ring {
+    top: 50%;
+    right: -9px;
+    width: 18px;
+    height: 18px;
+    margin-top: -9px;
+    border: 2px solid var(--success-emphasis);
+    border-radius: 50%;
+    opacity: 0;
+  }
+
+  [data-done] .progress-done {
+    display: block;
+  }
+
+  [data-completing] .progress-done {
+    animation: progress-done 320ms ease var(--progress-fill-duration) backwards;
+  }
+
+  [data-completing] .progress-blink {
+    display: block;
+    animation: progress-blink 450ms var(--progress-fill-ease) var(--progress-fill-duration);
+  }
+
+  [data-completing] .progress-ring {
+    display: block;
+    animation: progress-ring 650ms var(--progress-fill-ease) var(--progress-fill-duration);
+  }
+
+  [data-completing] .progress-count {
+    animation: progress-count-out 200ms var(--progress-fill-ease) var(--progress-fill-duration)
+      forwards;
+  }
+
+  [data-completing] .progress-check {
+    animation: progress-check-in 220ms var(--progress-fill-ease)
+      calc(var(--progress-fill-duration) + 120ms) backwards;
+  }
+
+  .progress-check path {
+    stroke-dasharray: 1;
+  }
+
+  [data-completing] .progress-check path {
+    animation: progress-check-draw 320ms var(--progress-fill-ease)
+      calc(var(--progress-fill-duration) + 200ms) backwards;
+  }
+
+  @keyframes progress-stripes {
+    to {
+      transform: translateX(12px);
+    }
+  }
+
+  @keyframes progress-glow {
+    from {
+      opacity: 0.25;
+      transform: scale(0.7);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1.15);
+    }
+  }
+
+  @keyframes progress-done {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes progress-blink {
+    30% {
+      opacity: 0.55;
+    }
+  }
+
+  @keyframes progress-ring {
+    from {
+      opacity: 0.9;
+      transform: scale(0.4);
+    }
+    to {
+      opacity: 0;
+      transform: scale(2.6);
+    }
+  }
+
+  @keyframes progress-count-out {
+    to {
+      opacity: 0;
+      transform: translateY(-40%);
+    }
+  }
+
+  @keyframes progress-check-in {
+    from {
+      opacity: 0;
+      transform: scale(0.9);
+    }
+  }
+
+  @keyframes progress-check-draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+</style>

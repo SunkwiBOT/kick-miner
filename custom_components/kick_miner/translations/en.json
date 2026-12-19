@@ -1,0 +1,272 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect a Kick Miner",
+        "description": "In Kick Miner, open **App settings › Security & proxy › Local API** and create a token. The **Read only** preset is enough for the sensors, the update entity and the events. The **Control** preset also lets Home Assistant pause and resume accounts, refresh them and claim Drops.",
+        "data": {
+          "url": "Address",
+          "api_token": "Token"
+        },
+        "data_description": {
+          "url": "The address of the Kick Miner dashboard, for example `http://192.168.1.20:8080`. For the Home Assistant app, use the hostname shown on the app's page instead of the IP, for example `http://homeassistant.local:8080`.",
+          "api_token": "The local API token, starting with `{token_prefix}`. Kick Miner shows it once, when you create it."
+        }
+      },
+      "reauth_confirm": {
+        "title": "New Kick Miner token",
+        "description": "The token of the Kick Miner at {url} was revoked or has expired. Create a new one in **App settings › Security & proxy › Local API** and paste it here.",
+        "data": {
+          "api_token": "Token"
+        },
+        "data_description": {
+          "api_token": "The local API token, starting with `{token_prefix}`."
+        }
+      },
+      "reconfigure": {
+        "title": "Change the Kick Miner connection",
+        "data": {
+          "url": "Address",
+          "api_token": "Token"
+        },
+        "data_description": {
+          "url": "The address of the Kick Miner dashboard.",
+          "api_token": "The local API token, starting with `{token_prefix}`."
+        }
+      },
+      "hassio_confirm": {
+        "title": "Kick Miner discovered",
+        "description": "Home Assistant found a Kick Miner app on this system, at {url}. It already created a read-only token for Home Assistant: add it to see its accounts here. For the Farming switch and the actions, create a Control token in Kick Miner's App settings › Security & proxy › Local API instead, then reconfigure this integration."
+      }
+    },
+    "error": {
+      "invalid_url": "Enter an address starting with http:// or https://.",
+      "token_format": "This is not a local API token: create one in Kick Miner, under App settings › Security & proxy › Local API. The dashboard password is not accepted here.",
+      "invalid_auth": "Kick Miner refused this token: it was revoked, has expired, or does not allow this Home Assistant's address.",
+      "missing_permission": "This token cannot read the accounts. Create one with the Read only or Control preset.",
+      "not_kick_miner": "Something answered at this address, but it is not a Kick Miner.",
+      "host_not_allowed": "Kick Miner refused this host name. Use its IP address, or add the name to MINER_ALLOWED_HOSTS in Kick Miner's settings.",
+      "cannot_connect": "Could not reach Kick Miner at this address.",
+      "unknown": "Unexpected error, see the logs.",
+      "local_api_disabled": "Kick Miner's local API is turned off: turn it on in Kick Miner's App settings › Security & proxy › Local API."
+    },
+    "abort": {
+      "already_configured": "This Kick Miner is already set up.",
+      "reauth_successful": "The new token works.",
+      "reconfigure_successful": "The connection was updated."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Kick Miner options",
+        "data": {
+          "accounts": "Accounts",
+          "points_channels": "Channels with their own points sensor"
+        },
+        "data_description": {
+          "accounts": "The accounts shown in Home Assistant. Accounts added to Kick Miner later are shown too.",
+          "points_channels": "Each account gets a points sensor for each of these channels it follows, next to its total."
+        }
+      }
+    },
+    "abort": {
+      "not_loaded": "Kick Miner is not connected right now: try again once it is."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "vault": {
+        "name": "App lock"
+      },
+      "problem": {
+        "name": "Problem"
+      }
+    },
+    "button": {
+      "refresh": {
+        "name": "Refresh"
+      },
+      "claim_drops": {
+        "name": "Claim Drops"
+      }
+    },
+    "event": {
+      "events": {
+        "name": "Events"
+      }
+    },
+    "sensor": {
+      "active_accounts": {
+        "name": "Accounts farming"
+      },
+      "status": {
+        "name": "Status",
+        "state": {
+          "starting": "Starting",
+          "mining": "Farming",
+          "idle": "Idle",
+          "paused": "Paused",
+          "login_required": "Signed out"
+        }
+      },
+      "watched_channel": {
+        "name": "Watched channel"
+      },
+      "category": {
+        "name": "Category"
+      },
+      "points": {
+        "name": "Points",
+        "unit_of_measurement": "points"
+      },
+      "channel_points": {
+        "name": "Points on {channel}",
+        "unit_of_measurement": "points"
+      },
+      "drop_campaign": {
+        "name": "Drop campaign"
+      },
+      "drop": {
+        "name": "Drop"
+      },
+      "drop_progress": {
+        "name": "Drop progress"
+      },
+      "drop_remaining": {
+        "name": "Drop time left"
+      },
+      "next_campaign": {
+        "name": "Next campaign"
+      },
+      "drops_claimed_today": {
+        "name": "Drops claimed today",
+        "unit_of_measurement": "Drops"
+      },
+      "claimable_drops": {
+        "name": "Drops to claim",
+        "unit_of_measurement": "Drops"
+      },
+      "drops_needing_link": {
+        "name": "Drops waiting for a linked account",
+        "unit_of_measurement": "Drops"
+      },
+      "streak": {
+        "name": "Streak"
+      },
+      "level": {
+        "name": "Level"
+      },
+      "level_progress": {
+        "name": "Level progress"
+      }
+    },
+    "switch": {
+      "mining": {
+        "name": "Farming"
+      }
+    }
+  },
+  "exceptions": {
+    "invalid_auth": {
+      "message": "Kick Miner refused the token: set up a new one."
+    },
+    "cannot_connect": {
+      "message": "Could not reach Kick Miner: {error}"
+    },
+    "missing_permission": {
+      "message": "The token does not allow this action: Claim Drops needs drops:write, the rest accounts:write. A proxy set on the account also needs an admin token to change its settings."
+    },
+    "vault_locked": {
+      "message": "Kick Miner is locked by its app password: unlock it first."
+    },
+    "command_failed": {
+      "message": "Kick Miner refused the action ({code})."
+    },
+    "control_not_allowed": {
+      "message": "The token is read-only: create one with the Control preset to act on accounts."
+    },
+    "unknown_account": {
+      "message": "Kick Miner does not show this account right now."
+    },
+    "nothing_to_claim": {
+      "message": "This account has no Drop waiting to be claimed."
+    },
+    "not_an_account": {
+      "message": "Device {device_id} is not a Kick Miner account."
+    },
+    "local_api_disabled": {
+      "message": "Local API turned off in App settings"
+    }
+  },
+  "issues": {
+    "read_only_token": {
+      "title": "The Kick Miner token is read-only",
+      "description": "This token only reads Kick Miner: the Farming switch, the Refresh and Claim Drops buttons and the pause/resume/refresh/claim actions stay hidden. Create a token with the Control preset in Kick Miner's App settings › Security & proxy › Local API, then use Settings › Devices & services › Kick Miner › Reconfigure to switch to it."
+    },
+    "login_required": {
+      "title": "{account} needs to sign in again on Kick",
+      "description": "Kick signed {account} out of Kick Miner. Open Kick Miner and sign the account back in (on the Accounts page, or add it again). This clears itself once the account farms again."
+    },
+    "local_api_disabled": {
+      "title": "Local API turned off in App settings",
+      "description": "Kick Miner's local API is off, so it refuses every token, Home Assistant's included. In Kick Miner, turn on App settings › Security & proxy › Local API › Local API. This clears itself once the miner answers again."
+    }
+  },
+  "services": {
+    "pause": {
+      "name": "Pause",
+      "description": "Pauses farming on Kick Miner accounts, for a while or until resumed.",
+      "fields": {
+        "device_id": {
+          "name": "Accounts",
+          "description": "The Kick Miner accounts to pause."
+        },
+        "duration": {
+          "name": "Duration",
+          "description": "How long to pause. Without it, the accounts stay paused until resumed."
+        }
+      }
+    },
+    "resume": {
+      "name": "Resume",
+      "description": "Resumes farming on paused Kick Miner accounts.",
+      "fields": {
+        "device_id": {
+          "name": "Accounts",
+          "description": "The Kick Miner accounts to resume."
+        }
+      }
+    },
+    "refresh": {
+      "name": "Refresh",
+      "description": "Has Kick Miner read the accounts' Drops, points and channels again now.",
+      "fields": {
+        "device_id": {
+          "name": "Accounts",
+          "description": "The Kick Miner accounts to refresh."
+        }
+      }
+    },
+    "claim_drops": {
+      "name": "Claim Drops",
+      "description": "Claims every Drop the accounts finished watching and have not claimed yet.",
+      "fields": {
+        "device_id": {
+          "name": "Accounts",
+          "description": "The Kick Miner accounts whose Drops to claim."
+        }
+      }
+    }
+  },
+  "device_automation": {
+    "trigger_type": {
+      "drop_claimed": "Drop claimed",
+      "campaign_finished": "Drop campaign finished",
+      "reward_claimed": "Challenge reward claimed",
+      "level_up": "Level reached",
+      "session_expired": "Account signed out",
+      "stream_online": "Followed channel went live"
+    }
+  }
+}

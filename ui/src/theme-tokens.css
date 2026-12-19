@@ -1,0 +1,94 @@
+:root,
+:root[data-theme="DARK"] {
+  --brand-discord: #5865f2;
+  --brand-telegram: #26a5e4;
+  --brand-topgg: #ff3366;
+  --brand-kick: #53fc18;
+
+  color-scheme: dark;
+  --radius: 0.25rem;
+  --background: #090b0f;
+  --foreground: #ffffff;
+  --card: #181b1f;
+  --card-foreground: #ffffff;
+  --popover: #23272b;
+  --popover-foreground: #ffffff;
+  --primary: #53fc18;
+  --primary-foreground: #090b0f;
+  --secondary: #3a3d43;
+  --secondary-foreground: #ffffff;
+  --muted: #23272b;
+  --muted-foreground: #a9adb5;
+  --accent: rgb(255 255 255 / 5%);
+  --accent-foreground: #ffffff;
+  /* ! Read as text (errors, a failed request) on the cards and popovers: Kick Alerts' #e51147,
+     lifted to 4.5:1 on #23272b. */
+  --destructive: #ff4d6d;
+  --border: rgb(255 255 255 / 15%);
+  --input: rgb(255 255 255 / 45%);
+  --ring: #ffffff;
+  --sidebar: #090b0f;
+  --sidebar-foreground: #ffffff;
+  --sidebar-primary: #53fc18;
+  --sidebar-primary-foreground: #090b0f;
+  --sidebar-accent: rgb(255 255 255 / 10%);
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: rgb(255 255 255 / 15%);
+  --sidebar-ring: #ffffff;
+
+  /* ! Text of the danger badge over its own 15% tint of --destructive: 4.5:1 on every surface. */
+  --destructive-foreground: #ff96a0;
+  /* ! Success is emerald, apart from the brand's lime: « Actif » never reads as the brand. */
+  --success: rgb(16 217 138 / 14%);
+  --success-foreground: #3fe3a6;
+  --success-emphasis: #10d98a;
+  --warning: rgb(255 179 26 / 14%);
+  --warning-foreground: #ffd37a;
+  --warning-emphasis: #ffb31a;
+  --paused: rgb(255 111 26 / 16%);
+  --paused-foreground: #ff9a5c;
+  --paused-emphasis: #ff6f1a;
+  --beta: rgb(34 211 238 / 14%);
+  --beta-foreground: #67e8f9;
+  --beta-emphasis: #22d3ee;
+  --new: rgb(255 117 230 / 15%);
+  --new-foreground: #ff9ef0;
+  --new-emphasis: #ff75e6;
+  --drops: #101337;
+  --drops-foreground: #8f96ff;
+  --drops-emphasis: #646ef7;
+  --badges: #2f1037;
+  --badges-foreground: #e78fff;
+  --badges-emphasis: #cd3df5;
+  --points: #371020;
+  --points-foreground: #ff8fbc;
+  --points-emphasis: #f53d87;
+  /* ! A reward's type (`BadgeLook.REWARD_KIND`): Kick's green kept, darkened until white text
+     reads on it at 4.9:1 (white on #53fc18 is 1.4:1). */
+  --reward-kind: #238302;
+  --reward-kind-foreground: #ffffff;
+  --border-strong: rgb(255 255 255 / 22%);
+  --info: rgb(43 155 255 / 15%);
+  --info-foreground: #8cc8ff;
+  --info-emphasis: #2b9bff;
+  --live: #eb0400;
+  --live-foreground: #ffffff;
+  /* ! The viewer count reads it as text: #eb0400 lifted to 4.5:1 on #23272b; the LIVE tag keeps #eb0400. */
+  --live-emphasis: #ff4d4d;
+
+  --selected: rgb(255 255 255 / 10%);
+  --selected-foreground: #ffffff;
+  --switch-unchecked: #3a3d43;
+  --link: #53fc18;
+  --link-hover: #53fc18;
+  --sparkle: oklch(0.97 0.08 140);
+  --sparkle-gold: #ffd24d;
+
+  /* ! The Stats series: Kick's green, link and success are one hue, so only the primary of them. */
+  --chart-1: var(--primary);
+  --chart-2: var(--info-emphasis);
+  --chart-3: #00e5ff;
+  --chart-4: var(--warning-emphasis);
+  --chart-5: var(--destructive);
+  --chart-6: var(--subscribed-emphasis);
+}

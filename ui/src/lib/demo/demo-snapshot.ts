@@ -1,0 +1,342 @@
+import { AccountStatus } from "../bindings/AccountStatus";
+import type { AccountSnapshotType } from "../bindings/AccountSnapshotType";
+import type { CampaignProgressType } from "../bindings/CampaignProgressType";
+import type { CampaignType } from "../bindings/CampaignType";
+import { CampaignStatus } from "../bindings/CampaignStatus";
+import type { DropStateType } from "../bindings/DropStateType";
+import type { EventContextType } from "../bindings/EventContextType";
+import type { EventCategory } from "../bindings/EventCategory";
+import { EventKind } from "../bindings/EventKind";
+import type { GamificationViewType } from "../bindings/GamificationViewType";
+import { InstallKind } from "../bindings/InstallKind";
+import { MinerKind } from "../bindings/MinerKind";
+import { PointsPause } from "../bindings/PointsPause";
+import { SlotsMode } from "../bindings/SlotsMode";
+import { PointsReason } from "../bindings/PointsReason";
+import type { PointsStateType } from "../bindings/PointsStateType";
+import { QueueBlock } from "../bindings/QueueBlock";
+import { QueueReason } from "../bindings/QueueReason";
+import type { QueueItemType } from "../bindings/QueueItemType";
+import type { SlotViewType } from "../bindings/SlotViewType";
+import type { SnapshotType } from "../bindings/SnapshotType";
+import type { StreamerViewType } from "../bindings/StreamerViewType";
+import type { TimedDropType } from "../bindings/TimedDropType";
+import { VaultMode } from "../bindings/VaultMode";
+import { gameExcludedIn } from "../accounts/game-exclusion.utils";
+import { campaignIgnored, excludedWords } from "../accounts/exclusions.utils";
+import { CAMPAIGN_PAGE_SIDES } from "../../platform/exclusions";
+import { demoNewStreamer, emptyAccountExtras, realChannelType } from "./demo-fixtures";
+import { realChannel } from "./demo-accounts";
+import { addJournalEvent, campaignChannel, campaignContext } from "./demo-journal";
+import {
+  CORE_LIMITS,
+  type DemoAccountType,
+  type PointsSlotType,
+  demo,
+  iso,
+  now,
+} from "./demo-state";
+import { scenarioCatalogView } from "./demo-scenarios";
+import { demoAccountState } from "./demo-account-state";
+import { SITE } from "../partners.constants";
+import { farmsCampaigns, farmsPoints } from "../accounts/farm-switches";
+
+// ! The campaigns the account still mines: its ignored campaigns, excluded games and words left
+// out, a word matching the campaign's name or one of its rewards' as in the miner.
+const minedCampaigns = (account: DemoAccountType): CampaignType[] => {
+  const { exclusions } = account.settings;
+  const words = excludedWords(exclusions, CAMPAIGN_PAGE_SIDES).map((word) => word.toLowerCase());
+
+  return demo.catalogCampaigns.filter((campaign) => {
+    const names = [campaign.name, ...campaign.drops.map((drop) => drop.name)].map((name) =>
+      name.toLowerCase(),
+    );
+
+    return (
+      !campaignIgnored(exclusions, campaign.id) &&
+      !campaign.categories.some((category) => gameExcludedIn(account.settings, category)) &&
+      !words.some((word) => names.some((name) => name.includes(word)))
+    );
+  });
+};
+
+// ! The first campaign the account still mines, its first unclaimed drop.
+export const firstUnclaimedDrop = (
+  account: DemoAccountType,
+): { campaign: CampaignType; drop: TimedDropType } | null => {
+  for (const campaign of minedCampaigns(account)) {
+    if (campaign.status !== CampaignStatus.ACTIVE) {
+      continue;
+    }
+
+    const drop = campaign.drops.find((candidate) => !candidate.claimed);
+
+    if (drop) {
+      return { campaign, drop };
+    }
+  }
+
+  return null;
+};
+
+const buildAccountProgress = (): CampaignProgressType[] =>
+  demo.catalogCampaigns.map((campaign) => ({
+    id: campaign.id,
+    linked: campaign.linked,
+    connect_url: campaign.connect_url,
+    in_inventory: campaign.drops.every((drop) => drop.claimed),
+    drops: campaign.drops.map((drop): DropStateType => ({
+      id: drop.id,
+      // ! The demo ticks fractions of a minute; the miner only ever sends whole ones.
+      current_minutes: Math.floor(drop.current_minutes),
+      instance_id: drop.instance_id,
+      claimed: drop.claimed,
+      claimable:
+        !drop.claimed &&
+        drop.instance_id !== undefined &&
+        drop.current_minutes >= drop.required_minutes,
+      preconditions_met: drop.preconditions_met,
+    })),
+  }));
+
+const queueFor = (account: DemoAccountType): QueueItemType[] => {
+  const current = firstUnclaimedDrop(account);
+
+  return minedCampaigns(account)
+    .filter((campaign) => campaign.status === CampaignStatus.ACTIVE)
+    .map((campaign, index): QueueItemType => {
+      const remainingMinutes = campaign.drops.reduce(
+        (sum, drop) => sum + Math.max(0, drop.required_minutes - Math.floor(drop.current_minutes)),
+        0,
+      );
+
+      return {
+        campaign_id: campaign.id,
+        name: campaign.name,
+        category: campaign.category,
+        reason: index === 0 ? QueueReason.PRIORITY_CATEGORIES : QueueReason.LINKED,
+        live_channels: campaign.live_channels.length,
+        remaining_minutes: remainingMinutes,
+        ends_at: campaign.ends_at,
+        linked: campaign.linked ?? null,
+        blocked:
+          current?.campaign.id === campaign.id
+            ? undefined
+            : campaign.live_channels.length === 0
+              ? QueueBlock.NO_LIVE_CHANNEL
+              : QueueBlock.ONE_CAMPAIGN_AT_A_TIME,
+      };
+    });
+};
+
+const dropSlot = (account: DemoAccountType): SlotViewType | null => {
+  if (account.status !== AccountStatus.MINING || !farmsCampaigns(account.settings)) {
+    return null;
+  }
+
+  const current = firstUnclaimedDrop(account);
+
+  if (!current) {
+    return null;
+  }
+
+  return {
+    channel: campaignChannel(account, current.campaign),
+    purpose: { kind: "DROP", campaign_id: current.campaign.id, drop_id: current.drop.id },
+    miner: MinerKind.DROPS,
+    since: iso(now() - 6 * 60_000),
+    drop: {
+      campaign_id: current.campaign.id,
+      campaign_name: current.campaign.name,
+      category: current.campaign.category.name,
+      drop_id: current.drop.id,
+      drop_name: current.drop.name,
+      current_minutes: current.drop.current_minutes,
+      required_minutes: current.drop.required_minutes,
+      image_url: current.drop.benefits[0]?.image_url,
+    },
+  };
+};
+
+const pointsSlotView = (account: DemoAccountType, slot: PointsSlotType): SlotViewType => {
+  const real = realChannel(slot.login);
+  const subscribed = account.subscribedTo.has(slot.login);
+  const points: PointsStateType = {
+    balance: account.pointsBalance[slot.login] ?? 0,
+    enabled: true,
+    earned_session: 0,
+    subscribed,
+  };
+
+  return {
+    channel: realChannelType(real, { live: true }),
+    purpose: {
+      kind: "POINTS",
+      reason: subscribed ? PointsReason.SUBSCRIBED : PointsReason.LIST_ORDER,
+    },
+    miner: MinerKind.POINTS,
+    since: iso(now() - 20 * 60_000),
+    points,
+  };
+};
+
+const slotsFor = (account: DemoAccountType): SlotViewType[] => {
+  if (account.status !== AccountStatus.MINING) {
+    return [];
+  }
+
+  const drop = dropSlot(account);
+
+  // ! Like the core: a mined campaign's channel is watched alone.
+  if (drop) {
+    return [drop];
+  }
+
+  if (!farmsPoints(account.settings)) {
+    return [];
+  }
+
+  return account.settings.channel_points.streamers
+    .slice(0, slotsModeCapacity(account))
+    .map((streamer) => pointsSlotView(account, { login: streamer.login }));
+};
+
+const streamersFor = (account: DemoAccountType): StreamerViewType[] => {
+  const slots = slotsFor(account);
+  const watching = new Set(
+    slots.filter((slot) => slot.purpose.kind === "POINTS").map((slot) => slot.channel.login),
+  );
+  // ! Like the core: while a campaign is mined, the streamers the free channels would take are paused.
+  const paused = new Set(
+    slots.some((slot) => slot.purpose.kind === "DROP")
+      ? account.settings.channel_points.streamers
+          .slice(0, Math.max(0, slotsModeCapacity(account) - slots.length))
+          .map((streamer) => streamer.login)
+      : [],
+  );
+
+  return account.settings.channel_points.streamers.map((streamer) => {
+    const isPaused = paused.has(streamer.login);
+
+    return {
+      login: streamer.login,
+      channel: realChannelType(realChannel(streamer.login), { live: true }),
+      points: {
+        balance: account.pointsBalance[streamer.login] ?? 0,
+        enabled: streamer.enabled,
+        earned_session: 0,
+        subscribed: account.subscribedTo.has(streamer.login),
+      },
+      watching: watching.has(streamer.login),
+      paused: isPaused ? PointsPause.DROPS_SESSION : undefined,
+      milestones_reached: [],
+    };
+  });
+};
+
+const gamificationFor = (account: DemoAccountType): GamificationViewType => ({
+  level: account.level,
+  progress_xp: account.progressXp,
+  xp_to_next_level: account.xpToNextLevel,
+  total_xp: account.totalXp,
+  streak_days: account.streakDays,
+  challenges: account.challenges,
+});
+
+// ! Like the core's `AccountSettings::slots`: a single channel never gives room for two.
+const slotsModeCapacity = (account: DemoAccountType): number =>
+  account.settings.slots_mode === SlotsMode.SINGLE_CHANNEL ? 1 : 2;
+
+// ! Like the core: a mined campaign's channel is the only one the account may watch.
+const slotsAndCapacity = (
+  account: DemoAccountType,
+): Pick<AccountSnapshotType, "slots" | "capacity"> => {
+  const slots = slotsFor(account);
+  const mined = slots.some((slot) => slot.purpose.kind === "DROP");
+
+  return { slots, capacity: mined ? slots.length : slotsModeCapacity(account) };
+};
+
+const buildAccountSnapshot = (account: DemoAccountType): AccountSnapshotType => ({
+  id: account.id,
+  login: account.login,
+  display_name: account.displayName,
+  source: account.source,
+  avatar_url: account.avatarUrl,
+  settings: account.settings,
+  status: account.status,
+  problem: account.problem,
+  state: demoAccountState(account),
+  ...slotsAndCapacity(account),
+  queue: account.status === AccountStatus.MINING ? queueFor(account) : [],
+  streamers: streamersFor(account),
+  progress: buildAccountProgress(),
+  gamification: gamificationFor(account),
+  stats: {
+    drops_claimed: account.dropsClaimed,
+    points_earned: account.pointsEarned,
+    minutes_watched: account.minutesWatched,
+    predictions_won: 0,
+    predictions_lost: 0,
+  },
+  updated_at: iso(now()),
+  ...emptyAccountExtras,
+  duplicate_elsewhere: account.duplicateElsewhere ?? false,
+  // ! Like the core: the journal's last claim per drop (it is oldest first, the last one wins).
+  drop_dates: Object.fromEntries(
+    demo.journal.flatMap((event) =>
+      event.account_id === account.id &&
+      event.kind === EventKind.DROP_CLAIMED &&
+      event.context.drop_id
+        ? [[event.context.drop_id, event.at]]
+        : [],
+    ),
+  ),
+});
+
+export const buildSnapshot = (): SnapshotType => ({
+  version: __APP_VERSION__,
+  install_kind: InstallKind.SERVER,
+  star_prompt: demo.starPrompt,
+  welcome_done: demo.welcomeDone,
+  accounts: demo.accounts.map(buildAccountSnapshot),
+  catalog: scenarioCatalogView(demo.catalogMeta),
+  settings: demo.globalSettings,
+  history_retention_days: 90,
+  quiet_window_active: demo.globalSettings.quiet_window.enabled,
+  vault: { mode: VaultMode.PASSPHRASE, unlocked: demo.vaultUnlocked },
+  recent_events: demo.journal.slice(-30).reverse(),
+  import: demo.pendingImport ?? undefined,
+  limits: CORE_LIMITS,
+  import_default_patch: { proxy: "" },
+  new_streamer: demoNewStreamer,
+  kick_login: demo.kickLogin,
+  site_account: demo.site_account,
+  site_url: SITE.url,
+});
+
+export const push = (): void => demo.listeners?.onSnapshot(buildSnapshot());
+
+export const emit = (
+  account: DemoAccountType,
+  kind: EventKind,
+  category: EventCategory,
+  title: string,
+  context: EventContextType = {},
+): void => {
+  const campaign = context.channel
+    ? undefined
+    : demo.catalogCampaigns.find((candidate) => candidate.id === context.campaign_id);
+  const drop = campaign?.drops.find((candidate) => candidate.id === context.drop_id);
+  // ! As the core fills an event about a Drop: its name and its reward's picture.
+  const dropContext = drop ? { drop_name: drop.name, reward: drop.benefits.at(0)?.image_url } : {};
+  const event = addJournalEvent(
+    account,
+    kind,
+    category,
+    title,
+    campaign ? { ...campaignContext(account, campaign), ...dropContext, ...context } : context,
+  );
+
+  demo.listeners?.onEvent(event);
+};

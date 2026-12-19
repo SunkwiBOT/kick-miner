@@ -1,0 +1,156 @@
+import { BRANDS } from "./brands/brands.constants";
+import { locale } from "./i18n/i18n.svelte";
+import {
+  BYTE_UNITS,
+  type BoxArtSize,
+  DurationUnit,
+  NOUN_CAPITAL_LANGUAGES,
+} from "./format.constants";
+import { span } from "./time/span.utils";
+import { HOUR_MS, MINUTE_MS, SECOND_MS } from "./time/time.constants";
+import { personMarker, strong } from "./text.utils";
+
+export const number = (value: number): string =>
+  new Intl.NumberFormat(locale.current).format(value);
+
+const NUMBER_PARTS = new Set<Intl.NumberFormatPartTypes>([
+  "integer",
+  "group",
+  "decimal",
+  "fraction",
+]);
+
+// ! A size as rich text, its number in bold as every count: « **5,2** Mo ».
+export const byteSize = (bytes: number): string => {
+  const { unit, bytes: step } =
+    BYTE_UNITS.findLast((entry) => bytes >= entry.bytes) ?? BYTE_UNITS[0];
+  const parts = new Intl.NumberFormat(locale.current, {
+    style: "unit",
+    unit,
+    unitDisplay: "short",
+    maximumFractionDigits: 1,
+  }).formatToParts(bytes / step);
+  let text = "";
+  let digits = "";
+
+  for (const part of parts) {
+    if (NUMBER_PARTS.has(part.type)) {
+      digits += part.value;
+    } else {
+      text += (digits && strong(digits)) + part.value;
+      digits = "";
+    }
+  }
+
+  return text + (digits && strong(digits));
+};
+
+export const percent = (current: number, required: number): number =>
+  required <= 0 ? 0 : Math.min(100, Math.round((current / required) * 100));
+
+const unit = (value: number, name: DurationUnit): string =>
+  new Intl.NumberFormat(locale.current, {
+    style: "unit",
+    unit: name,
+    unitDisplay: "short",
+  }).format(value);
+
+export const minutes = (count: number): string =>
+  new Intl.NumberFormat(locale.current, {
+    style: "unit",
+    unit: DurationUnit.MINUTE,
+    unitDisplay: "long",
+  }).format(count);
+
+export const longDuration = (count: number): string =>
+  count % 60 === 0
+    ? new Intl.NumberFormat(locale.current, {
+        style: "unit",
+        unit: DurationUnit.HOUR,
+        unitDisplay: "long",
+      }).format(count / 60)
+    : minutes(count);
+
+export const listAll = (items: string[]): string =>
+  new Intl.ListFormat(locale.current, { type: "conjunction" }).format(items);
+
+const ACRONYM_START = /^\p{Lu}{2,}(?!\p{Ll})/u;
+
+// ! Labels listed inside a sentence: every item after the first in lowercase
+// (« The app's password, remote access, proxy and Local API. »), except in a language
+// that capitalises every noun, an item opening on an acronym (« API locale ») and a brand.
+export const sentenceList = (items: string[]): string => {
+  const keepsCapitals = locale.current.split("-")[0] in NOUN_CAPITAL_LANGUAGES;
+
+  return listAll(
+    items.map((item, index) =>
+      index === 0 ||
+      keepsCapitals ||
+      ACRONYM_START.test(item) ||
+      BRANDS.some((brand) => item.startsWith(brand.name))
+        ? item
+        : item.charAt(0).toLocaleLowerCase(locale.current) + item.slice(1),
+    ),
+  );
+};
+
+// ! The persons `from`…`from + count - 1` of a sentence, joined as a list ("A, B and C").
+export const peopleMarkers = (from: number, count: number): string =>
+  listAll(Array.from({ length: count }, (_, index) => personMarker(from + index)));
+
+export const list = (items: string[]): string =>
+  new Intl.ListFormat(locale.current, { type: "disjunction" }).format(items);
+
+export const formatPercent = (value: number): string =>
+  new Intl.NumberFormat(locale.current, { style: "percent", maximumFractionDigits: 0 }).format(
+    value / 100,
+  );
+
+export const shortDuration = (ms: number): string => {
+  const { minutes, hours, days } = span(Math.max(0, ms));
+
+  if (minutes < 60) {
+    return unit(minutes, DurationUnit.MINUTE);
+  }
+
+  if (hours < 48) {
+    return minutes % 60
+      ? `${unit(hours, DurationUnit.HOUR)} ${unit(minutes % 60, DurationUnit.MINUTE)}`
+      : unit(hours, DurationUnit.HOUR);
+  }
+
+  return unit(days, DurationUnit.DAY);
+};
+
+export const elapsed = (ms: number): string => {
+  if (ms < SECOND_MS) {
+    return unit(ms, DurationUnit.MILLISECOND);
+  }
+
+  if (ms >= MINUTE_MS) {
+    return shortDuration(ms);
+  }
+
+  return new Intl.NumberFormat(locale.current, {
+    style: "unit",
+    unit: DurationUnit.SECOND,
+    unitDisplay: "short",
+    maximumFractionDigits: 1,
+  }).format(ms / SECOND_MS);
+};
+
+export const boxArt = (url: string | undefined, size: BoxArtSize): string | null =>
+  url ? url.replace(/-\d+x\d+(\.\w+)$/, `-${size}$1`) : null;
+
+export const maskId = (id: string): string =>
+  id.length <= 6 ? id : `${id.slice(0, 4)}…${id.slice(-3)}`;
+
+export const mmss = (ms: number): string => {
+  const total = Math.max(0, Math.round(ms / 1000));
+
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+};
+
+// ! A time left: minutes:seconds under an hour, past it a short duration ("2 h 5 min"), never
+// thousands of minutes.
+export const countdown = (ms: number): string => (ms < HOUR_MS ? mmss(ms) : shortDuration(ms));

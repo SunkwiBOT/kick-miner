@@ -1,0 +1,979 @@
+mod bets;
+mod channels;
+mod chat;
+mod claims;
+mod gamification;
+mod milestones;
+mod points;
+mod progress;
+mod registry;
+mod session;
+mod setaside;
+mod shared_stats;
+mod slots;
+mod snapshot;
+mod unlinked;
+
+use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
+use std::time::Duration;
+
+use jiff::{SignedDuration, Timestamp};
+use tokio::sync::{broadcast, mpsc, oneshot, watch, RwLock};
+use tokio_util::sync::CancellationToken;
+
+use super::kick_api::KickApi;
+use super::record_event;
+use crate::api::{
+    AccountSnapshot, AccountStats, AccountStatus, ChallengeView, GamificationView,
+    ReachedMilestone, SlotView, StreamerView, WatchSocketHost, FOLLOWS_MAX,
+};
+use crate::catalog::Catalog;
+use crate::config::{AccountSettings, ExclusionList, StreamerSettings};
+use crate::domain::{Campaign, Channel, PointsState};
+use crate::drops_api;
+use crate::error::{Error, ErrorCode, Result};
+use crate::events::{EventContext, EventKind, MinerEvent, MinerKind, Notice, StopReason};
+use crate::kick::chat::{Chat, ChatMention};
+use crate::kick::drops::{ClaimOutcome, DropProgress};
+use crate::kick::http::KickHttp;
+use crate::kick::settings::WatchIntervalCache;
+use crate::kick::viewer_socket::ViewerEvent;
+use crate::kick::KickClient;
+use crate::scheduler::{
+    self, LeftOutCampaign, PausedStreamer, PointsPause, QueueItem, SlotPurpose, StreamerState,
+    WatchTier,
+};
+use crate::store::{AccountRecord, AccountSource, Credential, Store};
+use miner_kit::account::site_events::{
+    ActionEvent, ActionReason, CampaignEvent, PointsGainEvent, PointsGainReason, SiteEventDetail,
+};
+
+use miner_kit::sync::sleep_until_some;
+use registry::ClaimRegistry;
+
+const TICK: Duration = Duration::from_secs(20);
+
+// ! A periodic read that failed is tried again at the next pass; each further failure in a row
+// waits twice as long, never longer than the read's own interval. Its problem stays shown
+// meanwhile.
+#[derive(Default)]
+struct ReadRetry {
+    failures: u32,
+    at: Option<tokio::time::Instant>,
+    problem: Option<ErrorCode>,
+}
+
+impl ReadRetry {
+    fn due(&self, now: tokio::time::Instant) -> bool {
+        self.at.is_none_or(|at| at <= now)
+    }
+
+    fn failed(&mut self, now: tokio::time::Instant, interval: Duration, error: &Error) {
+        self.failures = self.failures.saturating_add(1);
+        // ! A refused session is the sign-in's own business, decided by its probe.
+        self.problem = (*error != Error::Unauthorized).then(|| error.code());
+
+        let wait = match self.failures {
+            1 => Duration::ZERO,
+            n => TICK.saturating_mul(1 << (n - 1).min(8)),
+        };
+
+        self.at = Some(now + wait.min(interval));
+    }
+
+    fn succeeded(&mut self) {
+        *self = Self::default();
+    }
+}
+const SESSION_PROBE_INTERVAL: Duration = Duration::from_secs(15 * 60);
+const CHANNELS_INTERVAL: Duration = Duration::from_secs(90);
+// ! Two accounts read the same channel's change at most a channel read and a pass's phase and
+// drift apart.
+pub(crate) const STREAM_CHANGE_SPREAD: Duration =
+    CHANNELS_INTERVAL.saturating_add(TICK.saturating_mul(2));
+const PROGRESS_ACTIVE_INTERVAL: Duration = Duration::from_secs(60);
+const PROGRESS_IDLE_INTERVAL: Duration = Duration::from_secs(5 * 60);
+const GAMIFICATION_INTERVAL: Duration = Duration::from_secs(5 * 60);
+const POINTS_INTERVAL: Duration = Duration::from_secs(5 * 60);
+const FOLLOWS_INTERVAL: Duration = Duration::from_secs(30 * 60);
+// ! How often the live followed channels are read, and among how many of
+// them: Kick has no batch read, so each is one channel request, and the
+// reading stops once the account's slots could all be filled.
+const FOLLOWED_LIVE_INTERVAL: Duration = Duration::from_secs(5 * 60);
+const FOLLOWED_LIVE_MAX: usize = 50;
+const REFUSAL_RECHECK_GAP: Duration = Duration::from_secs(60);
+// ! Minutes of watch time Kick credited to a campaign's watch without its own
+// progress counter moving, before it is set aside for the account.
+const PROGRESS_STALL_MINUTES: u32 = 30;
+// ! A Drop channel without any credited progress for this long gives way to
+// another live channel of the campaign, kept out for the cooldown, like
+// Twitch: the campaign itself is only set aside at `PROGRESS_STALL_MINUTES`,
+// after every live channel had its turn.
+const CHANNEL_STALL_MINUTES: u32 = 10;
+const CHANNEL_COOLDOWN: SignedDuration = SignedDuration::from_secs(30 * 60);
+// ! Openings of a slot's viewer socket failed in a row before the account
+// shows it as its problem: one failure is a hiccup the backoff absorbs.
+const WATCH_SOCKET_FAILURES_MAX: u32 = 3;
+// ! How long a set-aside campaign waits before it is tried again.
+const SET_ASIDE_RETRY: SignedDuration = SignedDuration::from_secs(6 * 3600);
+// ! Kick never names which session holds its "watched alone" credit the way
+// Twitch's drop session answer does: the account itself watching this
+// Drop's stream elsewhere looks identical to a real stall. The first
+// set-aside retries soon, in case that is all it was; only a second one in
+// a row waits the full, normal retry.
+const SET_ASIDE_FIRST_RETRY: SignedDuration = SignedDuration::from_secs(30 * 60);
+// ! A campaign ending within this window is tried again sooner, so the full
+// wait does not eat the little time it has left.
+const SET_ASIDE_ENDING_SOON: SignedDuration = SignedDuration::from_secs(24 * 3600);
+const SET_ASIDE_RETRY_ENDING_SOON: SignedDuration = SignedDuration::from_secs(3600);
+// ! How many of the most-viewed live channels one lookup returns: the idle
+// watch's last resort, and a campaign's own channels when the catalogue
+// has no fresh list for it.
+const LIVE_LOOKUP_LIMIT: u32 = 10;
+
+#[derive(Debug)]
+pub enum AccountCommand {
+    Refresh,
+    ClaimDrop(String, oneshot::Sender<Result<()>>),
+    Session(oneshot::Sender<Result<()>>),
+}
+
+enum Wake {
+    Bets,
+    Settings(Box<AccountSettings>),
+    QuietWindow(bool),
+    Command(AccountCommand),
+    ViewerEvent(u64, ViewerEvent),
+    Mention(ChatMention),
+    Tick,
+}
+
+pub struct AccountHandle {
+    pub id: String,
+    pub commands: mpsc::Sender<AccountCommand>,
+    // ! The latest saved settings win: a save never waits behind an account busy in a long pass.
+    pub settings: watch::Sender<AccountSettings>,
+    pub snapshot: watch::Receiver<AccountSnapshot>,
+    pub cancel: CancellationToken,
+    pub task: tokio::task::JoinHandle<()>,
+    pub client: KickClient,
+}
+
+pub(super) struct ActiveSlot {
+    pub(super) channel: Channel,
+    pub(super) purpose: SlotPurpose,
+    pub(super) since: Timestamp,
+    pub(super) channel_id: u64,
+    pub(super) cancel: CancellationToken,
+    // ! Failures of its viewer socket since it last connected.
+    pub(super) socket_failures: u32,
+    // ! Watch time credited by tracking frames but not yet shared: the
+    // stats count whole minutes, a frame may be shorter.
+    pub(super) unshared_seconds: u64,
+}
+
+impl ActiveSlot {
+    fn matches_broadcast(&self, channel: &Channel) -> bool {
+        channel
+            .broadcast_id
+            .as_ref()
+            .is_none_or(|id| self.channel.broadcast_id.as_ref() == Some(id))
+    }
+}
+
+pub struct AccountContext {
+    pub store: Store,
+    pub http: Arc<KickHttp>,
+    pub catalog: Arc<RwLock<Catalog>>,
+    pub spread_rank: usize,
+    pub events: broadcast::Sender<MinerEvent>,
+    pub stats: AccountStats,
+    pub watch_intervals: Arc<WatchIntervalCache>,
+    // ! The global quiet window's state, never persisted on the account: read at spawn, so a
+    // freshly spawned account never runs a first pass in it, then followed as it changes.
+    pub quiet_window: watch::Receiver<bool>,
+    pub site_account: Arc<crate::account::SiteAccount>,
+    // ! The device's clock against Kick's: one for every account.
+    pub clock: &'static miner_kit::clock::Clock,
+}
+
+struct AccountMiner<T> {
+    id: String,
+    login: String,
+    display_name: String,
+    avatar_url: Option<String>,
+    source: AccountSource,
+    settings: AccountSettings,
+    context: AccountContext,
+    client: T,
+    status: AccountStatus,
+    problem: Option<ErrorCode>,
+    reported: HashSet<ErrorCode>,
+    noticed: HashMap<ErrorCode, u64>,
+    // ! Campaigns already told as not farmed until their game account is linked.
+    unlinked_told: HashSet<String>,
+    // ! `WatchSocketBlocked` or `WatchSocketUnreachable`, kept over any other
+    // problem until a viewer socket connects again: nothing is credited meanwhile.
+    watch_socket_problem: Option<ErrorCode>,
+    // ! Credited watch time not yet counted in the stats' whole minutes.
+    watched_seconds: u64,
+    passes: u64,
+    stats: AccountStats,
+    campaigns: HashMap<String, Campaign>,
+    // ! Learned from a claim's own answer, since Kick's public catalogue
+    // never says whether a campaign is linked: kept across catalogue
+    // refreshes until the link state changes (a fresh claim says otherwise).
+    linked_state: HashMap<String, (bool, Option<String>)>,
+    progress: HashMap<(String, String), DropProgress>,
+    progress_at: Option<tokio::time::Instant>,
+    progress_retry: ReadRetry,
+    // ! The last time any campaign's Drop progress moved; `rotate_stalled_channel`
+    // compares it against `CHANNEL_STALL_MINUTES`.
+    drop_credit_at: Timestamp,
+    sleep_watch: miner_kit::clock::SleepWatch,
+    // ! A channel rotated off a Drop for crediting nothing: kept out of that
+    // campaign's live list until the cooldown passes.
+    cooled_channels: HashMap<(String, String), Timestamp>,
+    channels_cache: HashMap<String, Channel>,
+    // ! By login: Kick's own chatroom id for the channel, read with it; the chat socket
+    // subscribes by this id, never by the channel id itself.
+    chatroom_ids: HashMap<String, u64>,
+    // ! The channel each campaign was last watched on: a progress or a claim told once its slot
+    // moved on still names its channel.
+    campaign_channels: HashMap<String, String>,
+    // ! The latest own read of the Drops watch's stream when no listed
+    // streamer read covers it: the catalogue alone never ends that watch.
+    drops_watch_read: Option<Channel>,
+    // ! When this account's own read found a planned stream offline or out of
+    // its campaign's category, by login: it outweighs any older list naming
+    // it. On the servers' clock, like the lists' own read times.
+    refused_reads: HashMap<String, Timestamp>,
+    // ! A campaign's live channels read from Kick itself, for the first
+    // campaign the catalogue has no fresh list for. Read times on the
+    // servers' clock, like the catalogue's.
+    category_reads: HashMap<String, drops_api::CampaignChannels>,
+    idle_checked_at: Option<tokio::time::Instant>,
+    channels_at: Option<tokio::time::Instant>,
+    channels_retry: ReadRetry,
+    streamer_points: HashMap<String, PointsState>,
+    points_at: HashMap<String, tokio::time::Instant>,
+    gamification: GamificationView,
+    gamification_at: Option<tokio::time::Instant>,
+    // ! In follow order.
+    followed: Vec<String>,
+    followed_at: Option<tokio::time::Instant>,
+    followed_live: Vec<Channel>,
+    followed_live_at: Option<tokio::time::Instant>,
+    // ! By streamer login, as stored: read once at start, written when one is reached.
+    milestones_reached: HashMap<String, Vec<ReachedMilestone>>,
+    claims: ClaimRegistry,
+    // ! By drop id, from the journal at start, then each claim made here: the inventory's sort by date.
+    drop_dates: HashMap<String, Timestamp>,
+    set_aside: setaside::SetAside,
+    last_queue: Vec<QueueItem>,
+    last_left_out: Vec<LeftOutCampaign>,
+    // ! The live points channels the last plan left unwatched, as told in the
+    // journal: only a change is told again.
+    points_paused: Vec<PausedStreamer>,
+    snapshot: watch::Sender<AccountSnapshot>,
+    slots: Vec<ActiveSlot>,
+    viewer_events: mpsc::Receiver<(u64, ViewerEvent)>,
+    viewer_events_tx: mpsc::Sender<(u64, ViewerEvent)>,
+    cancel: CancellationToken,
+    session_valid_at: Option<tokio::time::Instant>,
+    login_checked_at: Option<tokio::time::Instant>,
+    // ! Probes of a refused session since the sign-in was asked: each one waits twice as long.
+    login_probes: u32,
+    quiet_window: bool,
+    bets: bets::Bets,
+    chat: Option<Chat>,
+    // ! By (channel, chatter): a mention cools down so a chatter spamming the
+    // name once noticed does not spam the Journal or a notification back.
+    mentioned_at: HashMap<(String, String), tokio::time::Instant>,
+}
+
+pub fn spawn(
+    record: AccountRecord,
+    credential: Credential,
+    context: AccountContext,
+) -> AccountHandle {
+    let (commands, receiver) = mpsc::channel(16);
+    let (settings, settings_changes) = watch::channel(record.settings.clone());
+    let cancel = CancellationToken::new();
+    let client = KickClient::new(
+        context.http.clone(),
+        credential.identity.user_id,
+        credential.identity.username.clone(),
+        credential.token.clone(),
+        Some(record.id.clone()),
+    );
+    let (mut miner, snapshot) = AccountMiner::new(record, context, client.clone(), cancel.clone());
+    let id = miner.id.clone();
+    let task = tokio::spawn(async move { miner.run(receiver, settings_changes).await });
+
+    AccountHandle {
+        id,
+        commands,
+        settings,
+        snapshot,
+        cancel,
+        task,
+        client,
+    }
+}
+
+impl<T: KickApi> AccountMiner<T> {
+    fn new(
+        record: AccountRecord,
+        context: AccountContext,
+        client: T,
+        cancel: CancellationToken,
+    ) -> (Self, watch::Receiver<AccountSnapshot>) {
+        let initial = AccountSnapshot {
+            id: record.id.clone(),
+            login: record.login.clone(),
+            display_name: record.display_name.clone(),
+            source: record.source,
+            avatar_url: record.avatar_url.clone(),
+            settings: record.settings.clone(),
+            status: AccountStatus::Starting,
+            problem: None,
+            state: AccountStatus::Starting.state(None),
+            slots: vec![],
+            capacity: scheduler::capacity(&record.settings, []),
+            queue: vec![],
+            left_out: vec![],
+            streamers: vec![],
+            progress: vec![],
+            other_campaigns: vec![],
+            refused_claims: vec![],
+            drop_dates: HashMap::new(),
+            gamification: GamificationView::default(),
+            stats: context.stats.clone(),
+            updated_at: Timestamp::now(),
+            // ! Overwritten centrally by `Manager::snapshot`, never known this early.
+            duplicate_elsewhere: false,
+        };
+        let (snapshot, receiver) = watch::channel(initial);
+        let mut milestones_reached: HashMap<String, Vec<ReachedMilestone>> = HashMap::new();
+
+        match context.store.reached_milestones(&record.id) {
+            Ok(rows) => {
+                for (login, reached) in rows {
+                    milestones_reached.entry(login).or_default().push(reached);
+                }
+            }
+            Err(error) => {
+                tracing::warn!(account = %record.login, %error, "the reached milestones could not be read")
+            }
+        }
+
+        let drop_dates = context
+            .store
+            .claimed_drop_dates(&record.id)
+            .unwrap_or_else(|error| {
+                tracing::warn!(account = %record.login, %error, "the claimed drops' dates could not be read");
+                HashMap::new()
+            });
+
+        let (viewer_events_tx, viewer_events) = mpsc::channel(256);
+        let stats = context.stats.clone();
+        let quiet_window = *context.quiet_window.borrow();
+        let miner = Self {
+            id: record.id,
+            login: record.login,
+            display_name: record.display_name,
+            avatar_url: record.avatar_url,
+            source: record.source,
+            settings: record.settings,
+            context,
+            client,
+            status: AccountStatus::Starting,
+            problem: None,
+            reported: HashSet::new(),
+            noticed: HashMap::new(),
+            unlinked_told: HashSet::new(),
+            watch_socket_problem: None,
+            watched_seconds: 0,
+            passes: 0,
+            stats,
+            campaigns: HashMap::new(),
+            linked_state: HashMap::new(),
+            progress: HashMap::new(),
+            progress_at: None,
+            progress_retry: ReadRetry::default(),
+            drop_credit_at: Timestamp::now(),
+            sleep_watch: miner_kit::clock::SleepWatch::default(),
+            cooled_channels: HashMap::new(),
+            channels_cache: HashMap::new(),
+            chatroom_ids: HashMap::new(),
+            campaign_channels: HashMap::new(),
+            drops_watch_read: None,
+            refused_reads: HashMap::new(),
+            category_reads: HashMap::new(),
+            idle_checked_at: None,
+            channels_at: None,
+            channels_retry: ReadRetry::default(),
+            streamer_points: HashMap::new(),
+            points_at: HashMap::new(),
+            gamification: GamificationView::default(),
+            gamification_at: None,
+            followed: Vec::new(),
+            followed_at: None,
+            followed_live: Vec::new(),
+            followed_live_at: None,
+            milestones_reached,
+            claims: ClaimRegistry::default(),
+            drop_dates,
+            set_aside: HashMap::new(),
+            last_queue: Vec::new(),
+            last_left_out: Vec::new(),
+            points_paused: Vec::new(),
+            snapshot,
+            slots: Vec::new(),
+            viewer_events,
+            viewer_events_tx,
+            cancel,
+            session_valid_at: None,
+            login_checked_at: None,
+            login_probes: 0,
+            quiet_window,
+            bets: bets::Bets::default(),
+            chat: None,
+            mentioned_at: HashMap::new(),
+        };
+
+        (miner, receiver)
+    }
+
+    fn emit(&mut self, kind: EventKind, title: impl Into<String>) -> MinerEvent {
+        MinerEvent::new(&self.id, &self.login, kind, title)
+    }
+
+    fn illustrate(&self, event: &mut MinerEvent) {
+        let context = &mut event.context;
+
+        context.account_name = Some(self.display_name.clone());
+        context.account_avatar = self.avatar_url.clone();
+
+        let mut played = None;
+
+        if let Some(login) = context.channel.clone() {
+            let channel = self.channels_cache.get(&login).or_else(|| {
+                self.slots
+                    .iter()
+                    .map(|s| &s.channel)
+                    .find(|c| c.login == login)
+            });
+
+            if let Some(avatar) = channel.and_then(|c| c.avatar_url.clone()) {
+                context.avatar = Some(avatar);
+            }
+
+            played = channel.and_then(|c| c.category.clone());
+            context.channel_name = Some(channel.map(|c| c.display_name.clone()).unwrap_or(login));
+        }
+
+        if let Some(campaign) = context
+            .campaign_id
+            .as_deref()
+            .and_then(|id| self.campaigns.get(id))
+        {
+            if let Some(art) = &campaign.category.box_art_url {
+                context.art = Some(art.clone());
+            }
+
+            context.category = Some(campaign.category.name.clone());
+            context.category_slug = Some(campaign.category.slug()).filter(|slug| !slug.is_empty());
+            context.page = context
+                .category_slug
+                .as_ref()
+                .map(|slug| format!("{}{slug}", crate::domain::GAME_PAGES));
+            context.campaign_name = Some(campaign.name.clone());
+
+            let drop = context
+                .drop_id
+                .as_deref()
+                .and_then(|id| campaign.drops.iter().find(|d| d.id == id));
+
+            if let Some(drop) = drop {
+                context.drop_name = Some(drop.name.clone());
+
+                if let Some(reward) = drop.benefits.first().and_then(|b| b.image_url.clone()) {
+                    context.reward = Some(reward);
+                }
+            }
+        }
+
+        // ! An event about no campaign names the game its channel was playing.
+        if context.category.is_none() {
+            if let Some(category) = played {
+                context.category_slug = Some(category.slug()).filter(|slug| !slug.is_empty());
+                context.art = category.box_art_url;
+                context.category = Some(category.name);
+            }
+        }
+    }
+
+    fn publish(&mut self, mut event: MinerEvent) {
+        if event.context.channel.is_none() {
+            if let Some(campaign_id) = event.context.campaign_id.as_deref() {
+                event.context.channel = self
+                    .slots
+                    .iter()
+                    .find(|slot| {
+                        matches!(&slot.purpose, SlotPurpose::Drop { campaign_id: id, .. } if id == campaign_id)
+                    })
+                    .map(|slot| slot.channel.login.clone())
+                    .or_else(|| self.campaign_channels.get(campaign_id).cloned());
+            }
+        }
+
+        self.illustrate(&mut event);
+
+        if event.context.miner.is_none() {
+            event.context.miner = match event.context.campaign_id.as_deref() {
+                Some(id) if self.campaigns.contains_key(id) => Some(MinerKind::Drops),
+                _ if event.kind.generic() => None,
+                _ => event
+                    .context
+                    .channel
+                    .as_deref()
+                    .and_then(|login| self.slots.iter().find(|s| s.channel.login == login))
+                    .map(|slot| miner_of(&slot.purpose))
+                    .or_else(|| event.kind.miner()),
+            };
+        }
+
+        event.categorize();
+        record_event(&self.context.store, &self.context.events, event);
+    }
+
+    fn set_status(&mut self, status: AccountStatus, problem: Option<ErrorCode>) {
+        self.status = status;
+        self.problem = problem;
+    }
+
+    async fn next_mention(chat: &mut Option<Chat>) -> ChatMention {
+        match chat {
+            Some(chat) => chat.next_mention().await,
+            None => std::future::pending().await,
+        }
+    }
+
+    async fn run(
+        &mut self,
+        mut commands: mpsc::Receiver<AccountCommand>,
+        mut settings: watch::Receiver<AccountSettings>,
+    ) {
+        if !self.effectively_mining() {
+            self.set_status(AccountStatus::Paused, None);
+        }
+
+        self.push_snapshot();
+
+        let mut pace = miner_kit::pace::Pace::new(TICK);
+
+        let cancel = self.cancel.clone();
+
+        loop {
+            let next_bet = self.next_bet_at();
+
+            let wake = tokio::select! { biased;
+                _ = cancel.cancelled() => break,
+                _ = sleep_until_some(next_bet) => Wake::Bets,
+                Ok(()) = settings.changed() => Wake::Settings(Box::new(settings.borrow_and_update().clone())),
+                Ok(()) = self.context.quiet_window.changed() => {
+                    Wake::QuietWindow(*self.context.quiet_window.borrow_and_update())
+                }
+                command = commands.recv() => match command {
+                    Some(command) => Wake::Command(command),
+                    None => break,
+                },
+                Some((channel_id, event)) = self.viewer_events.recv() => Wake::ViewerEvent(channel_id, event),
+                mention = Self::next_mention(&mut self.chat) => Wake::Mention(mention),
+                _ = pace.tick() => Wake::Tick,
+            };
+
+            tokio::select! { biased;
+                _ = cancel.cancelled() => break,
+                _ = self.wake(wake) => {}
+            }
+        }
+
+        self.stop_all_slots(StopReason::Stopped).await;
+    }
+
+    async fn wake(&mut self, wake: Wake) {
+        match wake {
+            Wake::Bets => {
+                self.place_due_bets().await;
+                self.push_snapshot();
+            }
+            Wake::Settings(settings) => self.apply_settings(*settings).await,
+            Wake::QuietWindow(active) => self.apply_quiet_window(active).await,
+            Wake::Command(AccountCommand::Refresh) => {
+                self.progress_at = None;
+                self.channels_at = None;
+                self.tick().await;
+            }
+            Wake::Command(AccountCommand::ClaimDrop(drop_id, reply)) => {
+                let _ = reply.send(self.claim_drop_id(&drop_id).await);
+            }
+            Wake::Command(AccountCommand::Session(reply)) => {
+                if self.status == AccountStatus::LoginRequired {
+                    let _ = reply.send(Err(Error::Unauthorized));
+
+                    return;
+                }
+
+                let checked = self.ensure_session().await;
+
+                if matches!(checked, Err(Error::Unauthorized)) {
+                    self.require_login().await;
+                    self.push_snapshot();
+                }
+
+                let _ = reply.send(checked);
+            }
+            Wake::ViewerEvent(channel_id, event) => {
+                self.handle_viewer_event(channel_id, event).await;
+            }
+            Wake::Mention(mention) => self.on_mention(mention),
+            Wake::Tick => self.tick().await,
+        }
+    }
+
+    async fn apply_settings(&mut self, settings: AccountSettings) {
+        let was_mining = self.effectively_mining();
+        let channels_changed = watched_logins(&self.settings) != watched_logins(&settings)
+            || self.settings.farms_campaigns() != settings.farms_campaigns()
+            || self.settings.farms_points() != settings.farms_points()
+            || self.settings.slots_mode != settings.slots_mode;
+
+        self.settings = settings;
+        self.forget_changed_milestones();
+        self.apply_mining_transition(was_mining).await;
+
+        if channels_changed {
+            self.channels_at = None;
+        }
+
+        self.tick().await;
+    }
+
+    async fn apply_quiet_window(&mut self, active: bool) {
+        if self.quiet_window == active {
+            return;
+        }
+
+        let was_mining = self.effectively_mining();
+
+        self.quiet_window = active;
+        self.apply_mining_transition(was_mining).await;
+        self.tick().await;
+    }
+
+    // ! Shared by a settings save and the quiet window edge: flips status
+    // only on an actual mining-state change, and never while waiting for
+    // sign-in. Doing so would hide the prompt behind "Paused" and, once the
+    // window lifted, send the account through `require_login` again and
+    // re-notify `SessionExpired` for a login it is still waiting on.
+    async fn apply_mining_transition(&mut self, was_mining: bool) {
+        if self.effectively_mining() == was_mining || self.status == AccountStatus::LoginRequired {
+            return;
+        }
+
+        if self.effectively_mining() {
+            self.set_status(AccountStatus::Starting, None);
+        } else {
+            self.stop_all_slots(StopReason::Paused).await;
+            self.set_status(AccountStatus::Paused, None);
+        }
+    }
+
+    // ! `enabled` is the manual switch; a scheduled pause or the global quiet
+    // window stop mining too, independently of it.
+    fn effectively_mining(&self) -> bool {
+        self.settings.enabled
+            && !self.quiet_window
+            && !self
+                .settings
+                .paused_until
+                .is_some_and(|until| Timestamp::now() < until)
+    }
+
+    // ! A pass that comes long after the previous one means the account did
+    // not run in between (the machine slept, or the loop was held up): the
+    // stall clock restarts fresh instead of counting that gap as a stall.
+    fn resync_clock(&mut self, wall: Timestamp) {
+        let Some(gap) = self.sleep_watch.woke(wall) else {
+            return;
+        };
+
+        tracing::info!(
+            account = %self.login,
+            gap_secs = gap.as_secs(),
+            "woke from sleep: resetting the Drops stall clock",
+        );
+
+        self.drop_credit_at = wall;
+    }
+
+    // ! Kick's own clock, from the answers' `Date` header: the device has one
+    // clock, so its drift is told by whichever account sees it first, once
+    // per episode.
+    fn report_clock_skew(&mut self) {
+        if let Some(offset) = self.context.clock.skew_to_tell() {
+            let minutes = u32::try_from(offset.abs().as_mins()).unwrap_or(u32::MAX);
+            let event = self
+                .emit(
+                    EventKind::Error,
+                    format!(
+                        "This device's clock is about {minutes} minutes off: Drops progress, live status and claims can be wrong until it is fixed",
+                    ),
+                )
+                .context(EventContext {
+                    notice: Some(Notice::ClockSkew),
+                    required: Some(minutes),
+                    ..EventContext::default()
+                });
+
+            self.publish(event);
+        }
+    }
+
+    async fn tick(&mut self) {
+        self.passes = self.passes.wrapping_add(1);
+        self.resync_clock(Timestamp::now());
+        self.report_clock_skew();
+
+        if self.status != AccountStatus::LoginRequired {
+            self.problem = None;
+        }
+
+        if !self.effectively_mining() {
+            self.push_snapshot();
+
+            return;
+        }
+
+        if self.status == AccountStatus::LoginRequired && !self.session_back().await {
+            self.push_snapshot();
+
+            return;
+        }
+
+        if let Err(error) = self.ensure_session().await {
+            match error {
+                Error::Unauthorized => self.require_login().await,
+                other => self.report_problem(other),
+            }
+
+            self.push_snapshot();
+
+            return;
+        }
+
+        let now = tokio::time::Instant::now();
+        let progress_interval = if self.has_drop_slot() {
+            PROGRESS_ACTIVE_INTERVAL
+        } else {
+            PROGRESS_IDLE_INTERVAL
+        };
+
+        if self
+            .progress_at
+            .is_none_or(|at| now.duration_since(at) >= progress_interval)
+            && self.progress_retry.due(now)
+        {
+            if let Err(error) = self.refresh_progress().await {
+                self.progress_retry.failed(now, progress_interval, &error);
+                self.handle_error(error).await;
+            } else {
+                self.progress_at = Some(now);
+                self.progress_retry.succeeded();
+                self.forget_stale_state();
+            }
+        }
+
+        if self
+            .channels_at
+            .is_none_or(|at| now.duration_since(at) >= CHANNELS_INTERVAL)
+            && self.channels_retry.due(now)
+        {
+            if let Err(error) = self.refresh_channels().await {
+                self.channels_retry.failed(now, CHANNELS_INTERVAL, &error);
+                self.handle_error(error).await;
+            } else {
+                self.channels_at = Some(now);
+                self.channels_retry.succeeded();
+            }
+        }
+
+        for code in [self.progress_retry.problem, self.channels_retry.problem]
+            .into_iter()
+            .flatten()
+        {
+            self.set_problem(code);
+        }
+
+        // ! A sign-in asked by any step ends the pass there: the steps after
+        // it would watch again and reopen the sockets `require_login` closed.
+        if self.stopped_for_sign_in() {
+            return;
+        }
+
+        self.refresh_gamification(now).await;
+
+        if self.stopped_for_sign_in() {
+            return;
+        }
+
+        self.refresh_follows(now).await;
+
+        if self.stopped_for_sign_in() {
+            return;
+        }
+
+        self.apply_plan(Timestamp::now()).await;
+
+        if self.stopped_for_sign_in() {
+            return;
+        }
+
+        self.claim_available_drops().await;
+
+        if self.stopped_for_sign_in() {
+            return;
+        }
+
+        self.refresh_points(now).await;
+
+        if self.stopped_for_sign_in() {
+            return;
+        }
+
+        self.refresh_predictions(now).await;
+
+        if self.stopped_for_sign_in() {
+            return;
+        }
+
+        self.sync_chat();
+
+        if self.slots.is_empty() {
+            self.watch_socket_problem = None;
+        }
+
+        if let Some(code) = self.watch_socket_problem {
+            self.problem = Some(code);
+        }
+
+        let status = if self.slots.is_empty() {
+            AccountStatus::Idle
+        } else {
+            AccountStatus::Mining
+        };
+
+        if self.problem.is_none() {
+            self.reported.clear();
+            self.noticed.clear();
+        }
+
+        self.set_status(status, self.problem);
+        self.push_snapshot();
+    }
+
+    fn stopped_for_sign_in(&mut self) -> bool {
+        let stopped = self.status == AccountStatus::LoginRequired;
+
+        if stopped {
+            self.push_snapshot();
+        }
+
+        stopped
+    }
+
+    // ! Session-long bookkeeping keeps only what the account still knows: campaigns still read.
+    fn forget_stale_state(&mut self) {
+        self.claims.forget_stale(&self.campaigns);
+        self.campaign_channels
+            .retain(|campaign_id, _| self.campaigns.contains_key(campaign_id));
+    }
+
+    async fn handle_error(&mut self, error: Error) {
+        match error {
+            Error::Unauthorized => self.session_refused().await,
+            other => self.report_problem(other),
+        }
+    }
+
+    // ! A Kick hiccup (WAF, 5xx) that the next poll clears is no news to the
+    // operator, only one that comes back is.
+    fn report_problem(&mut self, error: Error) {
+        let transient = crate::kick::http::transient(&error);
+
+        self.report(error, transient);
+    }
+
+    fn report(&mut self, error: Error, transient: bool) {
+        let code = error.code();
+
+        match self.verdict(code, transient) {
+            tracing::Level::WARN => tracing::warn!(account = %self.login, "{error}"),
+            tracing::Level::INFO => tracing::info!(account = %self.login, "{error}"),
+            _ => tracing::debug!(account = %self.login, "{error}"),
+        }
+
+        self.set_problem(code);
+    }
+
+    fn verdict(&mut self, code: ErrorCode, transient: bool) -> tracing::Level {
+        match self.noticed.get(&code).copied() {
+            Some(pass) if transient && pass == self.passes => tracing::Level::DEBUG,
+            Some(_) => {
+                self.noticed.remove(&code);
+
+                tracing::Level::WARN
+            }
+            None if self.reported.contains(&code) => tracing::Level::DEBUG,
+            None if transient => {
+                self.noticed.insert(code, self.passes);
+
+                tracing::Level::INFO
+            }
+            None => tracing::Level::WARN,
+        }
+    }
+
+    fn set_problem(&mut self, code: ErrorCode) {
+        self.reported.insert(code);
+        self.problem = Some(code);
+    }
+
+    fn has_drop_slot(&self) -> bool {
+        self.slots
+            .iter()
+            .any(|slot| matches!(slot.purpose, SlotPurpose::Drop { .. }))
+    }
+}
+
+fn watched_logins(settings: &AccountSettings) -> std::collections::BTreeSet<&str> {
+    settings
+        .channel_points
+        .streamers
+        .iter()
+        .filter(|streamer| streamer.enabled)
+        .map(|streamer| streamer.login.as_str())
+        .collect()
+}
+
+fn miner_of(purpose: &SlotPurpose) -> MinerKind {
+    match purpose {
+        SlotPurpose::Drop { .. } => MinerKind::Drops,
+        SlotPurpose::Points { .. } => MinerKind::Points,
+        SlotPurpose::Idle => MinerKind::Level,
+    }
+}

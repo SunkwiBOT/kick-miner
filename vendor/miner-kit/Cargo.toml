@@ -1,0 +1,75 @@
+[package]
+name = "miner-kit"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.90"
+license = "MIT"
+description = "Shared parts of Twitch Miner and Kick Miner: the account client and the local API primitives"
+publish = false
+
+[dependencies]
+thiserror = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["macros", "rt", "sync", "time", "net", "fs", "io-util", "process"] }
+tokio-util = { version = "0.7", features = ["rt"] }
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "json", "form", "multipart", "gzip", "http2", "socks"] }
+jiff = { version = "0.2", features = ["serde"] }
+url = { version = "2", features = ["serde"] }
+percent-encoding = "2"
+ipnet = { version = "2", features = ["serde"] }
+base64 = "0.23"
+bytes = "1"
+http = "1"
+rand = "0.10"
+hex = "0.4"
+uuid = { version = "1.29", features = ["v7"] }
+rusqlite = { version = "0.44", features = ["bundled"] }
+zeroize = { version = "1", features = ["derive"] }
+subtle = "2"
+sha2 = "0.11"
+hmac = "0.13"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["fmt", "env-filter"] }
+tracing-appender = "0.2"
+regex = "1"
+semver = "1"
+aes-gcm = "0.11"
+argon2 = "0.6"
+ts-rs = { version = "12", features = ["jiff-impl", "no-serde-warnings"], optional = true }
+notify-rust = { version = "4.18", optional = true }
+axum = { version = "0.8", default-features = false, features = ["json", "query", "tokio", "ws"], optional = true }
+tauri = { version = "2.13", default-features = false, features = ["tray-icon"], optional = true }
+tauri-plugin-updater = { version = "2.14", optional = true }
+tauri-plugin-opener = { version = "2", optional = true }
+auto-launch = { version = "0.6", optional = true }
+# ! The crate the updater plugin verifies its downloads with: the portable
+# executable is checked again before it replaces itself.
+minisign-verify = { version = "0.3", optional = true }
+# ! The local API port's IPv6 listener on its own, beside the IPv4 one (`desktop::local_api_server`).
+socket2 = { version = "0.6", optional = true }
+
+[target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
+zbus = { version = "6", features = ["tokio"], optional = true }
+
+# ! `cloudflared`'s own death signal (`PR_SET_PDEATHSIG`): kills it even on
+# a hard crash of the app, when no Rust Drop or async cleanup ever runs.
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = { version = "0.2", optional = true }
+# ! Opens a link with an XDG activation token, so the browser comes to the front on Wayland.
+gtk = { version = "0.19", optional = true }
+gio = { version = "0.22", optional = true }
+
+# ! Checks the Authenticode signer of `cloudflared` and `tailscale` before remote access runs them.
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_Security_Cryptography", "Win32_Security_Cryptography_Catalog", "Win32_Security_Cryptography_Sip", "Win32_Security_WinTrust"], optional = true }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["rt-multi-thread", "test-util"] }
+
+[features]
+ts = ["dep:ts-rs"]
+notify-rust = ["dep:notify-rust"]
+zbus = ["dep:zbus"]
+axum = ["dep:axum"]
+tauri = ["dep:tauri", "dep:tauri-plugin-updater", "dep:minisign-verify", "dep:socket2", "axum", "axum/http1", "dep:libc", "dep:windows-sys", "dep:tauri-plugin-opener", "dep:auto-launch", "dep:gtk", "dep:gio"]

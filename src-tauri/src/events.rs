@@ -1,0 +1,106 @@
+use super::*;
+
+pub(super) async fn open_desktop_notifier(app: &AppHandle, manager: &Manager) -> DesktopNotifier {
+    let data_dir = app.state::<DataFolder>().path.clone();
+
+    miner_core::notifications::open_desktop(
+        &data_dir,
+        Identity {
+            identifier: &app.config().identifier,
+            dev: tauri::is_dev(),
+            icon: include_bytes!("../icons/128x128.png"),
+        },
+        manager.requests.clone(),
+        manager.install_kind(),
+    )
+    .await
+}
+
+pub(super) async fn forward_events(
+    app: AppHandle,
+    manager: Arc<Manager>,
+    mut receiver: tokio::sync::broadcast::Receiver<miner_core::events::MinerEvent>,
+    desktop: DesktopNotifier,
+) {
+    let window = app.state::<WindowShown>().0.subscribe();
+    let mut dirty = false;
+    let mut held = false;
+    let mut sent_unlocked: Option<bool> = None;
+    let mut tray_view: Option<TrayView> = None;
+    let mut told = miner_core::notifications::told_lately();
+    let mut debounce = tokio::time::interval(std::time::Duration::from_millis(
+        miner_core::api::SNAPSHOT_PUSH_DEBOUNCE_MS,
+    ));
+
+    // ! One waiter kept armed between iterations, so a change signalled while
+    // the loop is busy is not lost.
+    let changed = manager.changed.notified();
+    tokio::pin!(changed);
+    changed.as_mut().enable();
+
+    loop {
+        tokio::select! {
+            _ = &mut changed => {
+                dirty = true;
+                changed.set(manager.changed.notified());
+                changed.as_mut().enable();
+            }
+            _ = debounce.tick() => {
+                if !dirty && !held {
+                    continue;
+                }
+
+                let shown = *window.borrow();
+
+                if dirty || shown {
+                    dirty = false;
+
+                    let Ok(snapshot) = manager.visible_snapshot().await else {
+                        continue;
+                    };
+                    let view = TrayView {
+                        language: i18n::resolve(&snapshot.settings.language),
+                        sign_in_required: snapshot
+                            .accounts
+                            .iter()
+                            .any(|account| account.status == AccountStatus::LoginRequired),
+                    };
+
+                    if tray_view != Some(view) {
+                        tray::TRAY.show(&app, tray_view, view);
+                        tray_view = Some(view);
+                    }
+
+                    // ! A window hidden in the tray only gets a lock or an unlock: the rest waits until it shows.
+                    if shown || sent_unlocked != Some(snapshot.vault.unlocked) {
+                        sent_unlocked = Some(snapshot.vault.unlocked);
+                        held = false;
+                        let _ = app.emit(DesktopEvent::Snapshot.name(), snapshot);
+                    } else {
+                        held = true;
+                    }
+                }
+            }
+            event = receiver.recv() => match event {
+                Ok(event) => {
+                    let settings = manager.global_settings().await;
+
+                    if miner_core::notifications::desktop_wanted(&settings.notifications, &event)
+                        && miner_core::notifications::told_once(&mut told, &event)
+                    {
+                        desktop.notify(miner_core::notifications::notice(
+                            event.clone(),
+                            settings.notification_language(),
+                        ));
+                    }
+
+                    if manager.vault_status().await.unlocked {
+                        let _ = app.emit(DesktopEvent::MinerEvent.name(), event);
+                    }
+                }
+                Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => { dirty = true; }
+                Err(_) => break,
+            },
+        }
+    }
+}

@@ -1,0 +1,165 @@
+use super::*;
+use crate::api::{CampaignProgress, DropProgressView, DropState};
+
+impl<T: KickApi> AccountMiner<T> {
+    // ! Every known campaign is sent as its own account-specific state
+    // (`progress`): a simpler, slightly heavier contract than diffing
+    // against the shared catalogue copy, traded for not having to keep a
+    // second "catalogue as last sent" snapshot around per account.
+    pub(super) fn push_snapshot(&mut self) {
+        let slots: Vec<SlotView> = self.slots.iter().map(|slot| self.slot_view(slot)).collect();
+        let streamers: Vec<StreamerView> = self
+            .settings
+            .channel_points
+            .streamers
+            .iter()
+            .map(|streamer| {
+                let channel = self.channels_cache.get(&streamer.login).cloned();
+                let points = self
+                    .streamer_points
+                    .get(&streamer.login)
+                    .cloned()
+                    .unwrap_or_default();
+                let watching = self
+                    .slots
+                    .iter()
+                    .any(|slot| slot.channel.login == streamer.login);
+                let paused = self
+                    .points_paused
+                    .iter()
+                    .find(|paused| paused.login == streamer.login);
+
+                StreamerView {
+                    login: streamer.login.clone(),
+                    channel,
+                    points,
+                    watching,
+                    paused: paused.map(|paused| paused.pause),
+                    paused_by: paused.and_then(|paused| paused.excluded_by),
+                    milestones_reached: streamer
+                        .milestones
+                        .iter()
+                        .filter_map(|milestone| self.reached(&streamer.login, milestone).copied())
+                        .collect(),
+                }
+            })
+            .collect();
+
+        let progress: Vec<CampaignProgress> = self
+            .campaigns
+            .values()
+            .map(|campaign| CampaignProgress {
+                id: campaign.id.clone(),
+                linked: campaign.linked,
+                connect_url: campaign.connect_url.clone(),
+                in_inventory: campaign.in_inventory,
+                drops: campaign
+                    .drops
+                    .iter()
+                    .map(|drop| DropState {
+                        id: drop.id.clone(),
+                        current_minutes: drop.current_minutes,
+                        instance_id: drop.instance_id.clone(),
+                        claimed: drop.claimed,
+                        claimable: drop.claimable,
+                        preconditions_met: drop.preconditions_met,
+                    })
+                    .collect(),
+            })
+            .collect();
+
+        let snapshot = AccountSnapshot {
+            id: self.id.clone(),
+            login: self.login.clone(),
+            display_name: self.display_name.clone(),
+            source: self.source,
+            avatar_url: self.avatar_url.clone(),
+            settings: self.settings.clone(),
+            status: self.status,
+            problem: self.problem,
+            state: self.status.state(self.problem),
+            capacity: scheduler::capacity(
+                &self.settings,
+                self.slots.iter().map(|slot| &slot.purpose),
+            ),
+            slots,
+            queue: self.last_queue.clone(),
+            left_out: self.last_left_out.clone(),
+            streamers,
+            progress,
+            other_campaigns: Vec::new(),
+            refused_claims: self.claims.refused_drops(),
+            drop_dates: self.drop_dates.clone(),
+            gamification: self.gamification.clone(),
+            stats: self.stats.clone(),
+            updated_at: Timestamp::now(),
+            // ! Overwritten centrally by `Manager::snapshot`: the account's own task never
+            // talks to the site account directly.
+            duplicate_elsewhere: false,
+        };
+
+        publish_changed(&self.snapshot, snapshot);
+    }
+
+    fn slot_view(&self, slot: &ActiveSlot) -> SlotView {
+        let drop = match &slot.purpose {
+            SlotPurpose::Drop {
+                campaign_id,
+                drop_id,
+            } => self.campaigns.get(campaign_id).and_then(|campaign| {
+                campaign
+                    .drops
+                    .iter()
+                    .find(|drop| &drop.id == drop_id)
+                    .map(|drop| DropProgressView {
+                        campaign_id: campaign_id.clone(),
+                        campaign_name: campaign.name.clone(),
+                        category: campaign.category.name.clone(),
+                        drop_id: drop_id.clone(),
+                        drop_name: drop.name.clone(),
+                        current_minutes: drop.current_minutes,
+                        required_minutes: drop.required_minutes,
+                        image_url: drop.benefits.first().and_then(|b| b.image_url.clone()),
+                    })
+            }),
+            _ => None,
+        };
+
+        let points = match &slot.purpose {
+            SlotPurpose::Points { .. } => self.streamer_points.get(&slot.channel.login).cloned(),
+            _ => None,
+        };
+
+        SlotView {
+            channel: slot.channel.clone(),
+            purpose: slot.purpose.clone(),
+            miner: miner_of(&slot.purpose),
+            since: slot.since,
+            drop,
+            points,
+            channel_id: slot.channel_id,
+        }
+    }
+}
+
+// ! Every pass rebuilds the snapshot: only one that differs in more than its time reaches the
+// dashboards, so a paused or idle account sends nothing.
+pub(super) fn publish_changed(
+    sender: &watch::Sender<AccountSnapshot>,
+    mut snapshot: AccountSnapshot,
+) {
+    sender.send_if_modified(|current| {
+        let updated_at = snapshot.updated_at;
+
+        snapshot.updated_at = current.updated_at;
+
+        if *current == snapshot {
+            return false;
+        }
+
+        snapshot.updated_at = updated_at;
+        *current = snapshot;
+
+        true
+    });
+}

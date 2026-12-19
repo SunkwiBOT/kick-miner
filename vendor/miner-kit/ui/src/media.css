@@ -1,0 +1,9 @@
+/* ! The app's pictures (logos, avatars, box art, the QR codes) are never picked up: no drag starts
+from one (`lib/drag.utils.ts`) and a selection passes over them. An `alt` still names each one. */
+@layer base {
+  img,
+  svg {
+    -webkit-user-drag: none;
+    user-select: none;
+  }
+}
