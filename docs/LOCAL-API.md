@@ -1,4 +1,4 @@
-# Kick Miner's local API (for app version 0.0.0)
+# Kick Miner's local API (for app version 1.0.0)
 
 This is the same API the app's own dashboard uses, documented for scripts
 and other apps. It has no version header: a new release may add fields or
