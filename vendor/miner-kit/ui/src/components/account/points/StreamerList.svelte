@@ -8,7 +8,8 @@
   import type { StreamerSettingsType } from "../../../lib/bindings/StreamerSettingsType";
   import type { ReservedStreamerType } from "../../../lib/accounts/streamer-slots.types";
   import { ensureBanners, knownBanners } from "../../../platform/banners.svelte";
-  import { supportChannel } from "../../../platform/support";
+  import { PLATFORM_STREAMER_LIST_NOTES } from "../../../platform/points";
+  import { supportChannelOf } from "../../../platform/support";
   import { number } from "../../../lib/format.utils";
   import { t } from "../../../lib/i18n/i18n.svelte";
   import { strong } from "../../../lib/text.utils";
@@ -180,6 +181,7 @@
   upLabel={t.common_up()}
   downLabel={t.common_down()}
   size={ListSize.WHOLE}
+  ranked={true}
   {onreorder}
   note={reserved
     ? {
@@ -210,7 +212,8 @@
         })}
       />
     </span>
-    {#if selected.length > 0}
+    <span class="ml-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
+      {#each PLATFORM_STREAMER_LIST_NOTES as Note, index (index)}<Note {account} />{/each}
       <TextButton
         label={t.channel_points_edit_selected({ selectedCount: strong(selected.length) })}
         icon={IconName.EDIT}
@@ -218,10 +221,10 @@
         size={ButtonSize.SM}
         type={ButtonType.BUTTON}
         disabled={false}
-        class="ml-auto"
+        reason={selected.length > 0 ? undefined : t.channel_points_edit_none()}
         onclick={oneditselected}
       />
-    {/if}
+    </span>
   {/snippet}
   {#snippet lead(s)}
     <Checkbox
@@ -234,7 +237,7 @@
   {#snippet background(s)}
     {@const banner = knownBanners[s.login]}
     {@const picture = channelOf(s.login)?.avatar_url}
-    {#if s.login === supportChannel()}
+    {#if s.login === supportChannelOf(account)}
       <!-- ! The support channel's own surface, the premium's gold to its lavender, never its tiled
            picture: the row is the premium its points earn. -->
       <span
@@ -250,6 +253,7 @@
         ]}
         style:background-image="url({banner})"
         aria-hidden="true"
+        data-picture-layer
       ></span>
     {:else if picture}
       <TiledArt url={picture} kind={PictureKind.CHANNEL} grey={!s.enabled} />
@@ -304,17 +308,16 @@
       size={ButtonSize.SM}
       onclick={() => onedit(s.login)}
     />
-    {#if !isReserved(s.login)}
-      <IconButton
-        icon={IconName.TRASH}
-        label={t.confirm_remove()}
-        busy={false}
-        disabled={false}
-        variant={ButtonVariant.DANGER_GHOST}
-        size={ButtonSize.SM}
-        onclick={() => onremove(s.login)}
-      />
-    {/if}
+    <IconButton
+      icon={IconName.TRASH}
+      label={t.confirm_remove()}
+      busy={false}
+      disabled={false}
+      reason={reserved && isReserved(s.login) ? reserved.keep : undefined}
+      variant={ButtonVariant.DANGER_GHOST}
+      size={ButtonSize.SM}
+      onclick={() => onremove(s.login)}
+    />
   {/snippet}
 </SortableList>
 

@@ -42,10 +42,11 @@ import {
 import { app } from "./app.svelte";
 import { overlay } from "./overlay.svelte";
 import { keepPendingPreferences, preferencesPending, showPreferences } from "./preferences.svelte";
-import { followSnapshotAccounts, startRouting } from "./router";
+import { followSnapshotAccounts, followViewMemory, startRouting } from "./router";
 import { closeSheets } from "./sheets";
 import { LIVE_EVENTS_MAX, RELOAD_WAIT_MS, ToastKind } from "./state.constants";
 import { dismissToasts, toast } from "./toasts";
+import { forgetViewMemory } from "./view-memory";
 import { PLATFORM_EVENT_TOASTS, PLATFORM_LISTENERS, platformSignIn } from "../../platform/session";
 import { logWarning } from "../errors/log.utils";
 
@@ -109,6 +110,8 @@ const followServerBuild = (snapshot: SnapshotType): void => {
 };
 
 const applySnapshot = (snapshot: SnapshotType): void => {
+  const opened = snapshot.vault.unlocked && app.snapshot?.vault.unlocked !== true;
+
   followServerBuild(snapshot);
   keepPendingPreferences(snapshot);
   keepPendingSettings(snapshot);
@@ -116,6 +119,10 @@ const applySnapshot = (snapshot: SnapshotType): void => {
   showPreferences(snapshot.settings);
   followSnapshotAccounts(snapshot);
   notifyUpdate(snapshot.update_available?.version);
+
+  if (opened) {
+    followViewMemory();
+  }
 };
 
 const showSnapshot = (snapshot: SnapshotType): void => {
@@ -189,6 +196,7 @@ export const sessionEnded = (): void => {
   heldTimer = undefined;
   heldSnapshot = null;
   app.snapshot = null;
+  forgetViewMemory();
   forgetChannelLookups();
   app.liveEvents = [];
   app.statsCurveTarget = null;
@@ -275,6 +283,7 @@ const TOAST_EVENT_KINDS: Partial<Record<EventKind, ToastKind>> = {
   [EventKind.DROP_UNLINKED]: ToastKind.INFO,
   [EventKind.CAMPAIGN_UNLINKED]: ToastKind.INFO,
   [EventKind.LOGIN_COMPLETED]: ToastKind.SUCCESS,
+  [EventKind.LOGIN_REFRESHED]: ToastKind.SUCCESS,
   [EventKind.SESSION_EXPIRED]: ToastKind.ERROR,
   ...PLATFORM_EVENT_TOASTS,
 };

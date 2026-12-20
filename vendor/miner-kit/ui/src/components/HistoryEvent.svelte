@@ -4,6 +4,7 @@
   import { INLINE_PICTURE_GAP_CLASSES } from "./ui/ui.constants";
   import type { MinerEventType } from "../lib/bindings/MinerEventType";
   import { historyView } from "../lib/events/detail.utils";
+  import { eventNamesAccount } from "../lib/events/event-text.utils";
   import { EVENT_ICONS, EVENT_MEANINGS } from "../lib/events/events.constants";
   import { eventIcon } from "../lib/events/events.utils";
   import { EVENT_KIND_LABELS } from "../lib/events/labels.utils";
@@ -41,7 +42,7 @@
   // ! A card names who and where in one phrase (« account at channel »): each language orders the two.
   const where = $derived.by((): { text: string; people: TextPersonType[] } | null => {
     const account: TextPersonType | null =
-      showAccount && event.account_id
+      showAccount && event.account_id && !eventNamesAccount(event)
         ? { name: accountName, avatar: owner?.avatar_url, channel: null }
         : null;
     const channel: TextPersonType | null = login

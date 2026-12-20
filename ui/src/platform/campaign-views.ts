@@ -26,3 +26,5 @@ export const platformFacetLabel = (option: PlatformFacetValueType): never => opt
 
 // ! Kick has no badges: no campaign gives both sides.
 export const farmedForView: (item: QueueItemType) => CampaignStateViewType | null = () => null;
+
+export const farmedWithoutDrops: (item: QueueItemType) => boolean = () => false;

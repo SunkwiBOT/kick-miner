@@ -10,7 +10,7 @@ type PartnerType = { id: PartnerId; url: string; mark: string; name: string; pro
 
 export const PARTNER_SITES: Record<PartnerId, Omit<PartnerType, "id">> = {
   [PartnerId.TWITCH_ALERTS]: {
-    url: "https://twitch-alerts.com",
+    url: "https://ttv-alerts.com",
     mark: twitchAlertsLogo,
     name: "Twitch Alerts 🔔",
     product: "Twitch Alerts",

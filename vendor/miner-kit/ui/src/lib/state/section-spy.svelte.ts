@@ -38,17 +38,24 @@ export const openSettingsSection = (page: Page, section: string, accountId?: str
   requestSection(section, false, true);
 };
 
-// ! A settings page opened at one setting, from another page: that setting's own row in the
-// spotlight, not its whole section.
+// ! A settings page opened at one setting, from another page: the panel holding that setting's
+// row in the spotlight, not its whole section.
 export const openSetting = (
   page: Page,
   section: string,
   setting: string,
   accountId?: string,
 ): void => {
-  navigate(page, accountId);
+  openSettingsCard(page, accountId);
   replaceSection(section);
   void showSpotlight([`[data-setting-row="${setting}"]`]);
+};
+
+// ! A settings page opened on one of its cards or rows, which brings itself into view: the section
+// the page was left on is not scrolled to.
+export const openSettingsCard = (page: Page, accountId?: string): void => {
+  navigate(page, accountId);
+  requestSection("", false);
 };
 
 const scrollerOf = (node: HTMLElement): HTMLElement | null => {

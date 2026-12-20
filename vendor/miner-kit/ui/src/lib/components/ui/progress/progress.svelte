@@ -36,13 +36,13 @@
 <style>
   /* ! Fills from empty on mount, then glides to each new value: transform only, on the compositor. */
   .progress-indicator {
-    transform: translateX(calc((var(--progress) - 100) * 1%));
+    transform: translateX(calc((var(--progress) - 100) * 1% * var(--progress-dir)));
     transition: transform var(--progress-fill-duration) var(--progress-fill-ease);
   }
 
   @starting-style {
     .progress-indicator {
-      transform: translateX(-100%);
+      transform: translateX(calc(-100% * var(--progress-dir)));
     }
   }
 </style>

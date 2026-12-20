@@ -42,6 +42,8 @@
   import Panel from "../ui/Panel.svelte";
   import Segmented from "../ui/Segmented.svelte";
   import Setting from "../ui/Setting.svelte";
+  import StickyColumn from "../ui/StickyColumn.svelte";
+  import { StickyFrom } from "../ui/sticky-column.constants";
   import TextButton from "../ui/TextButton.svelte";
   import { ButtonSize, ButtonType, ButtonVariant } from "../ui/button.constants";
   import { IconName } from "../../lib/icons.constants";
@@ -49,12 +51,13 @@
   import ImportDialog from "./points/ImportDialog.svelte";
   import ExclusionModules from "./exclusions/ExclusionModules.svelte";
   import StreamerList from "./points/StreamerList.svelte";
+  import ViewingFallbacks from "./points/ViewingFallbacks.svelte";
   import ViewingOrder from "./points/ViewingOrder.svelte";
   import { CHANNEL_POINTS_PAGE_SIDES } from "../../platform/exclusions";
   import {
     PLATFORM_POINTS_BANNERS,
     PLATFORM_SUPPORT_SLOT,
-    supportChannel,
+    supportChannelOf,
     supportOffer,
   } from "../../platform/support";
   import FirstSteps from "../ui/FirstSteps.svelte";
@@ -67,11 +70,10 @@
   let { account }: AccountPointsPropsType = $props();
 
   const streamers = $derived(account.settings.channel_points.streamers);
+  const supportLogin = $derived(supportChannelOf(account));
   // ! No channel watched for its points yet (none listed, or only the app's support channel off):
   // the page offers what to do first instead of an empty list.
-  const nothingWatched = $derived(
-    streamers.every((s) => s.login === supportChannel() && !s.enabled),
-  );
+  const nothingWatched = $derived(streamers.every((s) => s.login === supportLogin && !s.enabled));
   const offer = $derived(supportOffer?.(account) ?? null);
   const pointsOn = $derived(POINTS_SWITCH.on(account.settings));
   // ! Not a tab: it opens the account's settings at their channel points section, on a click only.
@@ -163,7 +165,6 @@
 
   let removing = $state<string | null>(null);
   const removingChannel = $derived(removing ? channelOf(removing) : undefined);
-  const supportLogin = $derived(supportChannel());
 
   const remove = (login: string): void => {
     saveChange(streamerChange(ChangeKind.STREAMER_REMOVED, subjectOf(login)), (settings) =>
@@ -194,6 +195,7 @@
     return {
       login,
       hint: PLATFORM_SUPPORT_SLOT.hint(account.settings.channel_points.follows.enabled),
+      keep: PLATFORM_SUPPORT_SLOT.keep(),
     };
   });
 </script>
@@ -288,47 +290,50 @@
       <!-- ! The viewing order sits beside the channels only once their rows keep the balance beside
     their names, else under them. -->
       <div class="grid items-start gap-5 @7xl:grid-cols-[minmax(0,1fr)_25rem]">
-        <Panel
-          title={t.account_points_streamers()}
-          count={streamers.length}
-          description={t.account_points_streamers_hint(maxWatchedChannelsParams())}
-        >
-          {#snippet actions()}
-            <TextButton
-              label={t.channel_points_import()}
-              icon={IconName.IMPORT}
-              variant={ButtonVariant.OUTLINE}
-              size={ButtonSize.SM}
-              type={ButtonType.BUTTON}
-              disabled={false}
-              onclick={() => (importing = true)}
+        <div class="flex min-w-0 flex-col gap-5">
+          <ViewingFallbacks {account} {channelOf} {supportLogin} ontoggle={setEnabled} />
+          <Panel
+            title={t.account_points_streamers()}
+            count={streamers.length}
+            description={t.account_points_streamers_hint(maxWatchedChannelsParams())}
+          >
+            {#snippet actions()}
+              <TextButton
+                label={t.channel_points_import()}
+                icon={IconName.IMPORT}
+                variant={ButtonVariant.OUTLINE}
+                size={ButtonSize.SM}
+                type={ButtonType.BUTTON}
+                disabled={false}
+                onclick={() => (importing = true)}
+              />
+              <TextButton
+                label={t.channel_points_add_title()}
+                icon={IconName.PLUS}
+                variant={ButtonVariant.PRIMARY}
+                size={ButtonSize.SM}
+                type={ButtonType.BUTTON}
+                disabled={false}
+                onclick={() => (adding = true)}
+              />
+            {/snippet}
+            <StreamerList
+              {account}
+              {channelOf}
+              {selected}
+              onselect={select}
+              oneditselected={() => (grouping = true)}
+              onreorder={reorder}
+              ontoggle={setEnabled}
+              onedit={(login) => (editing = login)}
+              onremove={(login) => (removing = login)}
+              {reserved}
             />
-            <TextButton
-              label={t.channel_points_add_title()}
-              icon={IconName.PLUS}
-              variant={ButtonVariant.PRIMARY}
-              size={ButtonSize.SM}
-              type={ButtonType.BUTTON}
-              disabled={false}
-              onclick={() => (adding = true)}
-            />
-          {/snippet}
-          <StreamerList
-            {account}
-            {channelOf}
-            {selected}
-            onselect={select}
-            oneditselected={() => (grouping = true)}
-            onreorder={reorder}
-            ontoggle={setEnabled}
-            onedit={(login) => (editing = login)}
-            onremove={(login) => (removing = login)}
-            {reserved}
-          />
-        </Panel>
-        <div class="@5xl:sticky @5xl:top-0">
-          <ViewingOrder {account} {channelOf} {supportLogin} ontoggle={setEnabled} />
+          </Panel>
         </div>
+        <StickyColumn from={StickyFrom.W7XL} fill={false}>
+          <ViewingOrder {account} {channelOf} {supportLogin} />
+        </StickyColumn>
       </div>
     {/if}
   {/if}

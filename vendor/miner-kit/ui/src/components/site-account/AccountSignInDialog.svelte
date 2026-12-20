@@ -104,13 +104,18 @@
 >
   <div class="flex items-start gap-3">
     <AppLogo class="size-12 shrink-0" />
-    <p class="text-sm text-muted-foreground">
-      <RichText
-        text={welcoming && PLATFORM_WELCOME
-          ? PLATFORM_WELCOME.intro()
-          : t.account_sign_in_intro({ domain: strong(siteHost()) })}
-      />
-    </p>
+    <div class="flex min-w-0 flex-col gap-2 text-sm text-muted-foreground">
+      <p>
+        <RichText
+          text={welcoming && PLATFORM_WELCOME
+            ? PLATFORM_WELCOME.intro()
+            : t.account_sign_in_intro({ domain: strong(siteHost()) })}
+        />
+      </p>
+      <p data-account-site-role>
+        <RichText text={t.account_site_role({ domain: strong(siteHost()) })} />
+      </p>
+    </div>
   </div>
   <SiteBenefits />
   <AccountSignIn {signIn} />

@@ -104,6 +104,7 @@
       <StreamerImport
         bind:this={importer}
         {target}
+        owners={targets}
         {existing}
         onadd={imported}
         searchable={true}

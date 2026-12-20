@@ -164,8 +164,9 @@ pub struct FollowsSettings {
     pub enabled: bool,
 }
 
-// ! A rule of « Watch order »: the first rule that takes a live listed
-// channel ranks it. Kick has no watch streak.
+// ! A rule of « Watch order »: the live listed channels compare rule by rule
+// from the top, a rule deciding only between the channels the rules above it
+// tie. Kick has no watch streak.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 #[ts(repr(enum = name))]
@@ -269,10 +270,11 @@ pub struct AccountSettings {
     // ! Auto-opens the Daily Reward and event cases the moment they are
     // claimable, same spirit as `drops.auto_claim`; on by default.
     pub auto_open_cases: bool,
-    // ! « Show this account on Kick Alerts », opt-in: this account's
-    // hourly stats and its live status (what it mines) sent while the app
-    // is signed in. Off, the live status lists it with sync off, nothing
-    // more (`SiteAccount`).
+    // ! « Send stats to Kick Alerts »: this account's hourly stats and its
+    // live status (what it farms) sent while the app is signed in, never
+    // signed out. On for an account that stored no value; a stored off stays
+    // off. Off, the live status lists it with sync off, nothing more
+    // (`SiteAccount`).
     pub sync_account: bool,
     // ! A timed pause: cleared automatically once past, by hand on resume, or
     // replaced by a new one. Independent from `enabled`, the manual switch
@@ -300,7 +302,7 @@ impl Default for AccountSettings {
             proxy: String::new(),
             watch_idle_for_xp: true,
             auto_open_cases: true,
-            sync_account: false,
+            sync_account: true,
             paused_until: None,
             dismissed_notices: BTreeSet::new(),
         }

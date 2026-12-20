@@ -13,6 +13,9 @@ export const dropOwned: (drop: TimedDropType) => boolean = () => false;
 
 export const dropNeedsSub: (drop: TimedDropType) => boolean = () => false;
 
+export const dropWatched = (drop: TimedDropType): boolean =>
+  drop.current_minutes >= drop.required_minutes;
+
 export const dropClaimable = (drop: TimedDropType): boolean => drop.claimable;
 
 export const dropMinable: (drop: TimedDropType, account: AccountSnapshotType) => boolean = () =>

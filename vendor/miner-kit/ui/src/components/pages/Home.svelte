@@ -189,7 +189,7 @@
               role="listitem"
               aria-label={a.display_name}
               data-home-card={a.id}
-              animate:sortableSlide
+              animate:sortableSlide={{ sortable, id: entry.id }}
             >
               <HomeCard account={a} {index} {editing} {sortable} />
             </div>

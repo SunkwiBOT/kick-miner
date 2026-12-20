@@ -143,4 +143,6 @@ pub struct Plan {
     pub points_paused: Vec<PausedStreamer>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub switch: Option<ChannelSwitch>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub own_channel_skipped: Option<String>,
 }

@@ -25,6 +25,8 @@ export enum RoutesApi {
   PREDICTIONS_EXPORT = "/api/predictions/export",
   HISTORY_STATS = "/api/history/stats",
   HISTORY_CURVE = "/api/history/curve",
+  VIEW_STATE = "/api/view-state",
+  VIEW_STATE_UPDATE = "/api/view-state/update",
   LOGS = "/api/logs",
   LOGS_FILES = "/api/logs/files",
   LOGS_FILE = "/api/logs/file",

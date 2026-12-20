@@ -1,16 +1,5 @@
 import type { RewardType } from "../../../lib/catalogue/campaign.utils";
-import { KEY_STORAGE_INVENTORY_SORT } from "../../../lib/state/storage.constants";
-import { recallEntry, rememberEntry } from "../../../lib/state/storage.utils";
-import { INVENTORY_SORTS, InventorySort } from "./inventory.constants";
-
-const isInventorySort = (value: unknown): value is InventorySort =>
-  INVENTORY_SORTS.some((sort) => sort === value);
-
-export const savedInventorySort = (accountId: string): InventorySort =>
-  recallEntry(KEY_STORAGE_INVENTORY_SORT, accountId, isInventorySort) ?? InventorySort.NEWEST;
-
-export const saveInventorySort = (accountId: string, sort: InventorySort): void =>
-  rememberEntry(KEY_STORAGE_INVENTORY_SORT, accountId, sort);
+import { InventorySort } from "./inventory.constants";
 
 const byText = (a: string, b: string): number =>
   a.localeCompare(b, undefined, { sensitivity: "base", numeric: true });

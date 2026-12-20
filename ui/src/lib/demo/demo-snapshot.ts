@@ -151,7 +151,7 @@ const dropSlot = (account: DemoAccountType): SlotViewType | null => {
       category: current.campaign.category.name,
       drop_id: current.drop.id,
       drop_name: current.drop.name,
-      current_minutes: current.drop.current_minutes,
+      current_minutes: Math.floor(current.drop.current_minutes),
       required_minutes: current.drop.required_minutes,
       image_url: current.drop.benefits[0]?.image_url,
     },
@@ -275,11 +275,12 @@ const buildAccountSnapshot = (account: DemoAccountType): AccountSnapshotType => 
   stats: {
     drops_claimed: account.dropsClaimed,
     points_earned: account.pointsEarned,
-    minutes_watched: account.minutesWatched,
+    minutes_watched: Math.floor(account.minutesWatched),
     predictions_won: 0,
     predictions_lost: 0,
   },
   updated_at: iso(now()),
+  inventory_read_at: iso(account.inventoryReadAt),
   ...emptyAccountExtras,
   duplicate_elsewhere: account.duplicateElsewhere ?? false,
   // ! Like the core: the journal's last claim per drop (it is oldest first, the last one wins).
@@ -295,7 +296,7 @@ const buildAccountSnapshot = (account: DemoAccountType): AccountSnapshotType => 
 });
 
 export const buildSnapshot = (): SnapshotType => ({
-  version: __APP_VERSION__,
+  version: `${__APP_VERSION__} · demo`,
   install_kind: InstallKind.SERVER,
   star_prompt: demo.starPrompt,
   welcome_done: demo.welcomeDone,

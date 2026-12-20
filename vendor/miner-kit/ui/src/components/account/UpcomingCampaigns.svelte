@@ -11,7 +11,7 @@
     campaignSubtitle,
   } from "../../lib/catalogue/campaign.utils";
   import { BoxArtSize } from "../../lib/format.constants";
-  import { boxArt } from "../../lib/format.utils";
+  import { boxArt, number } from "../../lib/format.utils";
   import { t } from "../../lib/i18n/i18n.svelte";
   import { openCampaignSheet } from "../../lib/state/sheets";
   import { ticker } from "../../lib/state/ticker.svelte";
@@ -20,7 +20,6 @@
   import ListRow from "../ui/ListRow.svelte";
   import RichText from "../ui/RichText.svelte";
   import Thumb from "../ui/Thumb.svelte";
-  import Value from "../ui/Value.svelte";
   import { PictureKind, ThumbSize } from "../ui/picture.constants";
   import { QUEUE_PREVIEW } from "./account.constants";
   import WhyBadge from "./WhyBadge.svelte";
@@ -49,8 +48,11 @@
         muted={false}
       >
         {#snippet lead()}
-          <span class="w-4 shrink-0 text-right text-xs text-muted-foreground tabular-nums">
-            <Value text={index + 1} />
+          <span
+            class="w-4 shrink-0 text-right text-xs text-muted-foreground tabular-nums"
+            data-row-rank={index + 1}
+          >
+            {number(index + 1)}
           </span>
           <Thumb
             src={boxArt(campaign ? campaignArtUrl(campaign) : queued.art, BoxArtSize.ROW)}

@@ -1,6 +1,6 @@
 use std::fmt;
 
-use miner_kit::feed::{FeedError, NetworkFailure};
+use miner_kit::feed::FeedError;
 use miner_kit::http::ReadError;
 use miner_kit::notifications;
 use miner_kit::requests::{Failure, RequestFailure};
@@ -81,6 +81,10 @@ pub enum Error {
     ProxyUnreadable,
     #[error("invalid streamer login: {0}")]
     InvalidStreamerLogin(String),
+    #[error(
+        "{0} is the account's own channel: Kick credits neither channel points nor Drops there"
+    )]
+    OwnChannel(String),
     #[error("set a password before locking the app")]
     PassphraseRequired,
     #[error("the catalogue asked to wait before the next refresh")]
@@ -141,6 +145,7 @@ pub enum ErrorCode {
     InvalidProxy,
     ProxyUnreadable,
     InvalidStreamerLogin,
+    OwnChannel,
     PassphraseRequired,
     NotificationFailed,
     WebhookLocalAddress,
@@ -228,6 +233,7 @@ impl Error {
             Error::InvalidProxy(_) => ErrorCode::InvalidProxy,
             Error::ProxyUnreadable => ErrorCode::ProxyUnreadable,
             Error::InvalidStreamerLogin(_) => ErrorCode::InvalidStreamerLogin,
+            Error::OwnChannel(_) => ErrorCode::OwnChannel,
             Error::PassphraseRequired => ErrorCode::PassphraseRequired,
             Error::CatalogRateLimited => ErrorCode::CatalogRateLimited,
             Error::TooManyAttempts => ErrorCode::TooManyAttempts,
@@ -259,6 +265,7 @@ impl Error {
                 | Error::InvalidProxy(_)
                 | Error::ProxyUnreadable
                 | Error::InvalidStreamerLogin(_)
+                | Error::OwnChannel(_)
                 | Error::PassphraseRequired
                 | Error::CatalogRateLimited
                 | Error::TooManyAttempts
@@ -356,12 +363,9 @@ impl From<FeedError> for Error {
     fn from(error: FeedError) -> Self {
         match error {
             FeedError::RateLimited => Self::CatalogRateLimited,
-            FeedError::Status(status) => Self::Status(status),
-            FeedError::Network(failure) => Self::Transport(match failure {
-                NetworkFailure::Connect => NetworkErrorKind::Connect,
-                NetworkFailure::Timeout => NetworkErrorKind::Timeout,
-                NetworkFailure::Other => NetworkErrorKind::Other,
-            }),
+            FeedError::Status(status) if status.is_server_error() => Self::AccountUnreachable,
+            FeedError::Status(status) => Self::AccountRefused(status.to_string()),
+            FeedError::Network(_) => Self::AccountUnreachable,
             FeedError::Invalid(message) => Self::InvalidResponse(message),
             FeedError::ProxyUnusable => Self::ProxyUnreadable,
         }

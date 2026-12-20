@@ -40,7 +40,9 @@ is a full sign-in to the Kick account: give it only to your own Kick Miner.
 ### Where one click works
 
 A session travels in one click only over a hop nobody can read on: HTTPS, or this very
-computer. Everywhere else, “Add an account” says so and the token is pasted instead.
+computer. Everywhere else, “Add an account” shows “Add with Miner Connect” disabled, the reason
+right under it, and the token is pasted instead: the install links stay, since Miner Connect
+still copies the token.
 
 | Kick Miner, opened as | One click | Why |
 |---|---|---|

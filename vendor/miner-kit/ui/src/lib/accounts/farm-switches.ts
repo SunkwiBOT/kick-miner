@@ -1,4 +1,5 @@
 import type { AccountSettingsType } from "../bindings/AccountSettingsType";
+import type { FarmRowKind } from "../bindings/FarmRowKind";
 import { MinerKind } from "../bindings/MinerKind";
 import { t } from "../i18n/i18n.svelte";
 import { showSpotlight } from "../spotlight.svelte";
@@ -63,10 +64,15 @@ export const farmSwitches = (): FarmSwitchType[] => [...campaignSwitches(), POIN
 export const FARM_MASTERS_SELECTOR = "[data-farm-masters]";
 export const POINTS_MASTER_SELECTOR = "[data-points-master]";
 
-// ! The campaign switches, ringed where they live: the Drops page's farm order.
 export const openCampaignMasters = (accountId: string): void => {
   navigateTab(Page.ACCOUNT_DROPS, ACCOUNT_DROPS_TAB_PARAM, AccountDropsTab.ORDER, accountId);
   void showSpotlight([FARM_MASTERS_SELECTOR]);
+};
+
+// ! One row of « What to farm, in order », its panel in the spotlight.
+export const openFarmRow = (accountId: string, kind: FarmRowKind): void => {
+  navigateTab(Page.ACCOUNT_DROPS, ACCOUNT_DROPS_TAB_PARAM, AccountDropsTab.ORDER, accountId);
+  void showSpotlight([`[data-farm-row="${kind}"]`]);
 };
 
 export const openPointsMaster = (accountId: string): void => {

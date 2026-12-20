@@ -378,13 +378,14 @@
           {/if}
         {/snippet}
         {#snippet action(entry)}
-          {#if entry.ready.length > 0 && entry.linked !== false}
+          {#if entry.ready.length > 0}
             <ActionButton
               icon={IconName.GIFT}
               label={entry.ready.length > 1 ? t.inventory_claim_all() : t.reward_claim()}
               busyLabel={t.campaign_claiming()}
               busy={claiming === entry.account.id}
               disabled={claiming !== null}
+              reason={entry.linked === false ? t.badge_hint_not_linked() : undefined}
               variant={ButtonVariant.PRIMARY}
               size={ButtonSize.SM}
               type={ButtonType.BUTTON}

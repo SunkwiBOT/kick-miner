@@ -7,8 +7,8 @@
   import LinkTwin from "../ui/LinkTwin.svelte";
   import RichText from "../ui/RichText.svelte";
   import TextLink from "../ui/TextLink.svelte";
-  import Value from "../ui/Value.svelte";
   import { channelUrl } from "../../platform/links";
+  import { number } from "../../lib/format.utils";
   import { LinkMark, LinkSize } from "../ui/link.constants";
   import { AvatarSize } from "../ui/picture.constants";
   import { QUEUE_PREVIEW } from "./account.constants";
@@ -40,8 +40,11 @@
           muted={false}
         >
           {#snippet lead()}
-            <span class="w-4 shrink-0 text-right text-xs text-muted-foreground tabular-nums">
-              <Value text={index + 1} />
+            <span
+              class="w-4 shrink-0 text-right text-xs text-muted-foreground tabular-nums"
+              data-row-rank={index + 1}
+            >
+              {number(index + 1)}
             </span>
             <LinkTwin target={{ url }} live={channel.live}>
               <ChannelAvatar

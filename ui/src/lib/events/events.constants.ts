@@ -28,6 +28,7 @@ export const EVENT_MEANINGS: Record<EventKind, BadgeMeaning> = {
   [EventKind.STREAM_OFFLINE]: BadgeMeaning.OFF,
   [EventKind.SESSION_EXPIRED]: BadgeMeaning.ERROR,
   [EventKind.LOGIN_COMPLETED]: BadgeMeaning.DONE,
+  [EventKind.LOGIN_REFRESHED]: BadgeMeaning.DONE,
   [EventKind.UPDATE_AVAILABLE]: BadgeMeaning.NEW,
   [EventKind.VERSION_UPDATED]: BadgeMeaning.DONE,
   [EventKind.PAUSED]: BadgeMeaning.PAUSED,
@@ -59,6 +60,7 @@ export const EVENT_ICONS: Record<EventKind, IconName> = {
   [EventKind.STREAM_OFFLINE]: IconName.TV,
   [EventKind.SESSION_EXPIRED]: IconName.LOGOUT,
   [EventKind.LOGIN_COMPLETED]: IconName.LOG_IN,
+  [EventKind.LOGIN_REFRESHED]: IconName.REFRESH,
   [EventKind.UPDATE_AVAILABLE]: IconName.IMPORT,
   [EventKind.VERSION_UPDATED]: IconName.CHECK,
   [EventKind.PAUSED]: IconName.PAUSE,
@@ -159,6 +161,7 @@ export const KIND_GROUPS: { group: KindGroup; kinds: EventKind[]; categories: Ev
       kinds: [
         EventKind.SESSION_EXPIRED,
         EventKind.LOGIN_COMPLETED,
+        EventKind.LOGIN_REFRESHED,
         EventKind.UPDATE_AVAILABLE,
         EventKind.VERSION_UPDATED,
         EventKind.PAUSED,

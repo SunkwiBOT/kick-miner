@@ -2,7 +2,7 @@
   import type { Snippet } from "svelte";
 
   import {
-    deriveKickLoginDialogState,
+    kickSignedIn,
     forgetKickLoginPending,
     recallKickLoginPending,
     rememberKickLoginPending,
@@ -28,8 +28,10 @@
   import { handoffUrl, PROTOCOL_VERSION } from "../../../../miner-connect/protocol/handoff";
   import { KICK_PROVIDER } from "../../../../miner-connect/protocol/providers/kick";
   import SetupWizard from "./SetupWizard.svelte";
+  import SignInResult from "./SignInResult.svelte";
 
-  let knownAccountIds = $state<string[] | null>(null);
+  let armedHere = $state(false);
+  let configuring = $state(false);
   let bridgeArming = $state(false);
   let bridgeError = $state<string | null>(null);
   // ! The page is HTTPS but the miner behind it is reached over plain HTTP (a proxy in between
@@ -47,11 +49,9 @@
 
   // ! « Add with Miner Connect »: a one-time session, then kick.com with it in the address,
   // which only the extension reads. Its end comes from this browser's own clock, the one the
-  // extension checks it against. The accounts known before are kept only once the arm call has
-  // cleared the previous sign-in's mark, or that one would read as done.
+  // extension checks it against. Marked as armed here only once the arm call has cleared the
+  // previous sign-in's mark, or that one would read as done.
   const connect = async (): Promise<void> => {
-    const known = app.snapshot?.accounts.map((a) => a.id) ?? [];
-
     bridgeArming = true;
     bridgeError = null;
 
@@ -59,8 +59,9 @@
       const { nonce } = await armKickLogin();
       const expiresAt = Date.now() + CORE_LIMITS.kick_login_session_minutes * 60_000;
 
-      knownAccountIds = known;
-      rememberKickLoginPending({ known, expiresAt });
+      armedHere = true;
+      configuring = false;
+      rememberKickLoginPending({ expiresAt });
       void openLink(
         handoffUrl(KICK_PROVIDER, { origin: minerOrigin(), nonce, expiresAt, v: PROTOCOL_VERSION }),
       );
@@ -92,7 +93,8 @@
     }
 
     wasOpen = true;
-    knownAccountIds = recallKickLoginPending(Date.now())?.known ?? null;
+    armedHere = recallKickLoginPending(Date.now()) !== null;
+    configuring = false;
     bridgeError = null;
     plainBehind = false;
   });
@@ -113,14 +115,9 @@
     }
   });
 
-  // ! `finish_kick_login` stamps the account it added, cleared by the next
-  // `arm_kick_login`: no other disarm (the deadline, a lock, a sign-out)
-  // sets it.
-  const completedAccountId = $derived(app.snapshot?.kick_login.completed_account_id ?? null);
-  const dialogState = $derived(deriveKickLoginDialogState(completedAccountId, knownAccountIds));
-  const newBridgeAccountId = $derived(dialogState.newAccountId);
-  const newBridgeAccount = $derived(newBridgeAccountId ? account(newBridgeAccountId) : null);
-  const bridgeCompleted = $derived(dialogState.reauthenticated);
+  const signedIn = $derived(app.snapshot ? kickSignedIn(app.snapshot.kick_login, armedHere) : null);
+  const signedInAccount = $derived(signedIn ? account(signedIn.accountId) : null);
+  const newBridgeAccount = $derived(configuring && !signedIn?.refreshed ? signedInAccount : null);
 
   let finishing = $state(false);
   let connecting = $state(false);
@@ -132,6 +129,7 @@
   // the content itself, so a branch switch can never leave the other's stale teardown (or a
   // mount/cleanup ordering race between the two) clobbering what should be shown.
   let wizardActions = $state<Snippet>();
+  let resultActions = $state<Snippet>();
   let importActions = $state<Snippet>();
   let importFlowId = $state<string | null>(null);
   let importWizardOpen = $state(false);
@@ -140,7 +138,7 @@
     app.loginDialog = false;
     forgetKickLoginPending();
 
-    if (knownAccountIds !== null && newBridgeAccount === null) {
+    if (armedHere && signedIn === null) {
       void disarmKickLogin();
     }
 
@@ -173,7 +171,7 @@
   open={app.loginDialog}
   title={newBridgeAccount || importWizardOpen ? t.login_setup_title() : t.accounts_add()}
   wide={true}
-  class={pasting && !newBridgeAccount ? "sm:max-w-4xl" : undefined}
+  class={pasting && !signedInAccount ? "sm:max-w-4xl" : undefined}
   dismissible={true}
   dirty={wizardDirty || importDirty}
   busy={finishing || connecting || importBusy}
@@ -183,7 +181,9 @@
     ? lockedActions
     : newBridgeAccount
       ? wizardActions
-      : importActions}
+      : signedInAccount
+        ? resultActions
+        : importActions}
 >
   {#if !app.snapshot?.vault.unlocked}
     <p class="text-hint text-muted-foreground">{t.login_vault_locked()}</p>
@@ -195,6 +195,14 @@
       bind:finishing
       bind:dirty={wizardDirty}
       bind:actions={wizardActions}
+    />
+  {:else if signedIn && signedInAccount}
+    <SignInResult
+      account={signedInAccount}
+      refreshed={signedIn.refreshed}
+      bind:actions={resultActions}
+      onclose={close}
+      onconfigure={signedIn.refreshed ? undefined : () => (configuring = true)}
     />
   {:else}
     <!-- ! The two ways in side by side when there is room, as the sites' sign-in page: Miner
@@ -213,7 +221,6 @@
               arming={bridgeArming}
               error={bridgeError}
               {plainBehind}
-              completed={bridgeCompleted}
               onconnect={() => void connect()}
               bind:busy={connecting}
             />

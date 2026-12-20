@@ -45,6 +45,7 @@ use miner_kit::server::attempts::SignInAttempts;
 use miner_kit::server::framing::FrameAncestors;
 use miner_kit::server::gate::{self, Body, Grant, Params, API_CACHE_CONTROL};
 use miner_kit::server::sessions::{SessionLease, Sessions};
+use miner_kit::view_state::{ViewState, ViewStateUpdate};
 
 pub use crate::assets::ui_build;
 use assets::*;
@@ -188,6 +189,8 @@ pub fn router(state: Shared) -> Router {
         .route(ApiRoute::History.path(), get(history))
         .route(ApiRoute::HistoryExport.path(), get(history_export))
         .route(ApiRoute::PredictionsExport.path(), get(predictions_export))
+        .route(ApiRoute::ViewState.path(), get(view_state))
+        .route(ApiRoute::ViewStateUpdate.path(), post(update_view_state))
         .route(ApiRoute::HistoryStats.path(), get(history_stats))
         .route(ApiRoute::HistoryCurve.path(), get(history_curve))
         .route(ApiRoute::Logs.path(), get(logs))
@@ -516,6 +519,19 @@ async fn predictions_export(
     Params(query): Params<PredictionExportQuery>,
 ) -> Result<Json<PredictionExportResponse>, Failure> {
     Ok(Json(state.manager.predictions_export(&query).await?))
+}
+
+async fn view_state(State(state): State<Shared>) -> Result<Json<ViewState>, Failure> {
+    Ok(Json(state.manager.view_state()?))
+}
+
+async fn update_view_state(
+    State(state): State<Shared>,
+    Body(update): Body<ViewStateUpdate>,
+) -> Result<StatusCode, Failure> {
+    state.manager.update_view_state(update)?;
+
+    Ok(StatusCode::NO_CONTENT)
 }
 
 async fn history_stats(

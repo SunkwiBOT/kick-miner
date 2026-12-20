@@ -39,7 +39,7 @@ pub const SYNC_INTERVAL: Duration = Duration::from_secs(15 * 60);
 // request started just before never reaches the API with a dead token.
 pub const REFRESH_MARGIN: Duration = Duration::from_secs(5 * 60);
 
-// ! `base_url` is the product's API (`https://api.twitch-alerts.com`), `site_url`
+// ! `base_url` is the product's API (`https://api.ttv-alerts.com`), `site_url`
 // its site, where the account's picture lives.
 #[derive(Debug, Clone)]
 pub struct Config {

@@ -10,10 +10,10 @@ import { PLATFORM_SITE_BENEFITS } from "../../platform/welcome";
 import { MINUTE_MS, SECOND_MS } from "../time/time.constants";
 import { AccountBannerKind } from "./site-account.constants";
 
-// ! Unreachable keeps its token: the user is still signed in, only the site is away.
+// ! Unreachable keeps the sign-in it had: only the site is away.
 export const isSignedIn = (connection: AccountConnectionType): boolean =>
   connection.type === AccountConnectionKind.CONNECTED ||
-  connection.type === AccountConnectionKind.UNREACHABLE;
+  (connection.type === AccountConnectionKind.UNREACHABLE && connection.signed_in);
 
 // ! The sign-in is optional, yet a banner stays while it is missing (what it brings, and its
 // button), and turns orange once it must be made again.

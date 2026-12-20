@@ -16,8 +16,8 @@
   import { personMarker, strong } from "../../lib/text.utils";
   import { number } from "../../lib/format.utils";
   import Notice from "../ui/Notice.svelte";
-  import PageHeader from "../ui/PageHeader.svelte";
   import Segmented from "../ui/Segmented.svelte";
+  import AccountListHeader from "./AccountListHeader.svelte";
   import { IconName } from "../../lib/icons.constants";
   import { NoticeTone } from "../ui/ui.constants";
   import InventoryClaimableTab from "./inventory/InventoryClaimableTab.svelte";
@@ -112,7 +112,7 @@
   );
 </script>
 
-<PageHeader intro={t.inventory_hint()} />
+<AccountListHeader {account} readAt={account.inventory_read_at} intro={t.inventory_hint()} />
 {#if account.status === AccountStatus.PAUSED && campaignsOf(account).length === 0}
   <Notice tone={NoticeTone.INFO} text={t.inventory_paused()} />
 {/if}

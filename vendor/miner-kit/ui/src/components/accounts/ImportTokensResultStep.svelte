@@ -110,7 +110,9 @@
       {@const dead = unsettled && !running}
       {@const status =
         outcome.status === ImportTokenOutcomeKind.IMPORTED
-          ? ImportLineStatus.VALID
+          ? outcome.refreshed
+            ? ImportLineStatus.REFRESHED
+            : ImportLineStatus.VALID
           : outcome.status === ImportTokenOutcomeKind.FAILED
             ? ImportLineStatus.OTHER_ERROR
             : dead

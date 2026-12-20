@@ -122,6 +122,10 @@ pub struct AccountStats {
 pub struct AccountSnapshot {
     pub id: String,
     pub login: String,
+    // ! Its own channel's slug as its session gives it, once its task read it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub own_channel: Option<String>,
     pub display_name: String,
     pub source: AccountSource,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -152,6 +156,12 @@ pub struct AccountSnapshot {
     #[serde(default)]
     pub drop_dates: HashMap<String, Timestamp>,
     pub gamification: GamificationView,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub inventory_read_at: Option<Timestamp>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub next_inventory_refresh_at: Option<Timestamp>,
     pub stats: AccountStats,
     pub updated_at: Timestamp,
     // ! The site's own live-status answer: another installation also reports this platform
@@ -457,6 +467,8 @@ pub struct KickLoginStatus {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub completed_account_id: Option<String>,
+    #[serde(default)]
+    pub refreshed: bool,
 }
 
 pub use miner_kit::account::link::{AccountConnection, AccountProfile, AccountSignInStatus};
@@ -502,8 +514,14 @@ pub enum ImportTokensFlowStatus {
 pub enum ImportTokenOutcome {
     Pending,
     Checking,
-    Imported { account_id: String },
-    Failed { problem: ErrorCode },
+    Imported {
+        account_id: String,
+        #[serde(default)]
+        refreshed: bool,
+    },
+    Failed {
+        problem: ErrorCode,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]

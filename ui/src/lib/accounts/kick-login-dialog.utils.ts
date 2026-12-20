@@ -1,46 +1,31 @@
+import type { KickLoginStatusType } from "../bindings/KickLoginStatusType";
 import { STORAGE_PREFIX } from "../state/storage.constants";
 
-// ! `finish_kick_login` stamps the account it added in
-// `KickLoginStatusType.completed_account_id`, cleared by the next
-// `arm_kick_login`: no other disarm (the deadline, a lock, a sign-out) sets it.
-export type KickLoginDialogDerivedType = {
-  newAccountId: string | null;
-  reauthenticated: boolean;
-};
+// ! `finish_kick_login` stamps the account it signed in in
+// `KickLoginStatusType.completed_account_id`, with `refreshed` for one already listed, cleared by
+// the next `arm_kick_login`: no other disarm (the deadline, a lock, a sign-out) sets it. Only a
+// session this tab armed is read, or a previous one's mark would show as this one's.
+export type KickSignedInType = { accountId: string; refreshed: boolean };
 
-export const deriveKickLoginDialogState = (
-  completedAccountId: string | null,
-  knownAccountIds: string[] | null,
-): KickLoginDialogDerivedType => {
-  if (completedAccountId === null || knownAccountIds === null) {
-    return { newAccountId: null, reauthenticated: false };
-  }
+export const kickSignedIn = (
+  status: Pick<KickLoginStatusType, "completed_account_id" | "refreshed">,
+  armedHere: boolean,
+): KickSignedInType | null =>
+  armedHere && status.completed_account_id
+    ? { accountId: status.completed_account_id, refreshed: status.refreshed }
+    : null;
 
-  return knownAccountIds.includes(completedAccountId)
-    ? { newAccountId: null, reauthenticated: true }
-    : { newAccountId: completedAccountId, reauthenticated: false };
-};
-
-// ! The accounts known when « Add with Miner Connect » armed its sign-in, until that session
-// ends, kept for this tab: the page loaded again meanwhile (Home Assistant loads its app's frame
-// again when kick.com takes the screen) still opens the setup of the account Miner Connect adds.
-export type KickLoginPendingType = { known: string[]; expiresAt: number };
+// ! A session « Add with Miner Connect » armed in this tab, until it ends: the page loaded again
+// meanwhile (Home Assistant loads its app's frame again when kick.com takes the screen) still
+// opens the setup of the account Miner Connect adds.
+export type KickLoginPendingType = { expiresAt: number };
 
 const KEY_PENDING = `${STORAGE_PREFIX}kickLoginPending`;
 
-const isPending = (value: unknown): value is KickLoginPendingType => {
-  if (typeof value !== "object" || value === null) {
-    return false;
-  }
-
-  const known: unknown = Reflect.get(value, "known");
-
-  return (
-    Array.isArray(known) &&
-    known.every((id: unknown) => typeof id === "string") &&
-    typeof Reflect.get(value, "expiresAt") === "number"
-  );
-};
+const isPending = (value: unknown): value is KickLoginPendingType =>
+  typeof value === "object" &&
+  value !== null &&
+  typeof Reflect.get(value, "expiresAt") === "number";
 
 export const rememberKickLoginPending = (pending: KickLoginPendingType): void => {
   try {

@@ -10,6 +10,7 @@
   import { Sortable, sortableSlide } from "./sortable.svelte";
   import { RAISED_CLASSES, ROW_SURFACE_CLASSES } from "./ui.constants";
   import { ListSize } from "./virtual-list.constants";
+  import { number } from "../../lib/format.utils";
 
   // ! A row before it is measured: its grip between its two arrows.
   const ROW_ESTIMATE_PX = 84;
@@ -34,6 +35,9 @@
     note?: { holds: (item: T, index: number) => boolean; label: Snippet };
     // ! `ListSize.WHOLE` for the only module of its page, with nothing below it.
     size?: ListSize;
+    // ! Each row shows its place in the list, where the place itself matters (a limit counted in the
+    // list's order); the number mode's own places stand in for it while it is on.
+    ranked?: boolean;
   };
 
   let {
@@ -52,6 +56,7 @@
     pinned = () => false,
     note,
     size = ListSize.BOX,
+    ranked = false,
   }: SortableListPropsType = $props();
 
   const sortable: Sortable<T> = new Sortable<T>({
@@ -94,11 +99,14 @@
       style:max-height={list.cap === null ? undefined : `${list.cap}px`}
       {@attach edgeFade}
     >
+      <!-- ! `min-height`: rows leaving before the paddings follow would shrink the scroll for one
+           layout, and the browser would clamp the scroll position there for good. -->
       <div
         class="flex flex-col"
         role="list"
         style:padding-top="{list.span.before}px"
         style:padding-bottom="{list.span.after}px"
+        style:min-height="{list.span.total}px"
         {@attach list.attach}
         {@attach sortable.zone}
       >
@@ -114,7 +122,7 @@
             aria-label={name(item)}
             aria-posinset={index + 1}
             aria-setsize={sortable.entries.length}
-            animate:sortableSlide
+            animate:sortableSlide={{ sortable, id: entry.id }}
           >
             {#if background}{@render background(item)}{/if}
             {#if note?.holds(item, index)}
@@ -131,6 +139,15 @@
                 "hover:before:bg-accent/50",
               )}
             >
+              {#if ranked}
+                <!-- ! A place is a control, not a value: plain, never bold. -->
+                <span
+                  class="min-w-[3ch] shrink-0 text-right text-sm tabular-nums"
+                  data-row-rank={index + 1}
+                >
+                  {#if !sortable.numbering}{number(index + 1)}{/if}
+                </span>
+              {/if}
               {#if lead}{@render lead(item)}{/if}
               {#if pinned(item)}
                 <span class="w-7 shrink-0" aria-hidden="true"></span>

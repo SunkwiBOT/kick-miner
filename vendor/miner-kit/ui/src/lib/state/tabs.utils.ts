@@ -34,7 +34,7 @@ export const slugsOfFilter = <T>(
   return kept.length ? kept.map(group.slug) : [""];
 };
 
-// ! The slug each row showed last, per page and parameter, used when the address names none.
+// ! What an older version kept in this browser alone: the slug each row showed last, per page.
 export type SavedTabsType = Partial<Record<Page, Partial<Record<RouteParam, string>>>>;
 
 const PAGES: readonly Page[] = Object.values(Page);
@@ -76,10 +76,3 @@ export const readSavedTabs = (raw: string | null): SavedTabsType => {
 
   return saved;
 };
-
-export const withSavedTab = (
-  saved: SavedTabsType,
-  page: Page,
-  param: RouteParam,
-  slug: string,
-): SavedTabsType => ({ ...saved, [page]: { ...saved[page], [param]: slug } });

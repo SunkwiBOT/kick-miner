@@ -289,6 +289,26 @@ impl Store {
         write_account(&self.lock(), record, &settings)
     }
 
+    // ! The account's own names and picture as Kick shows them now: the settings stay as saved.
+    pub fn save_account_profile(
+        &self,
+        id: &str,
+        login: &str,
+        display_name: &str,
+        avatar_url: Option<&str>,
+    ) -> Result<()> {
+        let changed = self.lock().execute(
+            "UPDATE account SET login = ?2, display_name = ?3, avatar_url = ?4 WHERE id = ?1",
+            params![id, login, display_name, avatar_url],
+        )?;
+
+        if changed == 0 {
+            return Err(Error::UnknownAccount(id.to_owned()));
+        }
+
+        Ok(())
+    }
+
     // ! The account, the way its session came and the session itself in one
     // transaction: a failed write leaves the previous three as they were,
     // never an account without its session.

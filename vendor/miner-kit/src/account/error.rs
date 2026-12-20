@@ -42,6 +42,12 @@ pub enum Error {
     TokenStore(#[source] StoreError),
     #[error("the stats queue failed")]
     StatsQueue(#[source] QueueError),
+    #[error("the product API refused a stats batch twice as invalid: its {hours} hours and {claims} claims are dropped")]
+    StatsBatchDropped {
+        hours: usize,
+        claims: usize,
+        more_pending: bool,
+    },
     #[error("the app's accounts could not be read")]
     Accounts(#[source] SourceError),
     #[error("the app is locked")]

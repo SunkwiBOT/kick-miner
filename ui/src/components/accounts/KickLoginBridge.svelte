@@ -9,10 +9,11 @@
   import { INSTALL_SOURCES } from "../../lib/browsers/browsers.constants";
   import ActionButton from "../ui/ActionButton.svelte";
   import ExternalButton from "../ui/ExternalButton.svelte";
-  import Icon from "../ui/Icon.svelte";
+  import Notice from "../ui/Notice.svelte";
   import RichText from "../ui/RichText.svelte";
   import Spinner from "../ui/Spinner.svelte";
   import { ButtonSize, ButtonType, ButtonVariant } from "../ui/button.constants";
+  import { NoticeTone } from "../ui/ui.constants";
   import TokenExtensionGuide from "../guide/TokenExtensionGuide.svelte";
   import BrowserLogos from "./BrowserLogos.svelte";
 
@@ -23,8 +24,6 @@
     error: string | null;
     // ! The miner refused to open a session: it is reached over plain HTTP behind this page.
     plainBehind: boolean;
-    // ! The account sent was one already here: signed in again, no setup to show.
-    completed: boolean;
     // ! « Add with Miner Connect »: opens a one-time session, then kick.com with it.
     onconnect: () => void;
     // ! The session opening or waiting for the extension: the dialog's cross cancels it.
@@ -37,7 +36,6 @@
     arming,
     error,
     plainBehind,
-    completed,
     onconnect,
     busy = $bindable(false),
   }: KickLoginBridgePropsType = $props();
@@ -50,6 +48,7 @@
   const secureContext = isTauri() || window.isSecureContext;
   const oneClick = $derived(secureContext && !plainBehind);
   const copy = $derived(strong(t.extension_copy()));
+  const offReasonId = $props.id();
 
   // ! No countdown is shown: the clock only notices the session's end, which brings the button
   // back alone.
@@ -57,7 +56,7 @@
   const waiting = $derived(armed && deadline !== null && Date.parse(deadline) > clock.now);
 
   $effect(() => {
-    busy = arming || (waiting && !completed);
+    busy = arming || waiting;
   });
 
   $effect(() => () => {
@@ -72,16 +71,10 @@
   ];
 </script>
 
-<div class="flex flex-col gap-3" aria-live="polite">
+<div class="flex flex-col gap-3" aria-live="polite" data-one-click={oneClick}>
   <h3 class="text-sm font-semibold">{t.login_connect_title()}</h3>
-  <p class="text-hint text-muted-foreground" data-one-click={oneClick}>
-    <RichText
-      text={oneClick
-        ? t.login_connect_intro({ button: strong(button) })
-        : plainBehind
-          ? t.login_connect_plain_behind({ copy })
-          : t.login_connect_https_only({ copy })}
-    />
+  <p class="text-hint text-muted-foreground">
+    <RichText text={t.login_connect_intro({ button: strong(button) })} />
   </p>
 
   <div class="flex flex-col items-start gap-2">
@@ -102,27 +95,32 @@
     {/each}
   </div>
 
-  {#if oneClick}
-    {#if error}
-      <p class="text-destructive" role="alert"><RichText text={error} /></p>
-    {/if}
-    <ActionButton
-      icon={IconName.PLUS}
-      label={button}
-      busyLabel={button}
-      busy={arming}
-      disabled={false}
-      variant={ButtonVariant.PRIMARY}
-      size={ButtonSize.MD}
-      type={ButtonType.BUTTON}
-      onclick={onconnect}
-    />
-    {#if completed}
-      <p class="flex items-center gap-2 text-success-foreground">
-        <Icon name={IconName.CHECK} size={18} />
-        {t.login_completed()}
-      </p>
-    {:else if waiting && !arming}
+  {#if oneClick && error}
+    <p class="text-destructive" role="alert"><RichText text={error} /></p>
+  {/if}
+  <ActionButton
+    icon={IconName.PLUS}
+    label={button}
+    busyLabel={button}
+    busy={arming}
+    disabled={!oneClick}
+    describedby={oneClick ? undefined : offReasonId}
+    variant={ButtonVariant.PRIMARY}
+    size={ButtonSize.MD}
+    type={ButtonType.BUTTON}
+    onclick={onconnect}
+  />
+  {#if !oneClick}
+    <div id={offReasonId} data-one-click-off>
+      <Notice
+        tone={NoticeTone.WARNING}
+        text={plainBehind
+          ? t.login_connect_plain_behind({ copy })
+          : t.login_connect_https_only({ copy })}
+      />
+    </div>
+  {:else}
+    {#if waiting && !arming}
       <p class="flex items-center gap-2 text-hint text-muted-foreground">
         <Spinner size={14} />
         <RichText text={t.login_connect_waiting()} />

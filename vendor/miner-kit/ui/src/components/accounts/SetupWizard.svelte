@@ -17,6 +17,7 @@
   } from "../../lib/channels/channels.svelte";
   import { t } from "../../lib/i18n/i18n.svelte";
   import { saveAccountSettings } from "../../lib/state/account-settings.svelte";
+  import { ownsChannel } from "../../lib/accounts/own-channel";
   import { PLATFORM_SETUP_STREAMERS_SWITCH as setupSwitch } from "../../platform/accounts";
   import { account as accountOf, app } from "../../lib/state/app.svelte";
   import { ToastKind } from "../../lib/state/state.constants";
@@ -208,9 +209,20 @@
       switched: $state.snapshot(switched),
       farmRows: $state.snapshot(farmRows),
       autoClaim,
-      streamers: setupSwitch
-        ? setupSwitch.apply($state.snapshot(streamers), switchOn)
-        : $state.snapshot(streamers),
+      streamers: $state.snapshot(streamers),
+      switchOn,
+    };
+    // ! An account's own channel, copied from another account's list, stays out of its own; one
+    // it already stores is kept.
+    const streamersFor = (subject: AccountSnapshotType): StreamerSettingsType[] => {
+      const stored = subject.settings.channel_points.streamers;
+      const kept = picked.streamers.filter(
+        (streamer) =>
+          !ownsChannel(subject, channelFor(streamer.login)?.id) ||
+          stored.some((item) => item.login === streamer.login),
+      );
+
+      return setupSwitch?.offered(subject) ? setupSwitch.apply(kept, picked.switchOn) : kept;
     };
     // ! Each account keeps its own proxy (already its batch's, for one
     // just imported; its own, for one re-logged-in or re-imported): the
@@ -223,7 +235,7 @@
         ...subjectBase,
         farm: { ...subjectBase.farm, rows: picked.farmRows },
         drops: { ...subjectBase.drops, auto_claim: picked.autoClaim },
-        channel_points: { ...subjectBase.channel_points, streamers: picked.streamers },
+        channel_points: { ...subjectBase.channel_points, streamers: streamersFor(subject) },
         proxy: subject.settings.proxy,
         enabled: end === SetupEnd.START,
       };
@@ -340,12 +352,13 @@
       <SetupStreamersStep
         bind:this={streamersStep}
         account={accounts[0]}
+        owners={accounts}
         streamers={listed}
         {channelFor}
         onadd={addStreamers}
         onremove={removeStreamer}
       />
-      {#if setupSwitch}
+      {#if setupSwitch && accounts.some(setupSwitch.offered)}
         <Setting
           title={setupSwitch.title()}
           description={setupSwitch.hint()}

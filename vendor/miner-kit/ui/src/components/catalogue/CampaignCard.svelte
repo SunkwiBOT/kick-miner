@@ -18,7 +18,6 @@
   import { PictureKind, ThumbSize } from "../ui/picture.constants";
   import Thumb from "../ui/Thumb.svelte";
   import Tip from "../ui/Tip.svelte";
-  import { BADGE_BACKDROP_CLASSES } from "../ui/badge.constants";
   import LinkBadge from "./LinkBadge.svelte";
   import { linkFacet } from "../../lib/accounts/campaign-groups.utils";
   import TimeLeftBadge from "./TimeLeftBadge.svelte";
@@ -45,7 +44,10 @@
   type="button"
   onclick={() => onopen(campaign)}
 >
-  <span class="relative block aspect-[3/4] overflow-hidden rounded-lg bg-muted {CARD_LIFT_CLASSES}">
+  <span
+    class="relative block aspect-[3/4] overflow-hidden rounded-lg bg-muted {CARD_LIFT_CLASSES}"
+    data-over-picture
+  >
     <Thumb
       src={art}
       kind={PictureKind.BOX_ART}
@@ -54,16 +56,16 @@
     />
     {@render cover?.()}
     {#if left > 0}
-      <span class="absolute bottom-1.5 left-1.5 {BADGE_BACKDROP_CLASSES}">
+      <span class="absolute bottom-1.5 left-1.5 flex max-w-full">
         <TimeLeftBadge text={strong(shortDuration(left))} urgent={left < URGENT_MS} />
       </span>
     {:else}
-      <span class="absolute bottom-1.5 left-1.5 {BADGE_BACKDROP_CLASSES}">
+      <span class="absolute bottom-1.5 left-1.5 flex max-w-full">
         <Badge text={t.campaign_ended()} meaning={BadgeMeaning.ENDED} />
       </span>
     {/if}
     {#if ordered || isNew}
-      <span class="absolute top-1.5 right-1.5 {BADGE_BACKDROP_CLASSES}">
+      <span class="absolute top-1.5 right-1.5 flex max-w-full">
         {#if ordered}
           <Badge {...queueReasonView(QueueReason.ORDERED)} />
         {:else}

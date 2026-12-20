@@ -14,13 +14,15 @@
 
   type SetupStreamersStepPropsType = {
     account: AccountSnapshotType;
+    owners: AccountSnapshotType[];
     streamers: StreamerSettingsType[];
     channelFor: (login: string) => ChannelType | undefined;
     onadd: (logins: string[], channels: ChannelType[]) => void;
     onremove: (login: string) => void;
   };
 
-  let { account, streamers, channelFor, onadd, onremove }: SetupStreamersStepPropsType = $props();
+  let { account, owners, streamers, channelFor, onadd, onremove }: SetupStreamersStepPropsType =
+    $props();
 
   let removing = $state<string | null>(null);
   let importer = $state<ReturnType<typeof StreamerImport>>();
@@ -54,6 +56,7 @@
 <StreamerImport
   bind:this={importer}
   target={account}
+  {owners}
   existing={streamers.map((s) => s.login)}
   {onadd}
   searchable={true}

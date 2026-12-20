@@ -38,6 +38,7 @@ pub enum EventKind {
     StreamOffline,
     SessionExpired,
     LoginCompleted,
+    LoginRefreshed,
     UpdateAvailable,
     VersionUpdated,
     Paused,
@@ -48,7 +49,7 @@ pub enum EventKind {
 }
 
 impl EventKind {
-    pub const ALL: [EventKind; 28] = [
+    pub const ALL: [EventKind; 29] = [
         Self::Info,
         Self::Error,
         Self::WatchStarted,
@@ -70,6 +71,7 @@ impl EventKind {
         Self::StreamOffline,
         Self::SessionExpired,
         Self::LoginCompleted,
+        Self::LoginRefreshed,
         Self::UpdateAvailable,
         Self::VersionUpdated,
         Self::Paused,
@@ -104,6 +106,7 @@ impl EventKind {
             | Self::WatchStopped
             | Self::SessionExpired
             | Self::LoginCompleted
+            | Self::LoginRefreshed
             | Self::UpdateAvailable
             | Self::VersionUpdated
             | Self::Paused
@@ -159,6 +162,7 @@ impl EventKind {
             Self::StreamOffline => "STREAM_OFFLINE",
             Self::SessionExpired => "SESSION_EXPIRED",
             Self::LoginCompleted => "LOGIN_COMPLETED",
+            Self::LoginRefreshed => "LOGIN_REFRESHED",
             Self::UpdateAvailable => "UPDATE_AVAILABLE",
             Self::VersionUpdated => "VERSION_UPDATED",
             Self::Paused => "PAUSED",

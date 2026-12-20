@@ -11,6 +11,7 @@ export type CommandType =
   | { command: "REORDER_ACCOUNTS"; account_ids: Array<string> }
   | { command: "SET_GLOBAL_SETTINGS"; settings: GlobalSettingsType }
   | { command: "REFRESH_ACCOUNT"; account_id: string }
+  | { command: "REFRESH_INVENTORY"; account_id: string }
   | { command: "CLAIM_DROP"; account_id: string; drop_instance_id: string }
   | { command: "SET_PASSPHRASE"; current: string | null; next: string | null }
   | { command: "UNLOCK"; passphrase: string }

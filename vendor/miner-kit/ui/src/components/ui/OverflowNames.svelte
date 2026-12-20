@@ -19,9 +19,10 @@
   import SearchField from "./SearchField.svelte";
   import { BADGE_CHIP_CLASSES, BADGE_KIND_VARIANTS, BadgeKind } from "./badge.constants";
   import { KeyboardKey } from "./field.constants";
-  import { NameListKind } from "./link.constants";
+  import { NameListKind, ROW_LINK_SELECTOR } from "./link.constants";
   import { MENU_EDGE_GAP } from "./menu.constants";
   import { edgeFade, overscrollWhenScrollable } from "./edge-fade.utils";
+  import { ROW_HOVER_CLASSES, ROW_SURFACE_CLASSES } from "./ui.constants";
 
   // ! The names past `shown` open in a searchable list whose rows are the entities themselves
   // (their own links), never options to pick: the arrow keys move between them, Enter follows the
@@ -82,10 +83,10 @@
     }
   };
 
-  // ! Each row's own control (its link), in the list's order.
+  // ! Each row's own control (its link, not its picture's twin), in the list's order.
   const rowTargets = (): HTMLElement[] =>
     [...(list?.children ?? [])].flatMap((row) => {
-      const target = row.querySelector<HTMLElement>("a[href], button:not(:disabled)");
+      const target = row.querySelector<HTMLElement>(ROW_LINK_SELECTOR);
 
       return target ? [target] : [];
     });
@@ -186,9 +187,17 @@
               {@attach edgeFade}
               {@attach overscrollWhenScrollable}
             >
-              <!-- ! Rows of links, not a menu's options: each as tall as the name it holds. -->
+              <!-- ! Rows of links, not a menu's options: each as tall as the name it holds, its link
+              clickable across the whole row. -->
               {#each matching as entry (key(entry))}<li
-                  class={cn("flex min-w-0 items-center px-2 py-1", itemClass)}
+                  class={cn(
+                    "flex min-w-0 items-center px-2 py-1",
+                    itemClass,
+                    ROW_SURFACE_CLASSES,
+                    ROW_HOVER_CLASSES,
+                    "rounded-md",
+                  )}
+                  data-row-link
                 >
                   {@render item(entry)}
                 </li>{/each}

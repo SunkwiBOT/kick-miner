@@ -6,7 +6,7 @@
   import { isSignedIn } from "../../lib/site-account/site-account.utils";
   import { t } from "../../lib/i18n/i18n.svelte";
   import { IconName } from "../../lib/icons.constants";
-  import { siteHost, siteStatsUrl } from "../../lib/site-account/site.utils";
+  import { siteHost, siteProfileUrl, siteStatsUrl } from "../../lib/site-account/site.utils";
   import { app } from "../../lib/state/app.svelte";
   import { run } from "../../lib/state/session";
   import { strong } from "../../lib/text.utils";
@@ -18,7 +18,9 @@
   import Panel from "../ui/Panel.svelte";
   import RichText from "../ui/RichText.svelte";
   import TextButton from "../ui/TextButton.svelte";
+  import TextLink from "../ui/TextLink.svelte";
   import { ButtonSize, ButtonType, ButtonVariant } from "../ui/button.constants";
+  import { LinkMark, LinkSize, LinkTone } from "../ui/link.constants";
   import { AvatarSize } from "../ui/picture.constants";
   import CatalogueCadence from "../site-account/CatalogueCadence.svelte";
 
@@ -91,8 +93,18 @@
           name={view.profile.display_name}
           size={AvatarSize.MD}
         />
-        <span class="min-w-0 truncate text-sm font-semibold">{view.profile.display_name}</span>
       {/if}
+      <div class="flex min-w-0 flex-col items-start gap-0.5">
+        {#if view.profile}
+          <span class="max-w-full truncate text-sm font-semibold">{view.profile.display_name}</span>
+        {/if}
+        <TextLink
+          text={t.settings_account_edit_profile()}
+          target={{ url: siteProfileUrl(), mark: LinkMark.END }}
+          size={LinkSize.SM}
+          tone={LinkTone.MUTED}
+        />
+      </div>
       <TextButton
         label={t.account_sign_out()}
         icon={IconName.LOGOUT}

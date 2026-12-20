@@ -59,6 +59,9 @@ commands! {
         RefreshAccount {
             account_id: String,
         },
+        RefreshInventory {
+            account_id: String,
+        },
         ClaimDrop {
             account_id: String,
             drop_instance_id: String,
@@ -145,6 +148,10 @@ impl std::fmt::Debug for Command {
             }
             Self::RefreshAccount { account_id } => f
                 .debug_struct("RefreshAccount")
+                .field("account_id", account_id)
+                .finish(),
+            Self::RefreshInventory { account_id } => f
+                .debug_struct("RefreshInventory")
                 .field("account_id", account_id)
                 .finish(),
             Self::ClaimDrop {

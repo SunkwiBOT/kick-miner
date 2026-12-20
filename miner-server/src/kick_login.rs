@@ -202,7 +202,10 @@ async fn submit(
         .finish_kick_login(&entrance, &request.nonce, &request.session)
         .await
     {
-        Ok(account_id) => Json(KickLoginResponse { account_id }).into_response(),
+        Ok(signed_in) => Json(KickLoginResponse {
+            account_id: signed_in.account_id,
+        })
+        .into_response(),
         Err(error) => {
             let code = ApiError::from(error).code;
 

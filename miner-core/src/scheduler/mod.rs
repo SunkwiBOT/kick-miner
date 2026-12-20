@@ -123,7 +123,9 @@ pub fn plan<'a>(
             .into_iter()
             // ! Followed channels are fillers only, tried once nothing on the account's own
             // list is farmable: they never take the single channel from Drops.
-            .filter(|(_, reason)| !matches!(reason, PointsReason::Followed))
+            .filter(|(channel, reason)| {
+                !matches!(reason, PointsReason::Followed) && !input.is_own(channel)
+            })
             .any(|(channel, _)| {
                 points_pause(settings, campaigns.clone(), channel, None, now).is_none()
             });
@@ -145,7 +147,15 @@ pub fn plan<'a>(
             && campaign
                 .next_drop(now, &input.ignored, &input.priority)
                 .is_some()
-            && pick_channel(settings, campaign, live, None, input.spread_rank).is_some()
+            && pick_channel(
+                settings,
+                campaign,
+                live,
+                None,
+                input.spread_rank,
+                input.own_channel,
+            )
+            .is_some()
     };
 
     let natural: Vec<(&Campaign, Standing)> = ranked.iter().map(|(c, _, s)| (*c, *s)).collect();
@@ -171,6 +181,7 @@ pub fn plan<'a>(
                         live,
                         watching(campaign),
                         input.spread_rank,
+                        input.own_channel,
                     )
                     .is_some()
                     && !ranked[..index]
@@ -216,12 +227,20 @@ pub fn plan<'a>(
             continue;
         }
 
+        if let Some(own) = live
+            .iter()
+            .find(|channel| channel.live && input.is_own(channel) && streams_for(campaign, channel))
+        {
+            plan.own_channel_skipped = Some(own.login.clone());
+        }
+
         let chosen = pick_channel(
             settings,
             campaign,
             live,
             watching(campaign),
             input.spread_rank,
+            input.own_channel,
         );
 
         // ! This Drop is already mining and this close to done: single-channel hysteresis
@@ -314,7 +333,20 @@ pub fn plan<'a>(
         // would take: only those the cap would let in are told as paused.
         let mut kept_out = 0;
 
+        if let Some(own) = streamers
+            .iter()
+            .filter(|s| s.settings.enabled)
+            .filter_map(|s| s.channel)
+            .find(|channel| channel.live && input.is_own(channel))
+        {
+            plan.own_channel_skipped = Some(own.login.clone());
+        }
+
         for (channel, reason) in rank_streamers(settings, streamers) {
+            if input.is_own(channel) {
+                continue;
+            }
+
             if plan.slots.len() + kept_out >= slots {
                 break;
             }

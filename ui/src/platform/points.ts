@@ -1,7 +1,10 @@
 import type { Component } from "svelte";
 
 import MilestoneReachedBadge from "../components/account/points/MilestoneReachedBadge.svelte";
-import type { StreamerBadgePropsType } from "../lib/accounts/streamer-slots.types";
+import type {
+  StreamerBadgePropsType,
+  StreamerListNotePropsType,
+} from "../lib/accounts/streamer-slots.types";
 import { MilestoneKind } from "../lib/bindings/MilestoneKind";
 import { PointsPause } from "../lib/bindings/PointsPause";
 import { PointsReason } from "../lib/bindings/PointsReason";
@@ -10,7 +13,11 @@ import { t } from "../lib/i18n/i18n.svelte";
 import { IconName } from "../lib/icons.constants";
 import type { MilestoneKindSpecType } from "../lib/points/milestones.utils";
 import { subscriberPriorityHint } from "../lib/points/points.utils";
-import type { PointsRuleViewType, PointsSupportViewType } from "../lib/points/viewing-order";
+import type {
+  PointsFallbackViewType,
+  PointsRuleViewType,
+  PointsSupportViewType,
+} from "../lib/points/viewing-order";
 import { SUB_POINTS_MULTIPLIERS } from "./platform.constants";
 
 // ! Kick has no watch streak to put at risk: a streamer row takes only the shared badges and its milestones.
@@ -18,9 +25,13 @@ export const PLATFORM_STREAMER_BADGES: Component<StreamerBadgePropsType>[] = [
   MilestoneReachedBadge,
 ];
 
+// ! Kick counts no limit over the channel list: nothing in its header.
+export const PLATFORM_STREAMER_LIST_NOTES: Component<StreamerListNotePropsType>[] = [];
+
 export const PLATFORM_POINTS_PAUSE_HINTS: Record<PointsPause, () => string> = {
   [PointsPause.DROPS_SESSION]: () => t.badge_hint_points_paused_drops(),
   [PointsPause.EXCLUDED]: () => t.badge_hint_points_paused_excluded(),
+  [PointsPause.OWN_CHANNEL]: () => t.own_channel_reason(),
 };
 
 // ! Kick has no DropsAlerts support: no block under a streamer row.
@@ -71,7 +82,7 @@ export const PLATFORM_POINTS_RULES: Record<PointsRule, PointsRuleViewType> = {
 // ! Kick has no DropsAlerts support channel.
 export const PLATFORM_POINTS_SUPPORT: PointsSupportViewType | null = null;
 
-export const PLATFORM_POINTS_FALLBACK: PointsRuleViewType = {
+export const PLATFORM_POINTS_FALLBACK: PointsFallbackViewType = {
   reasons: [PointsReason.FOLLOWED],
   title: () => t.channel_points_follows_enabled(),
   text: () => t.channel_points_follows_hint(),
@@ -80,4 +91,5 @@ export const PLATFORM_POINTS_FALLBACK: PointsRuleViewType = {
     set: (settings, on) => (settings.channel_points.follows.enabled = on),
   },
   takes: () => false,
+  options: null,
 };

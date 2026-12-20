@@ -299,6 +299,8 @@ api_routes! { ApiRoute as "RoutesApi" {
     PredictionsExport => "/api/predictions/export" [Get],
     HistoryStats => "/api/history/stats" [Get],
     HistoryCurve => "/api/history/curve" [Get],
+    ViewState => "/api/view-state" [Get],
+    ViewStateUpdate => "/api/view-state/update" [Post],
     Logs => "/api/logs" [Get],
     LogFiles => "/api/logs/files" [Get],
     LogFile => "/api/logs/file" [Get],

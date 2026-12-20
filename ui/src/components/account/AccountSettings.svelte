@@ -151,7 +151,7 @@
         <PauseControl accounts={[account]} scope={PauseScope.ACCOUNT} align={MenuAlign.LEFT} />
         <TextButton
           label={t.accounts_login_again()}
-          icon={IconName.REFRESH}
+          icon={IconName.LOG_IN}
           variant={ButtonVariant.OUTLINE}
           size={ButtonSize.MD}
           type={ButtonType.BUTTON}

@@ -85,8 +85,10 @@
       <span class="progress-blink" aria-hidden="true"></span>
     </Progress>
     <span class="progress-edge" aria-hidden="true">
-      <span class="progress-glow"></span>
-      <span class="progress-ring"></span>
+      <span class="progress-head">
+        <span class="progress-glow"></span>
+        <span class="progress-ring"></span>
+      </span>
     </span>
   </span>
   <span
@@ -124,6 +126,9 @@
      overrides it below. */
   [data-progress-line] {
     --progress-fill-color: var(--primary);
+    /* ! The dot riding the fill's tip: its disc (2.5 px radius, 1.15 times that at the top of its
+       pulse) fits inside, only its glow spreads past it. */
+    --progress-head: 6px;
   }
 
   /* ! Every layer below moves by transform or opacity only, and a still bar hides its effects. */
@@ -132,26 +137,39 @@
     grid-area: 1 / 1;
   }
 
+  /* ! The head travels the track less its own size: flush with the track's start at 0 %, with its
+     end at 100 %, never past either, whatever the bar's width or direction. */
   .progress-edge {
     position: absolute;
-    inset: 0;
+    inset-block: 0;
+    inset-inline-start: 0;
+    inset-inline-end: var(--progress-head);
     pointer-events: none;
-    transform: translateX(calc((var(--progress) - 100) * 1%));
+    transform: translateX(calc((var(--progress) - 100) * 1% * var(--progress-dir)));
     transition: transform var(--progress-fill-duration) var(--progress-fill-ease);
   }
 
   @starting-style {
     .progress-edge {
-      transform: translateX(-100%);
+      transform: translateX(calc(-100% * var(--progress-dir)));
     }
   }
 
-  /* ! The filled part of the indicator, its right end: the stripes never slide off-screen. */
+  .progress-head {
+    position: absolute;
+    top: 50%;
+    inset-inline-start: 100%;
+    width: var(--progress-head);
+    height: var(--progress-head);
+    margin-top: calc(var(--progress-head) / -2);
+  }
+
+  /* ! The filled part of the indicator, its end: the stripes never slide off-screen. */
   .progress-stripes {
     display: none;
     position: absolute;
     inset-block: 0;
-    right: 0;
+    inset-inline-end: 0;
     width: calc(var(--progress) * 1%);
     overflow: hidden;
     border-radius: inherit;
@@ -161,10 +179,10 @@
     --stripe: color-mix(in oklab, var(--primary-foreground) 18%, transparent);
     position: absolute;
     inset-block: 0;
-    left: -12px;
-    right: 0;
+    inset-inline-start: -12px;
+    inset-inline-end: 0;
     background-image: linear-gradient(
-      135deg,
+      calc(90deg + 45deg * var(--progress-dir)),
       var(--stripe) 25%,
       transparent 25% 50%,
       var(--stripe) 50% 75%,
@@ -178,10 +196,10 @@
     display: none;
     position: absolute;
     top: 50%;
-    right: -5px;
+    left: 50%;
     width: 16px;
     height: 16px;
-    margin-top: -8px;
+    margin: -8px;
     border-radius: 50%;
     background: radial-gradient(
       circle,
@@ -193,11 +211,15 @@
     animation: progress-glow 1.8s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
   }
 
-  /* ! The gradient spans the filled part alone: the indicator is the bar's whole width slid left, so
-     its background is the shown share, from its right end, and grows with it. */
+  /* ! The gradient spans the filled part alone: the indicator is the bar's whole width slid back, so
+     its background is the shown share, from its end, and grows with it. */
   [data-fill="PREMIUM"] :global([data-slot="progress-indicator"]) {
-    background: linear-gradient(to right, var(--progress-premium-from), var(--progress-premium-to))
-      right / calc(var(--progress) * 1%) 100% no-repeat;
+    background: linear-gradient(
+        calc(90deg * var(--progress-dir)),
+        var(--progress-premium-from),
+        var(--progress-premium-to)
+      )
+      calc(50% + 50% * var(--progress-dir)) / calc(var(--progress) * 1%) 100% no-repeat;
     transition:
       transform var(--progress-fill-duration) var(--progress-fill-ease),
       background-size var(--progress-fill-duration) var(--progress-fill-ease);
@@ -259,10 +281,10 @@
 
   .progress-ring {
     top: 50%;
-    right: -9px;
+    left: 50%;
     width: 18px;
     height: 18px;
-    margin-top: -9px;
+    margin: -9px;
     border: 2px solid var(--success-emphasis);
     border-radius: 50%;
     opacity: 0;
@@ -307,7 +329,7 @@
 
   @keyframes progress-stripes {
     to {
-      transform: translateX(12px);
+      transform: translateX(calc(12px * var(--progress-dir)));
     }
   }
 

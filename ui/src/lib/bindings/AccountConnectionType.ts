@@ -4,5 +4,5 @@ export type AccountConnectionType =
   | { type: "UNAVAILABLE" }
   | { type: "SIGNED_OUT" }
   | { type: "CONNECTED" }
-  | { type: "UNREACHABLE"; since: string; last_catalogue_at?: string }
+  | { type: "UNREACHABLE"; since: string; last_catalogue_at?: string; signed_in: boolean }
   | { type: "REVOKED" };

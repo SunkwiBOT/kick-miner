@@ -425,10 +425,7 @@
           {/if}
         </div>
       {:else if failure}
-        <Notice
-          tone={NoticeTone.WARNING}
-          text={t.notify_preview_failed({ error: strong(failure) })}
-        />
+        <Notice tone={NoticeTone.WARNING} text={t.notify_preview_failed({ error: failure })} />
       {/if}
     </div>
   </div>

@@ -6,7 +6,9 @@ import type { FilterGroupType, TabGroupType } from "./tabs.utils";
 // ! Every row of tabs or filters on a page is one named query parameter whose
 // values are that row's slugs (`/account/<login>/drops?tab=order&kind=badges`),
 // lowercase. The hash names a section of a settings page only, written as the
-// page scrolls. No other spelling of an address is read.
+// page scrolls. No other spelling of an address is read. Each page's parameters
+// and section are kept in the app's store (`view-memory.ts`) and brought back on
+// its next visit, the search text excepted.
 export enum RouteParam {
   TAB = "tab",
   INVENTORY = "inventory",
@@ -25,6 +27,10 @@ export enum RouteParam {
   // ! An account by its login: the streamer curve's one, the accounts a page's filter shows.
   ACCOUNT = "account",
   CHANNEL = "channel",
+  FACET = "facet",
+  CLAIMED_SORT = "claimed-sort",
+  // ! A list's search text: in the address only, never kept for a next visit.
+  SEARCH = "search",
 }
 
 const lowerSlug = (value: string): string => value.toLowerCase();
@@ -44,14 +50,16 @@ export const JOURNAL_TYPE_FILTER: FilterGroupType<string> = {
   slug: lowerSlug,
 };
 
-// ! Filters come from the address alone: the slug a row of tabs showed last is kept per page
-// and used when the address names none, a filter's never.
-export const FILTER_PARAMS: ReadonlySet<RouteParam> = new Set([
+// ! The rows that change which list a page shows: the search typed for the last one goes.
+export const LIST_PARAMS: ReadonlySet<RouteParam> = new Set([
+  RouteParam.TAB,
+  RouteParam.INVENTORY,
   RouteParam.KIND,
-  RouteParam.STATUS,
-  RouteParam.FILTER,
-  RouteParam.MINING,
 ]);
+
+// ! Kept per account on an account's pages, every other parameter per page: the claimed rewards'
+// sort follows each account's own collection.
+export const ACCOUNT_VIEW_PARAMS: ReadonlySet<string> = new Set([RouteParam.CLAIMED_SORT]);
 
 // ! What a change of page keeps from the address: the app's own parameters.
 export const APP_PARAMS: readonly string[] = [DEMO_SCENARIO_PARAM];
@@ -117,7 +125,7 @@ export enum AccountSettingsSection {
   REMOVE = "remove",
 }
 
-// ! An account setting's row (`data-setting-row`) another page opens with the spotlight on it.
+// ! An account setting's row (`data-setting-row`) another page opens, its panel in the spotlight.
 export enum AccountSettingRow {
   PREDICTION_HISTORY = "prediction_history",
 }

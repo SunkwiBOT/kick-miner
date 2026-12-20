@@ -7,7 +7,7 @@
   import { EVENT_ICONS, EVENT_MEANINGS } from "../lib/events/events.constants";
   import { EVENT_KIND_LABELS } from "../lib/events/labels.utils";
   import { eventIcon } from "../lib/events/events.utils";
-  import { eventText } from "../lib/events/event-text.utils";
+  import { eventNamesAccount, eventText } from "../lib/events/event-text.utils";
   import { ensureChannels } from "../lib/channels/channels.svelte";
   import { shownEvent, unnamedChannels } from "../lib/events/shown.svelte";
   import { app } from "../lib/state/app.svelte";
@@ -90,89 +90,112 @@
 {#if events.length === 0}
   <EmptyState text={empty} />
 {:else}
-  <!-- ! The game of an event about a campaign has its own column, aligned across rows, once the
-  list is wide enough; narrower, it goes under the sentence instead of squeezing it. -->
-  <ul class="@container m-0 flex list-none flex-col p-0">
-    {#each shown as e (e.id + e.at + e.title)}
-      {@const p = picture(e)}
-      {@const reward = redeemedReward(e)}
-      {@const acc = accountOf(e.account_id)}
-      {@const sentence = eventText(e, { channelShown: false, linked: true, gameShown: true })}
-      {@const detail = eventDetail(e)}
-      {@const game = eventGame(e)}
-      {@const side = cn(game && "row-span-2 @3xl:row-span-1")}
-      <li
-        class={cn(
-          "grid items-center gap-x-3 gap-y-1 border-b py-2.5 last:border-b-0",
-          wide
-            ? "grid-cols-[7.5rem_2.25rem_minmax(0,1fr)_auto] @3xl:grid-cols-[7.5rem_2.25rem_minmax(0,1fr)_11rem_12rem]"
-            : "grid-cols-[3rem_2.25rem_minmax(0,1fr)_auto] @3xl:grid-cols-[3rem_2.25rem_minmax(0,1fr)_11rem_12rem]",
-        )}
-      >
-        <span class={cn("text-xs text-muted-foreground tabular-nums", side)}>
-          <Value text={wide ? formatShortDateTime(e.at) : formatClock(e.at)} />
-        </span>
-        {#if reward}
-          <span class={cn("flex justify-center", side)} data-event-picture>
-            <RewardImage url={reward.url} color={reward.color} size={THUMB_PIXELS[ThumbSize.MD]} />
+  <!-- ! Wide, the game of an event about a campaign and the kind's badge have columns shared by
+  every row (a subgrid), the badge's as wide as the longest one so it is never cut; narrower, they
+  go under the sentence instead of squeezing it into breaking inside its words. -->
+  <div class="@container">
+    <ul
+      class={cn(
+        "m-0 flex list-none flex-col p-0 @4xl:grid @4xl:gap-x-3",
+        wide
+          ? "@4xl:grid-cols-[7.5rem_2.25rem_minmax(0,1fr)_11rem_auto]"
+          : "@4xl:grid-cols-[3rem_2.25rem_minmax(0,1fr)_11rem_auto]",
+      )}
+    >
+      {#each shown as e (e.id + e.at + e.title)}
+        {@const p = picture(e)}
+        {@const reward = redeemedReward(e)}
+        {@const acc = accountOf(e.account_id)}
+        {@const sentence = eventText(e, { channelShown: false, linked: true, gameShown: true })}
+        {@const detail = eventDetail(e)}
+        {@const accountShown = showAccount && !!e.account_id && !eventNamesAccount(e)}
+        {@const game = eventGame(e)}
+        {@const side = cn(game ? "row-span-3" : "row-span-2", "@4xl:row-span-1")}
+        <li
+          class={cn(
+            "grid items-center gap-x-3 gap-y-1 border-b py-2.5 last:border-b-0",
+            wide
+              ? "grid-cols-[7.5rem_2.25rem_minmax(0,1fr)]"
+              : "grid-cols-[3rem_2.25rem_minmax(0,1fr)]",
+            "@4xl:col-span-5 @4xl:grid-cols-subgrid",
+          )}
+        >
+          <span class={cn("text-xs text-muted-foreground tabular-nums", side)}>
+            <Value text={wide ? formatShortDateTime(e.at) : formatClock(e.at)} />
           </span>
-        {:else if p.channel}
-          <span class={cn("flex justify-center", side)} data-event-picture>
-            <ChannelAvatar
-              url={p.src}
-              name={e.context.channel_name ?? p.channel}
-              size={AvatarSize.MD}
-              live={false}
-            />
-          </span>
-        {:else}
-          <span class={cn("flex justify-center", side)} data-event-picture>
-            <Thumb
-              src={p.src}
-              kind={p.kind}
-              size={ThumbSize.MD}
-              fallback={{ icon: eventIcon(e) }}
-            />
-          </span>
-        {/if}
-        <span class="col-start-3 row-start-1 flex min-w-0 flex-col gap-0.5">
-          <span class="text-sm leading-snug break-words">
-            <RichText {...sentence} />
-          </span>
-          {#if (showAccount && e.account_id) || detail.length > 0}
-            <Parts class="text-xs text-muted-foreground">
-              {#if showAccount && e.account_id}
-                <Part class={cn("items-center", INLINE_PICTURE_GAP_CLASSES)}>
-                  <Avatar
-                    url={acc?.avatar_url}
-                    name={acc?.display_name ?? e.account_login}
-                    size={AvatarSize.XS}
-                  />
-                  <span class="font-semibold text-foreground/80">
-                    {acc?.display_name ?? e.account_login}
-                  </span>
-                </Part>
-              {/if}
-              {#each detail as part, index (index)}<Part>
-                  <span class="truncate"><RichText text={part} /></span>
-                </Part>{/each}
-            </Parts>
+          {#if reward}
+            <span class={cn("flex justify-center", side)} data-event-picture>
+              <RewardImage
+                url={reward.url}
+                color={reward.color}
+                size={THUMB_PIXELS[ThumbSize.MD]}
+              />
+            </span>
+          {:else if p.channel}
+            <span class={cn("flex justify-center", side)} data-event-picture>
+              <ChannelAvatar
+                url={p.src}
+                name={e.context.channel_name ?? p.channel}
+                size={AvatarSize.MD}
+                live={false}
+              />
+            </span>
+          {:else}
+            <span class={cn("flex justify-center", side)} data-event-picture>
+              <Thumb
+                src={p.src}
+                kind={p.kind}
+                size={ThumbSize.MD}
+                fallback={{ icon: eventIcon(e) }}
+              />
+            </span>
           {/if}
-        </span>
-        {#if game}<span
-            class="col-start-3 row-start-2 flex min-w-0 text-sm @3xl:col-start-4 @3xl:row-start-1"
-            data-event-game
+          <span class="col-start-3 row-start-1 flex min-w-0 flex-col gap-0.5">
+            <span class="text-sm leading-snug break-words">
+              <RichText {...sentence} />
+            </span>
+            {#if accountShown || detail.length > 0}
+              <Parts class="text-xs text-muted-foreground">
+                {#if accountShown}
+                  <Part class={cn("items-center", INLINE_PICTURE_GAP_CLASSES)}>
+                    <Avatar
+                      url={acc?.avatar_url}
+                      name={acc?.display_name ?? e.account_login}
+                      size={AvatarSize.XS}
+                    />
+                    <span class="font-semibold text-foreground/80">
+                      {acc?.display_name ?? e.account_login}
+                    </span>
+                  </Part>
+                {/if}
+                {#each detail as part, index (index)}<Part>
+                    <span class="truncate"><RichText text={part} /></span>
+                  </Part>{/each}
+              </Parts>
+            {/if}
+          </span>
+          {#if game}<span
+              class="col-start-3 row-start-2 flex min-w-0 text-sm @4xl:col-start-4 @4xl:row-start-1"
+              data-event-game
+            >
+              <CategoryName name={game.name} url={game.url} art={game.art} size={ThumbSize.SM} />
+            </span>{/if}
+          <span
+            class={cn(
+              "col-start-3 flex justify-start @4xl:col-start-5 @4xl:row-start-1 @4xl:justify-end",
+              game ? "row-start-3" : "row-start-2",
+            )}
+            data-event-kind
           >
-            <CategoryName name={game.name} url={game.url} art={game.art} size={ThumbSize.SM} />
-          </span>{/if}
-        <span class={cn("col-start-4 row-start-1 flex justify-end @3xl:col-start-5", side)}>
-          <Badge
-            text={EVENT_KIND_LABELS[e.kind]()}
-            meaning={EVENT_MEANINGS[e.kind]}
-            icon={EVENT_ICONS[e.kind]}
-          />
-        </span>
-      </li>
-    {/each}
-  </ul>
+            <Badge
+              text={EVENT_KIND_LABELS[e.kind]()}
+              meaning={EVENT_MEANINGS[e.kind]}
+              icon={EVENT_ICONS[e.kind]}
+              wraps={true}
+            />
+          </span>
+        </li>
+      {/each}
+    </ul>
+  </div>
 {/if}

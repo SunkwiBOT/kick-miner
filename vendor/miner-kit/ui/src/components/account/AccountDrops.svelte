@@ -6,18 +6,23 @@
   import AccountInventory from "./AccountInventory.svelte";
   import { INVENTORY_TAB_PARAM, InventoryTab } from "../../lib/accounts/accounts.constants";
   import {
+    CAMPAIGN_FACET_FILTER,
     CAMPAIGN_GROUP_PARAM,
     CAMPAIGN_GROUPS,
     CampaignGroup,
   } from "../../lib/accounts/campaign-groups.constants";
-  import { accountCampaigns, visibleGroups } from "../../lib/accounts/campaign-groups.utils";
+  import {
+    accountCampaigns,
+    FACET_KEYS,
+    visibleGroups,
+  } from "../../lib/accounts/campaign-groups.utils";
   import { groupOptions, groupsCount } from "../../lib/accounts/campaign-states.utils";
   import type { AccountSnapshotType } from "../../lib/bindings/AccountSnapshotType";
   import type { CampaignType } from "../../lib/bindings/CampaignType";
   import { campaignsOf } from "../../lib/catalogue/catalogue.svelte";
   import { t } from "../../lib/i18n/i18n.svelte";
   import { app } from "../../lib/state/app.svelte";
-  import { openTab, showTab } from "../../lib/state/router";
+  import { openFilter, openSearch, openTab, showTab } from "../../lib/state/router";
   import {
     AccountDropsTab,
     AccountSettingsSection,
@@ -109,8 +114,12 @@
   const groups = $derived(accountCampaigns(account, ofKind));
   const group = $derived(openTab(CAMPAIGN_GROUP_PARAM, CAMPAIGN_GROUPS, CampaignGroup.TO_MINE));
 
-  let query = $state("");
-  let hidden = $state<string[]>([]);
+  const query = $derived(openSearch());
+  const hidden = $derived.by(() => {
+    const shown = openFilter(CAMPAIGN_FACET_FILTER, FACET_KEYS);
+
+    return FACET_KEYS.filter((key) => !shown.includes(key));
+  });
 
   const alert = $derived(accountAlert(account));
   const shownGroups = $derived(visibleGroups(groups, query, hidden));
@@ -229,17 +238,16 @@
   {/if}
   <div class="flex flex-wrap items-center justify-between gap-3">
     <Segmented value={tab} label={t.drops_tabs_label()} onchange={choose} options={tabOptions} />
-    {#if hasOthers}
-      <TextButton
-        label={t.copy_drops_from_account()}
-        icon={IconName.COPY}
-        variant={ButtonVariant.OUTLINE}
-        size={ButtonSize.MD}
-        type={ButtonType.BUTTON}
-        disabled={false}
-        onclick={() => (copying = true)}
-      />
-    {/if}
+    <TextButton
+      label={t.copy_drops_from_account()}
+      icon={IconName.COPY}
+      variant={ButtonVariant.OUTLINE}
+      size={ButtonSize.MD}
+      type={ButtonType.BUTTON}
+      disabled={false}
+      reason={hasOthers ? undefined : t.import_no_account()}
+      onclick={() => (copying = true)}
+    />
   </div>
 
   {#if dropsOff && tab !== AccountDropsTab.ORDER}
@@ -307,8 +315,8 @@
       {group}
       entries={groups[group]}
       icon={platformKind?.icon ?? IconName.GIFT}
-      bind:query
-      bind:hidden
+      {query}
+      {hidden}
       onopen={openCampaign}
     />
     <p class="text-sm text-muted-foreground">{t.rewards_finished_hint()}</p>

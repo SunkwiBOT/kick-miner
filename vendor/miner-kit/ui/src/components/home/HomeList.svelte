@@ -2,6 +2,7 @@
   import { cn } from "$lib/utils";
   import { PauseScope } from "../../lib/accounts/account-state.constants";
   import { userPaused } from "../../lib/accounts/account-state.utils";
+  import { dropIdleReason, placeFacts, pointsIdleReason } from "../../lib/accounts/places.utils";
   import { AccountStatus } from "../../lib/bindings/AccountStatus";
   import type { AccountSnapshotType } from "../../lib/bindings/AccountSnapshotType";
   import { number } from "../../lib/format.utils";
@@ -14,12 +15,12 @@
   import { strong } from "../../lib/text.utils";
   import { accountAlert } from "../../platform/accounts";
   import { channelUrl } from "../../platform/links";
+  import { PLATFORM_PLACES } from "../../platform/page-views";
   import AccountSlotsNotice from "../AccountSlotsNotice.svelte";
   import FreePlacesNotice from "../FreePlacesNotice.svelte";
   import DropRewardBox from "../DropRewardBox.svelte";
   import AccountHeading from "../ui/AccountHeading.svelte";
   import ChannelAvatar from "../ui/ChannelAvatar.svelte";
-  import EmptyValue from "../ui/EmptyValue.svelte";
   import LinkPair from "../ui/LinkPair.svelte";
   import LinkTwin from "../ui/LinkTwin.svelte";
   import Notice from "../ui/Notice.svelte";
@@ -46,9 +47,10 @@
   let { editing, sortable }: HomeListPropsType = $props();
 </script>
 
-<!-- ! One row per account: who it is, the Drop it farms, the channels it watches for their points,
-     its totals (a column of their own when the row has the room, under the Drop otherwise), its
-     buttons. A paused, signed-out or idle account says so across the Drop and points columns. -->
+<!-- ! One row per account: who it is, the Drop it farms, every channel it watches (the Drop's
+     first, then those watched for their points), its totals (a column of their own when the row has
+     the room, under the Drop otherwise), its buttons. A paused, signed-out or idle account says so
+     across the Drop and points columns. -->
 <div
   class="overflow-clip rounded-xl border bg-card"
   role="list"
@@ -64,7 +66,10 @@
       a.status === AccountStatus.LOGIN_REQUIRED ||
       userPaused(a.settings, ticker.now)}
     {@const dropSlot = a.slots.find((slot) => slot.drop)}
-    {@const channels = a.slots.filter((slot) => !slot.drop)}
+    {@const pointsSlots = a.slots.filter((slot) => !slot.drop)}
+    {@const channels = [...a.slots.filter((slot) => slot.drop), ...pointsSlots]}
+    {@const facts = placeFacts(a, PLATFORM_PLACES)}
+    {@const dropReason = dropSlot ? null : dropIdleReason(facts)}
     {@const alert = accountAlert(a)}
     <!-- ! Each row is its own container: lifted by a drag, it keeps its layout away from the list. -->
     <div
@@ -72,7 +77,7 @@
       role="listitem"
       aria-label={a.display_name}
       data-home-row={a.id}
-      animate:sortableSlide
+      animate:sortableSlide={{ sortable, id: entry.id }}
     >
       <div
         class="grid grid-cols-[var(--home-account)_minmax(0,1fr)_var(--home-points,minmax(0,1fr))_auto] items-center gap-x-4 gap-y-3 px-4 py-3 @[88rem]/home-list:grid-cols-[var(--home-account)_minmax(0,1fr)_var(--home-points,minmax(0,1fr))_auto_auto] in-data-home-measure:grid-cols-[max-content_max-content_max-content_auto] @[88rem]/home-list:in-data-home-measure:grid-cols-[max-content_max-content_max-content_auto_auto]"
@@ -84,9 +89,7 @@
         >
           {#if editing}<AccountPickGrip account={a} {index} {sortable} />{/if}
           <div class="min-w-0 flex-1">
-            <AccountHeading account={a}>
-              {#snippet help()}<FreePlacesNotice account={a} help />{/snippet}
-            </AccountHeading>
+            <AccountHeading account={a} />
           </div>
         </div>
 
@@ -98,62 +101,79 @@
             <AccountSlotsNotice account={a} />
           </div>
         {:else}
-          <div
-            class="flex min-w-0 items-center in-data-home-measure:justify-self-start"
-            data-home-drops
-          >
-            {#if dropSlot?.drop}
-              <DropRewardBox
-                account={a}
-                progress={dropSlot.drop}
-                miner={dropSlot.miner}
-                campaignName={true}
-                disabled={false}
-              />
-            {:else}
-              <EmptyValue />
-            {/if}
-          </div>
+          {#if dropSlot?.drop || dropReason}
+            <div
+              class="flex min-w-0 items-center in-data-home-measure:justify-self-start"
+              data-home-drops
+            >
+              {#if dropSlot?.drop}
+                <DropRewardBox
+                  account={a}
+                  progress={dropSlot.drop}
+                  miner={dropSlot.miner}
+                  campaignName={true}
+                  disabled={false}
+                />
+              {:else if dropReason}
+                <span class="text-hint text-muted-foreground" data-home-reason>
+                  <RichText text={dropReason} />
+                </span>
+              {/if}
+            </div>
+          {/if}
           <div
             class={[
-              "grid min-w-0 items-center gap-3 self-stretch border-l pl-4 in-data-home-measure:justify-self-start",
-              channels.length > 1 ? "grid-cols-2" : "grid-cols-1",
+              "flex min-w-0 items-center gap-3 self-stretch border-l pl-4 in-data-home-measure:justify-self-start",
+              !dropSlot?.drop && !dropReason && "col-span-2",
             ]}
             data-home-points
           >
-            {#each channels as slot (slot.channel.id + slot.purpose.kind)}
-              <span
-                class="flex min-w-0 items-center gap-2 [&:nth-child(2)]:border-l [&:nth-child(2)]:pl-3"
+            {#if channels.length > 0}
+              <div
+                class={[
+                  "grid min-w-0 flex-1 items-center gap-3",
+                  channels.length > 1 ? "grid-cols-2" : "grid-cols-1",
+                ]}
               >
-                <LinkPair>
-                  <LinkTwin
-                    target={{ url: channelUrl(slot.channel.login) }}
-                    live={slot.channel.live}
+                {#each channels as slot (slot.channel.id + slot.purpose.kind)}
+                  <span
+                    class="flex min-w-0 items-center gap-2 [&:nth-child(2)]:border-l [&:nth-child(2)]:pl-3"
                   >
-                    <ChannelAvatar
-                      url={slot.channel.avatar_url}
-                      name={slot.channel.display_name}
-                      size={AvatarSize.MD}
-                      live={slot.channel.live}
-                    />
-                  </LinkTwin>
-                  <span class="flex min-w-0 flex-col items-start gap-0.5">
-                    <TextLink
-                      text={slot.channel.display_name}
-                      target={{ url: channelUrl(slot.channel.login), mark: LinkMark.END }}
-                      size={LinkSize.SM}
-                    />
-                    {#if slot.points}<PointsBalance
-                        balance={slot.points.balance}
-                        earned={slot.points.earned_session}
-                        align={BalanceAlign.START}
-                      />{/if}
+                    <LinkPair>
+                      <LinkTwin
+                        target={{ url: channelUrl(slot.channel.login) }}
+                        live={slot.channel.live}
+                      >
+                        <ChannelAvatar
+                          url={slot.channel.avatar_url}
+                          name={slot.channel.display_name}
+                          size={AvatarSize.MD}
+                          live={slot.channel.live}
+                        />
+                      </LinkTwin>
+                      <span class="flex min-w-0 flex-col items-start gap-0.5">
+                        <TextLink
+                          text={slot.channel.display_name}
+                          target={{ url: channelUrl(slot.channel.login), mark: LinkMark.END }}
+                          size={LinkSize.SM}
+                        />
+                        {#if slot.points}<PointsBalance
+                            balance={slot.points.balance}
+                            earned={slot.points.earned_session}
+                            align={BalanceAlign.START}
+                          />{/if}
+                      </span>
+                    </LinkPair>
                   </span>
-                </LinkPair>
+                {/each}
+              </div>
+            {/if}
+            {#if pointsSlots.length === 0}
+              <span class="min-w-0 flex-1 text-hint text-muted-foreground" data-home-reason>
+                <RichText text={pointsIdleReason(facts)} />
               </span>
-            {:else}
-              <EmptyValue />
-            {/each}
+            {/if}
+            <FreePlacesNotice account={a} help />
           </div>
         {/if}
 

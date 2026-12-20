@@ -29,6 +29,7 @@ pub(super) fn status_of(code: ErrorCode) -> StatusCode {
         ErrorCode::KickLoginProtocolTooNew => StatusCode::UPGRADE_REQUIRED,
         ErrorCode::InvalidProxy
         | ErrorCode::InvalidStreamerLogin
+        | ErrorCode::OwnChannel
         | ErrorCode::InvalidToken
         | ErrorCode::InvalidTemplate
         | ErrorCode::WebhookLocalAddress => StatusCode::UNPROCESSABLE_ENTITY,

@@ -52,6 +52,8 @@ import type { ServerMessageType } from "../bindings/ServerMessageType";
 import type { BrowserNoticeType } from "../bindings/BrowserNoticeType";
 import type { SnapshotType } from "../bindings/SnapshotType";
 import type { StartupProblemType } from "../bindings/StartupProblemType";
+import type { ViewStateType } from "../bindings/ViewStateType";
+import type { ViewStateUpdateType } from "../bindings/ViewStateUpdateType";
 import type { UpdateCheckResponseType } from "../bindings/UpdateCheckResponseType";
 import type { LocalApiTokenViewType } from "../bindings/LocalApiTokenViewType";
 import type { CreateLocalApiTokenRequestType } from "../bindings/CreateLocalApiTokenRequestType";
@@ -179,6 +181,11 @@ const ROUTES = {
     route: RoutesApi.LOCAL_API_WEBHOOKS_DELIVERIES,
     method: HttpMethod.GET,
   },
+  [TauriCommand.VIEW_STATE]: { route: RoutesApi.VIEW_STATE, method: HttpMethod.GET },
+  [TauriCommand.UPDATE_VIEW_STATE]: {
+    route: RoutesApi.VIEW_STATE_UPDATE,
+    method: HttpMethod.POST,
+  },
 } satisfies Partial<Record<TauriCommand, HttpRouteType>>;
 
 export type RoutedCommandType = keyof typeof ROUTES;
@@ -295,6 +302,13 @@ export const testProxy = async (
 
 export const fetchHistory = async (query: HistoryQueryType): Promise<HistoryResponseType> =>
   transport(TauriCommand.HISTORY, { params: query }, { query });
+
+export const fetchViewState = async (): Promise<ViewStateType> =>
+  transport(TauriCommand.VIEW_STATE, {});
+
+export const updateViewState = async (update: ViewStateUpdateType): Promise<void> => {
+  await transport(TauriCommand.UPDATE_VIEW_STATE, { data: update }, { update });
+};
 
 export const fetchHistoryStats = async (
   query: HistoryStatsQueryType,

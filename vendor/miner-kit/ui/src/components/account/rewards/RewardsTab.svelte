@@ -20,7 +20,9 @@
   import { t } from "../../../lib/i18n/i18n.svelte";
   import type { IconName } from "../../../lib/icons.constants";
   import { normalizeSearch } from "../../../lib/search/search.utils";
-  import { openTab } from "../../../lib/state/router";
+  import { CAMPAIGN_FACET_FILTER } from "../../../lib/accounts/campaign-groups.constants";
+  import { FACET_KEYS } from "../../../lib/accounts/campaign-groups.utils";
+  import { openSearch, openTab, showFilter, showSearch } from "../../../lib/state/router";
   import { ticker } from "../../../lib/state/ticker.svelte";
   import { strong } from "../../../lib/text.utils";
   import CampaignBrowser from "../../catalogue/CampaignBrowser.svelte";
@@ -47,15 +49,7 @@
     onopen: (campaign: CampaignType) => void;
   };
 
-  let {
-    account,
-    group,
-    entries,
-    icon,
-    query = $bindable(),
-    hidden = $bindable(),
-    onopen,
-  }: RewardsTabPropsType = $props();
+  let { account, group, entries, icon, query, hidden, onopen }: RewardsTabPropsType = $props();
 
   let chooser = $state<CampaignType[] | null>(null);
 
@@ -73,12 +67,14 @@
   const startsIn = (entry: AccountCampaignType): number | null =>
     entry.queued ? expectedStartIn(account, entry.queued, ticker.now) : null;
 
-  const showFacets = (next: string[]): void => {
-    hidden = [
-      ...hidden.filter((key) => !offered.includes(key)),
-      ...offered.filter((key) => !next.includes(key)),
-    ];
-  };
+  const showFacets = (next: string[]): void =>
+    showFilter(
+      CAMPAIGN_FACET_FILTER,
+      FACET_KEYS,
+      FACET_KEYS.filter((key) =>
+        offered.includes(key) ? next.includes(key) : !hidden.includes(key),
+      ),
+    );
 </script>
 
 <FilterBar>
@@ -87,7 +83,7 @@
       <SearchField
         placeholder={t.campaigns_search_placeholder()}
         aria-label={t.campaigns_search_placeholder()}
-        bind:value={query}
+        bind:value={openSearch, showSearch}
         busy={false}
       />
     </Filter>

@@ -44,7 +44,7 @@ use crate::api::{
 };
 use crate::catalog::Catalog;
 use crate::config::{AccountSettings, AccountSettingsPatch, GlobalSettings, NoticeKey};
-use crate::domain::{Campaign, Channel};
+use crate::domain::{BoxArts, Campaign, Channel};
 use crate::error::{Error, ErrorCode, Result};
 use crate::events::{EventContext, EventKind, MinerEvent, MinerKind, PauseReason};
 use crate::kick::settings::WatchIntervalCache;
@@ -70,6 +70,7 @@ use miner_kit::settings_key::SettingsKey;
 use miner_kit::sync::{locked, read_locked, write_locked};
 use miner_kit::updates::UpdateAnnouncement;
 use miner_kit::vault::{random_salt, SharedVault, Vault, VaultMode};
+use miner_kit::view_state::ViewStates;
 use miner_kit::whats_new::WhatsNew;
 use zeroize::Zeroizing;
 
@@ -239,6 +240,12 @@ struct LoginOutcome<'a> {
     existing_patch: Option<&'a AccountSettingsPatch>,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SignedIn {
+    pub account_id: String,
+    pub refreshed: bool,
+}
+
 // ! Bundled so `run_import` stays under clippy's argument limit.
 struct ImportJob {
     flow_id: String,
@@ -344,6 +351,7 @@ pub struct Manager {
     http: std::sync::RwLock<Option<Arc<KickHttp>>>,
     install_id: String,
     catalog: Feed<Catalog, Store>,
+    box_arts: BoxArts,
     installation: Installation,
     settings: RwLock<GlobalSettings>,
     accounts: Mutex<HashMap<String, AccountHandle>>,
@@ -375,6 +383,7 @@ pub struct Manager {
     // ! When the "star the repository" window may show; None once it was closed.
     star_prompt_at: std::sync::Mutex<Option<Timestamp>>,
     whats_new: WhatsNew,
+    view_states: ViewStates,
     welcome_done: std::sync::atomic::AtomicBool,
     // ! A key derivation takes 64 MiB and a good part of a second: one at a time.
     deriving: Mutex<()>,
@@ -399,7 +408,7 @@ pub struct Manager {
     // one already known), cleared by the next `arm_kick_login`: unlike
     // "disarmed before its own deadline", nothing else sets this, so the
     // dialog reads success from it instead of from arming/disarm timing.
-    kick_login_completed: std::sync::Mutex<Option<String>>,
+    kick_login_completed: std::sync::Mutex<Option<SignedIn>>,
     // ! Moves at each arming and disarming: a sign-in the extension sent
     // into one session never completes another.
     kick_login_epoch: std::sync::atomic::AtomicU64,
@@ -446,6 +455,8 @@ impl Manager {
 
         let catalog: Catalog = miner_kit::feed::cached(&store);
         complete_account_game_entries(&store, &catalog.campaigns);
+        let box_arts = BoxArts::default();
+        box_arts.remember_categories(catalog.campaigns.iter().flat_map(Campaign::played));
         let recent = read_recent(&store)?;
         let (events, _) = broadcast::channel(512);
         let changed = Arc::new(Notify::new());
@@ -489,6 +500,7 @@ impl Manager {
 
             install_id,
             catalog,
+            box_arts,
             site_account,
             installation,
             settings: RwLock::new(settings),
@@ -510,6 +522,7 @@ impl Manager {
             update_checked_at: std::sync::Mutex::new(None),
             star_prompt_at: std::sync::Mutex::new(None),
             whats_new,
+            view_states: ViewStates::new(),
             welcome_done: std::sync::atomic::AtomicBool::new(welcome_done),
             deriving: Mutex::new(()),
             vault_change: RwLock::new(()),
@@ -790,7 +803,7 @@ fn to_domain_channel(channel: crate::kick::channels::Channel) -> Channel {
                 id: category.id,
                 name: category.name,
                 slug: category.slug,
-                box_art_url: None,
+                box_art_url: category.art_url,
             }),
     }
 }

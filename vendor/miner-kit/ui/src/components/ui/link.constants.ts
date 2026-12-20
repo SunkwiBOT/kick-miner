@@ -47,6 +47,11 @@ export const LINK_RESTS: Record<LinkRest, string> = {
 // focused, moving nothing around it (transform only).
 export const LINK_PICTURE_CLASSES = "transition-transform duration-120 link-active:scale-108";
 
+// ! A row of links' own link: the one tabbed to and read, not its picture's twin (`LinkTwin`). Its hit
+// area covers the whole `data-row-link` row (links.css).
+export const ROW_LINK_SELECTOR =
+  'a[href]:not([tabindex="-1"]), button:not(:disabled):not([tabindex="-1"])';
+
 // ! Where an external link shows its icon, before (START) or after (END) the name: it takes no room,
 // fading in on hover or focus only over what sits beside the name, so the text around never moves.
 export enum LinkMark {

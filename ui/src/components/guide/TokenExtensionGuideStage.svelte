@@ -291,7 +291,7 @@
       </div>
       <p class="flex items-center gap-2 text-sm text-success-foreground">
         <Icon name={IconName.CHECK} size={16} />
-        {t.login_completed()}
+        {t.login_succeeded()}
       </p>
     {/if}
     <GuidePointer {point} {clickKey} {pressed} />

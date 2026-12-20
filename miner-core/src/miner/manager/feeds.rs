@@ -120,7 +120,7 @@ impl Manager {
         if let Some(refresh) = refresh {
             if matches!(refresh.result, Ok((_, true))) {
                 self.complete_catalog_game_entries().await;
-                self.refresh_all().await;
+                self.catalog_changed().await;
             }
         }
 
@@ -129,6 +129,9 @@ impl Manager {
 
     pub(super) async fn complete_catalog_game_entries(&self) {
         let campaigns = self.catalog.state.read().await.campaigns.clone();
+
+        self.box_arts
+            .remember_categories(campaigns.iter().flat_map(Campaign::played));
         let accounts = match self.store.accounts() {
             Ok(accounts) => accounts,
             Err(error) => {

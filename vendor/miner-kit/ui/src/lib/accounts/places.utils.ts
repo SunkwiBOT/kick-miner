@@ -4,6 +4,7 @@ import type { CampaignType } from "../bindings/CampaignType";
 import { SlotPurposeKind } from "../bindings/SlotPurposeKind";
 import { SlotsMode } from "../bindings/SlotsMode";
 import { campaignOf } from "../catalogue/catalogue.svelte";
+import { ownsChannel } from "./own-channel";
 import { number } from "../format.utils";
 import { t } from "../i18n/i18n.svelte";
 import type { SupportOfferType } from "../points/points.utils";
@@ -35,8 +36,9 @@ export type PlacesPlatformType = {
   farmOff: () => string;
   farmHalf: (account: AccountSnapshotType) => string | null;
   farmNothing: () => string;
-  // ! The app's own support channel, kept out of the account's list count, when it has one.
-  supportLogin: () => string | null;
+  // ! The app's own support channel, kept out of the account's list count, when it has one and
+  // the account is not that channel's own.
+  supportLogin: (account: AccountSnapshotType) => string | null;
 };
 
 // ! What the place of the Drop or badge does right now.
@@ -72,7 +74,7 @@ export const placeFacts = (
   account: AccountSnapshotType,
   platform: PlacesPlatformType,
 ): PlaceFactsType => {
-  const supportLogin = platform.supportLogin();
+  const supportLogin = platform.supportLogin(account);
   const credited = coreLimits().max_watched_channels;
   const dropSlot = account.slots.find((slot) => slot.purpose.kind === SlotPurposeKind.DROP);
   const campaign = dropSlot?.drop ? campaignOf(account, dropSlot.drop.campaign_id) : undefined;
@@ -104,7 +106,13 @@ export const placeFacts = (
     pointsWatched:
       points.length + (drop === DropPlace.BESIDE && account.capacity === credited ? 1 : 0),
     listed: channelPoints.streamers.filter(
-      (streamer) => streamer.enabled && streamer.login !== supportLogin,
+      (streamer) =>
+        streamer.enabled &&
+        streamer.login !== supportLogin &&
+        !ownsChannel(
+          account,
+          account.streamers.find((view) => view.login === streamer.login)?.channel?.id,
+        ),
     ).length,
     paused: account.status === AccountStatus.PAUSED,
   };
@@ -198,6 +206,45 @@ const FREE_SENTENCES: Record<FreeReason, (count: CountedType) => string> = {
 
 export const freeReason = (facts: PlaceFactsType): FreeReason =>
   facts.listed === 0 ? FreeReason.EMPTY_LIST : FreeReason.OFFLINE;
+
+const FREE_IDLE: Record<FreeReason, () => string> = {
+  [FreeReason.EMPTY_LIST]: () => t.overview_idle_list_empty(),
+  [FreeReason.OFFLINE]: () => t.overview_idle_list_offline(),
+};
+
+export const freeIdleSentence = (facts: PlaceFactsType): string => FREE_IDLE[freeReason(facts)]();
+
+// ! `null` while the Drop's channel is watched before its progress is read: nothing to say.
+export const dropIdleReason = (facts: PlaceFactsType): string | null => {
+  switch (facts.drop) {
+    case DropPlace.OFF:
+      return t.overview_off_drops_title();
+    case DropPlace.WAITING:
+      return t.overview_now_no_campaign();
+    default:
+      return null;
+  }
+};
+
+export const pointsIdleReason = (facts: PlaceFactsType): string => {
+  if (!facts.points) {
+    return t.overview_off_points_title();
+  }
+
+  const places = pointsPlaces(facts);
+
+  if (places === 0) {
+    return facts.places === 1
+      ? t.overview_off_one_title()
+      : t.overview_now_taken(counted(facts.credited));
+  }
+
+  if (facts.pointsWatched >= places) {
+    return t.overview_now_drop_earns(counted(facts.credited));
+  }
+
+  return freeIdleSentence(facts);
+};
 
 // ! With a support offer, the platform's own sentence carries both the reason and the offer, so
 // each language joins them its own way.

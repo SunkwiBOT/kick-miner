@@ -1,7 +1,8 @@
 import type { AccountSnapshotType } from "../bindings/AccountSnapshotType";
 import type { CampaignType } from "../bindings/CampaignType";
+import { LeftOutReason } from "../bindings/LeftOutReason";
 import type { QueueItemType } from "../bindings/QueueItemType";
-import type { QueueReason } from "../bindings/QueueReason";
+import { QueueReason } from "../bindings/QueueReason";
 import {
   CLAIMED_VIEW,
   IGNORED_VIEW,
@@ -12,19 +13,21 @@ import {
   SET_ASIDE_VIEW,
 } from "../badge-views.constants";
 import {
+  farmedWithoutDrops,
   PLATFORM_FACET_TITLES,
   PLATFORM_STATE_VIEWS,
   platformFacetLabel,
 } from "../../platform/campaign-views";
 import { minesCampaign } from "../catalogue/campaign-progress.utils";
 import { campaignNeedsLink } from "../../platform/campaigns";
-import { dropDone, dropNeedsSub, dropOwned } from "../../platform/drops";
+import { dropDone, dropNeedsSub, dropOwned, dropWatched } from "../../platform/drops";
 import { listAll, shortDuration } from "../format.utils";
 import { t } from "../i18n/i18n.svelte";
 import { IconName } from "../icons.constants";
 import type { TimelineTagType } from "../catalogue/timeline.utils";
 import { relativeTime } from "../time/time.utils";
-import { strong } from "../text.utils";
+import { linkMarker, strong, type TextLinkType } from "../text.utils";
+import { openFarmRow } from "./farm-switches";
 import { excludedByHint } from "./exclusions.utils";
 import { PLATFORM_FARM_ROWS } from "../../platform/farm";
 import { FarmRowKind } from "../bindings/FarmRowKind";
@@ -319,13 +322,43 @@ export const filterOptions = (
     ...facetLabel(option),
   }));
 
-// ! The core keeps mining a campaign whose game account is not linked, but its drops are only
-// given once it is: told until the user links it.
-export const linkNotice = (account: AccountSnapshotType, campaign: CampaignType): string | null => {
+export type LinkNoticeType = { text: string; links: TextLinkType[] };
+
+// ! A campaign whose game account is not linked: its drops are only given once it is, and while
+// « Unlinked categories » is off it is not farmed at all (unless placed by hand), or only for the
+// other side it gives. Told until the user links it, the row's name opening that row.
+export const linkNotice = (
+  account: AccountSnapshotType,
+  campaign: CampaignType,
+): LinkNoticeType | null => {
   if (campaign.linked !== false || !campaignNeedsLink(campaign)) {
     return null;
   }
 
+  const off = account.left_out.some(
+    (item) => item.campaign_id === campaign.id && item.reason === LeftOutReason.NOT_LINKED,
+  );
+  const queued = account.queue.find((item) => item.campaign_id === campaign.id);
+  const dropsOff =
+    !off &&
+    queued !== undefined &&
+    queued.reason !== QueueReason.ORDERED &&
+    farmedWithoutDrops(queued) &&
+    account.settings.farm.rows.some((row) => row.kind === FarmRowKind.UNLINKED && !row.enabled);
+  const offArgs = { row: linkMarker(0), setting: strong(t.farm_order_title()) };
+  const offText = off
+    ? t.campaign_notice_unlinked_off(offArgs)
+    : dropsOff
+      ? t.campaign_notice_unlinked_off_drops(offArgs)
+      : null;
+  const links: TextLinkType[] = offText
+    ? [
+        {
+          label: PLATFORM_FARM_ROWS[FarmRowKind.UNLINKED].label(),
+          open: () => openFarmRow(account.id, FarmRowKind.UNLINKED),
+        },
+      ]
+    : [];
   const excluded = excludedDropIds(account);
   const waiting = campaign.drops.find(
     (drop) =>
@@ -333,12 +366,20 @@ export const linkNotice = (account: AccountSnapshotType, campaign: CampaignType)
       !dropDone(drop) &&
       !dropOwned(drop) &&
       !dropNeedsSub(drop) &&
-      (drop.instance_id !== undefined || drop.current_minutes >= drop.required_minutes),
+      (drop.instance_id !== undefined || dropWatched(drop)),
   );
 
   if (waiting) {
-    return t.campaign_notice_unlinked_done({ drop: strong(waiting.name) });
+    const done = t.campaign_notice_unlinked_done({ drop: strong(waiting.name) });
+
+    return { text: offText ? `${done} ${offText}` : done, links };
   }
 
-  return minesCampaign(account, campaign.id) ? t.campaign_notice_unlinked_mining() : null;
+  if (offText) {
+    return { text: offText, links };
+  }
+
+  return minesCampaign(account, campaign.id)
+    ? { text: t.campaign_notice_unlinked_mining(), links }
+    : null;
 };

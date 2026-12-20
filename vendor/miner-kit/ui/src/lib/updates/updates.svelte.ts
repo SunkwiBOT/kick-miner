@@ -17,7 +17,7 @@ import { t } from "../i18n/i18n.svelte";
 import { IconName } from "../icons.constants";
 import { Page, ToastKind } from "../state/state.constants";
 import { app } from "../state/app.svelte";
-import { navigate } from "../state/router";
+import { openSettingsCard } from "../state/section-spy.svelte";
 import { isVaultLocked } from "../state/session";
 import { dismissToast, toast } from "../state/toasts";
 import { strong } from "../text.utils";
@@ -202,7 +202,7 @@ export const cancelInstall = (): void => {
 
 export const showUpdate = (): void => {
   updates.reveal = true;
-  navigate(Page.SETTINGS);
+  openSettingsCard(Page.SETTINGS);
 };
 
 const offer = (found: AvailableUpdateType): void => {

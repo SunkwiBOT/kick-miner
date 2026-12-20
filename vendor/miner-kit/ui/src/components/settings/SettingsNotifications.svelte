@@ -65,7 +65,7 @@
         toast(ToastKind.ERROR, t.settings_test_failed_title(), {
           description: t.settings_test_failed({
             service: strong(target),
-            error: strong(describeCode(result.problem)),
+            error: describeCode(result.problem),
           }),
         });
       } else {

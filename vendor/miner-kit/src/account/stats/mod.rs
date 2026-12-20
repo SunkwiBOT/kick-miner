@@ -1,13 +1,14 @@
 mod sqlite;
 
 use std::borrow::Cow;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, RwLock};
 use std::time::Duration;
 
 use bytes::Bytes;
 use jiff::{SignedDuration, Timestamp};
-use reqwest::Method;
-use serde::{Serialize, Serializer};
+use reqwest::{Method, Response, StatusCode};
+use serde::{Deserialize, Serialize, Serializer};
 use tokio_util::sync::CancellationToken;
 
 use super::error::retry_after_within;
@@ -157,7 +158,10 @@ pub struct PendingRow {
 // `minutes` and `points_earned` into the row of (platform, account, hour,
 // kind, channel), saturating at `MAX_MINUTES_PER_HOUR` and
 // `MAX_POINTS_EARNED_PER_HOUR`, keeps the latest logins and category, and
-// bumps the row's revision; a row another owner left starts over. `pending`
+// bumps the row's revision; a row another owner left starts over. It
+// leaves out, and answers `false` for, a channel new to an account's hour
+// that already names `MAX_MINUTES_PER_HOUR` (the API's cap: one channel a
+// minute). `pending`
 // lists the owner's rows whose revision was not sent yet, oldest hour
 // first; `mark_sent` records the revision each one was sent at, so a row
 // changed during the request stays pending.
@@ -167,7 +171,7 @@ pub struct PendingRow {
 // removes every row of another owner, and of an account missing from
 // `synced`.
 pub trait StatsQueue: Send + Sync {
-    fn add(&self, owner: &str, row: &StatsRow<'_>) -> Result<(), QueueError>;
+    fn add(&self, owner: &str, row: &StatsRow<'_>) -> Result<bool, QueueError>;
     fn pending(&self, owner: &str, limit: usize) -> Result<Vec<PendingRow>, QueueError>;
     fn mark_sent(&self, owner: &str, rows: &[PendingRow]) -> Result<(), QueueError>;
     fn add_claim(&self, owner: &str, claim: &DropClaim<'_>) -> Result<(), QueueError>;
@@ -225,7 +229,8 @@ pub struct BatchReport {
 
 // ! `sending` keeps one batch or deletion at a time: a deletion never
 // lands between a batch's read and its acknowledgement, and no batch read
-// before it leaves after it.
+// before it leaves after it. `refused` holds whether the last batch was
+// refused as invalid.
 #[derive(Clone)]
 pub struct Stats {
     session: Session,
@@ -233,6 +238,7 @@ pub struct Stats {
     owner: StatsOwner,
     accounts: Arc<dyn StatusSource>,
     sending: Arc<tokio::sync::Mutex<()>>,
+    refused: Arc<AtomicBool>,
 }
 
 impl Stats {
@@ -248,6 +254,7 @@ impl Stats {
             owner,
             accounts,
             sending: Arc::default(),
+            refused: Arc::default(),
         }
     }
 
@@ -285,7 +292,13 @@ impl Stats {
             points_earned: entry.points_earned.min(MAX_POINTS_EARNED_PER_HOUR),
         };
 
-        self.queue.add(&owner, &row).map_err(Error::StatsQueue)
+        if self.queue.add(&owner, &row).map_err(Error::StatsQueue)? {
+            Ok(())
+        } else {
+            Err(Error::InvalidStatsEntry {
+                field: "channel_id",
+            })
+        }
     }
 
     pub fn record_claim(&self, entry: &ClaimEntry) -> Result<(), Error> {
@@ -335,7 +348,12 @@ impl Stats {
 
     // ! Only what the current sign-in recorded, for the accounts still in
     // the app with sync on; the rest is dropped before it could leave. An
-    // unreadable account list sends nothing.
+    // unreadable account list sends nothing. A batch the API refuses as
+    // invalid (`400`) naming one of its hours or claims (`field`) loses
+    // that item alone, and the rest leaves at once. Refused without one (an
+    // older API), it is tried once more at the next interval, a miner clock
+    // off by more than the API tolerates healing meanwhile; refused again,
+    // its hours and claims are dropped, never resent, and the rest goes on.
     pub async fn send_batch(&self) -> Result<BatchReport, Error> {
         let _sending = self.sending.lock().await;
 
@@ -355,45 +373,101 @@ impl Stats {
             .retain(&owner, &synced)
             .map_err(Error::StatsQueue)?;
 
-        let rows = self
-            .queue
-            .pending(&owner, MAX_BATCH_ROWS + 1)
-            .map_err(Error::StatsQueue)?;
-        let claims = self
-            .queue
-            .pending_claims(&owner, MAX_BATCH_CLAIMS + 1)
-            .map_err(Error::StatsQueue)?;
-        let batch = encode_batch(&rows, &claims);
+        // ! Each pass sends a batch or drops one of its items: it ends.
+        loop {
+            let rows = self
+                .queue
+                .pending(&owner, MAX_BATCH_ROWS + 1)
+                .map_err(Error::StatsQueue)?;
+            let claims = self
+                .queue
+                .pending_claims(&owner, MAX_BATCH_CLAIMS + 1)
+                .map_err(Error::StatsQueue)?;
+            let batch = encode_batch(&rows, &claims);
 
-        if batch.hours == 0 && batch.claims == 0 {
+            if batch.hours == 0 && batch.claims == 0 {
+                return Ok(BatchReport {
+                    hours: 0,
+                    claims: 0,
+                    more_pending: false,
+                });
+            }
+
+            let response = self
+                .session
+                .send_keeping(
+                    Method::POST,
+                    STATS_PATH,
+                    Some(batch.body),
+                    Some(StatusCode::BAD_REQUEST),
+                )
+                .await?;
+            let refused = response.status() == StatusCode::BAD_REQUEST;
+
+            if refused {
+                match refused_item(response).await {
+                    Some((RefusedItem::Hour(index), field)) if index < batch.hours => {
+                        self.queue
+                            .mark_sent(&owner, &rows[index..=index])
+                            .map_err(Error::StatsQueue)?;
+                        tracing::warn!(%field, "stats hour dropped: the product API refused it");
+                        self.refused.store(false, Ordering::Relaxed);
+
+                        continue;
+                    }
+                    Some((RefusedItem::Claim(index), field)) if index < batch.claims => {
+                        self.queue
+                            .mark_claims_sent(&owner, &claims[index..=index])
+                            .map_err(Error::StatsQueue)?;
+                        tracing::warn!(%field, "stats claim dropped: the product API refused it");
+                        self.refused.store(false, Ordering::Relaxed);
+
+                        continue;
+                    }
+                    _ => {}
+                }
+            }
+
+            let dropped = refused && self.refused.load(Ordering::Relaxed);
+
+            self.refused.store(refused && !dropped, Ordering::Relaxed);
+
+            if refused && !dropped {
+                return Err(Error::Status {
+                    status: StatusCode::BAD_REQUEST.as_u16(),
+                });
+            }
+
+            self.queue
+                .mark_sent(&owner, &rows[..batch.hours])
+                .map_err(Error::StatsQueue)?;
+            self.queue
+                .mark_claims_sent(&owner, &claims[..batch.claims])
+                .map_err(Error::StatsQueue)?;
+
+            let more_pending = rows.len() > batch.hours || claims.len() > batch.claims;
+
+            if dropped {
+                return Err(Error::StatsBatchDropped {
+                    hours: batch.hours,
+                    claims: batch.claims,
+                    more_pending,
+                });
+            }
+
             return Ok(BatchReport {
-                hours: 0,
-                claims: 0,
-                more_pending: false,
+                hours: batch.hours,
+                claims: batch.claims,
+                more_pending,
             });
         }
-
-        self.session
-            .send(Method::POST, STATS_PATH, Some(batch.body))
-            .await?;
-        self.queue
-            .mark_sent(&owner, &rows[..batch.hours])
-            .map_err(Error::StatsQueue)?;
-        self.queue
-            .mark_claims_sent(&owner, &claims[..batch.claims])
-            .map_err(Error::StatsQueue)?;
-
-        Ok(BatchReport {
-            hours: batch.hours,
-            claims: batch.claims,
-            more_pending: rows.len() > batch.hours || claims.len() > batch.claims,
-        })
     }
 
     // ! The queue of a sign-in that ended: nothing it recorded leaves.
     pub async fn forget(&self) -> Result<(), Error> {
         let _sending = self.sending.lock().await;
 
+        self.refused.store(false, Ordering::Relaxed);
         self.queue.clear().map_err(Error::StatsQueue)
     }
 
@@ -444,6 +518,9 @@ fn logged_wait(sent: &Result<BatchReport, Error>) -> Duration {
             tracing::debug!(%error, "stats kept until the product API answers");
         }
         Err(Error::RateLimited { .. }) | Ok(_) => {}
+        Err(error @ Error::StatsBatchDropped { .. }) => {
+            tracing::warn!(%error, "stats batch dropped");
+        }
         Err(error) => tracing::warn!(%error, "stats batch not sent"),
     }
 
@@ -456,11 +533,37 @@ fn logged_wait(sent: &Result<BatchReport, Error>) -> Duration {
 pub fn wait_after(sent: &Result<BatchReport, Error>) -> Duration {
     match sent {
         Ok(report) if report.more_pending => BATCH_SPACING,
+        Err(Error::StatsBatchDropped { more_pending, .. }) if *more_pending => BATCH_SPACING,
         Err(Error::RateLimited { retry_after }) => {
             retry_after_within(*retry_after, BATCH_SPACING, MAX_BACKOFF, BATCH_SPACING)
         }
         _ => SYNC_INTERVAL,
     }
+}
+
+enum RefusedItem {
+    Hour(usize),
+    Claim(usize),
+}
+
+#[derive(Deserialize)]
+struct Refusal {
+    field: Option<String>,
+}
+
+// ! The hour or claim a `400` names by its path in the batch
+// (`hours[12].channelId`, `claims[0].claimedAt`), with that path; none
+// from an older API, which names nothing.
+async fn refused_item(response: Response) -> Option<(RefusedItem, String)> {
+    let body = response.bytes().await.ok()?;
+    let field = serde_json::from_slice::<Refusal>(&body).ok()?.field?;
+    let (item, rest): (fn(usize) -> RefusedItem, &str) = match field.strip_prefix("hours[") {
+        Some(rest) => (RefusedItem::Hour, rest),
+        None => (RefusedItem::Claim, field.strip_prefix("claims[")?),
+    };
+    let index = rest.split_once(']')?.0.parse().ok()?;
+
+    Some((item(index), field))
 }
 
 fn hour_of(at: Timestamp) -> Timestamp {

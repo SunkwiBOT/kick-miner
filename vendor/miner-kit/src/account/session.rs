@@ -35,8 +35,22 @@ pub enum ConnectionState {
     Unreachable {
         since: Timestamp,
         last_catalogue_at: Option<Timestamp>,
+        signed_in: bool,
     },
     Revoked,
+}
+
+impl ConnectionState {
+    pub const fn signed_in(&self) -> bool {
+        matches!(
+            self,
+            Self::Connected
+                | Self::Unreachable {
+                    signed_in: true,
+                    ..
+                }
+        )
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -129,26 +143,35 @@ impl Session {
 
     pub fn mark_reachable(&self) {
         self.inner.state.send_if_modified(|state| {
-            if !matches!(state, ConnectionState::Unreachable { .. }) {
+            let ConnectionState::Unreachable { signed_in, .. } = *state else {
                 return false;
-            }
+            };
 
-            *state = ConnectionState::Connected;
+            *state = if signed_in {
+                ConnectionState::Connected
+            } else {
+                ConnectionState::SignedOut
+            };
             true
         });
     }
 
+    // ! Signed out too: the public catalogue comes from the same API. A revoked
+    // sign-in keeps its own banner, which asks to sign in again.
     pub fn mark_unreachable(&self) {
         let last = self.last_catalogue_at();
 
         self.inner.state.send_if_modified(|state| {
-            if *state != ConnectionState::Connected {
-                return false;
-            }
+            let signed_in = match state {
+                ConnectionState::Connected => true,
+                ConnectionState::SignedOut => false,
+                ConnectionState::Unreachable { .. } | ConnectionState::Revoked => return false,
+            };
 
             *state = ConnectionState::Unreachable {
                 since: Timestamp::now(),
                 last_catalogue_at: *last,
+                signed_in,
             };
             true
         });
@@ -308,13 +331,31 @@ impl Session {
         path: &str,
         body: Option<Bytes>,
     ) -> Result<Response, Error> {
+        self.send_keeping(method, path, body, None).await
+    }
+
+    // ! A `kept` refusal is answered as a response the caller reads itself,
+    // never as an error.
+    pub(crate) async fn send_keeping(
+        &self,
+        method: Method,
+        path: &str,
+        body: Option<Bytes>,
+        kept: Option<StatusCode>,
+    ) -> Result<Response, Error> {
         let token = self.access_token().await?;
         let response = self.track(
             self.inner
                 .api
                 .bearer(method.clone(), path, &token, body.clone())
                 .await
-                .and_then(successful_or_unauthorized),
+                .and_then(|response| {
+                    if Some(response.status()) == kept {
+                        Ok(response)
+                    } else {
+                        successful_or_unauthorized(response)
+                    }
+                }),
         )?;
 
         if response.status() != StatusCode::UNAUTHORIZED {
@@ -328,7 +369,13 @@ impl Session {
                 .api
                 .bearer(method, path, &token, body)
                 .await
-                .and_then(successful),
+                .and_then(|response| {
+                    if Some(response.status()) == kept {
+                        Ok(response)
+                    } else {
+                        successful(response)
+                    }
+                }),
         )
     }
 

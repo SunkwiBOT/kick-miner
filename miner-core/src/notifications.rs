@@ -123,6 +123,7 @@ pub fn event_key(kind: EventKind) -> Option<&'static str> {
         | EventKind::PointsSpent
         | EventKind::PredictionSkipped
         | EventKind::LoginCompleted
+        | EventKind::LoginRefreshed
         | EventKind::Paused
         | EventKind::Resumed => None,
     }

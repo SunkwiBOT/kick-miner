@@ -46,7 +46,7 @@ export const accountChannel = (
   account.streamers.find((s) => s.login === login)?.channel ?? knownChannels[login];
 
 export const searchedChannel = (found: SearchChannelType): ChannelType => ({
-  id: "",
+  id: found.id,
   login: found.login,
   display_name: found.display_name,
   avatar_url: found.avatar_url,

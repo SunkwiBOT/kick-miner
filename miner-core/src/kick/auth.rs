@@ -11,6 +11,21 @@ pub struct Session {
     pub user_id: u64,
     pub username: String,
     pub avatar_url: Option<String>,
+    // ! The slug of the account's own channel (`streamer_channel`), the id its channels go by.
+    #[serde(default)]
+    pub channel: Option<String>,
+}
+
+impl Session {
+    // ! A session stored before its channel was read, or an answer naming none, falls back to
+    // the slug Kick makes of the name: lower case, `-` for `_`. Kick's `username` keeps its
+    // capitals (`Sunkwi` for the slug `sunkwi`): only the slug names the channel.
+    pub fn own_channel(&self) -> String {
+        self.channel.as_deref().map_or_else(
+            || self.username.to_ascii_lowercase().replace('_', "-"),
+            str::to_ascii_lowercase,
+        )
+    }
 }
 
 // ! A guest call to this endpoint answers `200 {}`,
@@ -63,6 +78,7 @@ pub(crate) fn session_from(data: &serde_json::Value) -> Result<Session> {
         user_id,
         username,
         avatar_url: super::channels::avatar_from(data),
+        channel: text(&data["streamer_channel"]["slug"]),
     })
 }
 

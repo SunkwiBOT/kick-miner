@@ -96,6 +96,7 @@ impl Manager {
             store: self.store.clone(),
             http: Arc::new(http),
             catalog: self.catalog.state.clone(),
+            box_arts: self.box_arts.clone(),
             spread_rank,
             events: self.events.clone(),
             stats,
@@ -103,6 +104,7 @@ impl Manager {
             quiet_window: self.quiet_window.subscribe(),
             site_account: self.site_account.clone(),
             clock: miner_kit::clock::shared(),
+            logs: self.logs.clone(),
         };
         let handle = account::spawn(record, credential, context);
 
@@ -173,11 +175,11 @@ impl Manager {
         self.spawn_account(account_id, &vault).await
     }
 
-    pub(super) async fn refresh_all(&self) {
+    pub(super) async fn catalog_changed(&self) {
         let accounts = self.accounts.lock().await;
 
         for handle in accounts.values() {
-            let _ = handle.commands.try_send(AccountCommand::Refresh);
+            let _ = handle.commands.try_send(AccountCommand::CatalogChanged);
         }
     }
 
@@ -246,6 +248,13 @@ impl Manager {
 
         crate::config::dedup_category_entries(&mut settings.farm.priority_categories);
 
+        let own = self
+            .accounts
+            .lock()
+            .await
+            .get(account_id)
+            .and_then(|handle| handle.snapshot.borrow().own_channel.clone());
+
         let stored = {
             let _guard = self.account_settings.lock().await;
 
@@ -279,6 +288,13 @@ impl Manager {
                 return Err(Error::MissingPermission(Permission::DropsWrite.to_string()));
             }
 
+            if let Some(own) = own
+                .as_deref()
+                .and_then(|own| own_channel_added(own, &stored.settings, &settings))
+            {
+                return Err(Error::OwnChannel(own));
+            }
+
             // ! Only `PauseAccount`/`PauseAllAccounts` write this: a settings
             // save from the UI must not erase or resurrect a scheduled pause.
             settings.paused_until = stored.settings.paused_until;
@@ -299,6 +315,10 @@ impl Manager {
         // starts the task from the record just saved.
         if stored.settings.proxy != settings.proxy {
             self.respawn_account(account_id).await?;
+        }
+
+        if stored.settings.sync_account != settings.sync_account {
+            self.site_account.wake_status();
         }
 
         self.changed.notify_waiters();
@@ -350,6 +370,10 @@ impl Manager {
 
         blocking(move || store.delete_account(&id)).await?;
 
+        if let Err(error) = self.view_states.forget_account(&self.store, account_id) {
+            tracing::warn!(%error, "the removed account's page views could not be forgotten");
+        }
+
         self.recent().retain(|event| event.account_id != account_id);
         self.start_failures().remove(account_id);
         self.changed.notify_waiters();
@@ -359,6 +383,17 @@ impl Manager {
 
     pub async fn refresh_account(&self, account_id: &str) -> Result<()> {
         self.send_command(account_id, AccountCommand::Refresh).await
+    }
+
+    pub async fn refresh_inventory(&self, account_id: &str) -> Result<()> {
+        let (reply, answer) = oneshot::channel();
+
+        self.send_command(account_id, AccountCommand::RefreshInventory(reply))
+            .await?;
+
+        answer
+            .await
+            .map_err(|_| Error::UnknownAccount(account_id.to_owned()))?
     }
 
     pub async fn claim_drop(&self, account_id: &str, instance: &str) -> Result<()> {
@@ -374,4 +409,21 @@ impl Manager {
             .await
             .map_err(|_| Error::UnknownAccount(account_id.to_owned()))?
     }
+}
+
+// ! The account's own channel (its slug, read from its session by its running task) added by this
+// save; one already stored stays, never watched.
+pub(super) fn own_channel_added(
+    own: &str,
+    stored: &AccountSettings,
+    settings: &AccountSettings,
+) -> Option<String> {
+    let listed = |list: &AccountSettings| {
+        list.channel_points
+            .streamers
+            .iter()
+            .any(|streamer| streamer.login.eq_ignore_ascii_case(own))
+    };
+
+    (listed(settings) && !listed(stored)).then(|| own.to_owned())
 }

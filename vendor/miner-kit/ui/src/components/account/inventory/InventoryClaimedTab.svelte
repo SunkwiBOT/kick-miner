@@ -11,6 +11,7 @@
   import { boxArt } from "../../../lib/format.utils";
   import { t } from "../../../lib/i18n/i18n.svelte";
   import { normalizeSearch } from "../../../lib/search/search.utils";
+  import { openSearch, openTab, showSearch, showTab } from "../../../lib/state/router";
   import { ticker } from "../../../lib/state/ticker.svelte";
   import { nameText, strong } from "../../../lib/text.utils";
   import { formatDate } from "../../../lib/time/time.utils";
@@ -27,8 +28,8 @@
   import { MenuAlign } from "../../ui/menu.constants";
   import { PictureKind, ThumbSize } from "../../ui/picture.constants";
   import { PanelWidth } from "../../ui/ui.constants";
-  import { InventorySort } from "./inventory.constants";
-  import { savedInventorySort, saveInventorySort, sortRewards } from "./inventory.utils";
+  import { CLAIMED_SORT_PARAM, InventorySort } from "./inventory.constants";
+  import { sortRewards } from "./inventory.utils";
 
   type InventoryClaimedTabPropsType = {
     account: AccountSnapshotType;
@@ -38,15 +39,10 @@
 
   let { account, claimed, onopen }: InventoryClaimedTabPropsType = $props();
 
-  let chosen = $state<Record<string, InventorySort>>({});
-  let query = $state("");
-
-  const sort = $derived(chosen[account.id] ?? savedInventorySort(account.id));
-
-  const choose = (next: InventorySort): void => {
-    chosen = { ...chosen, [account.id]: next };
-    saveInventorySort(account.id, next);
-  };
+  const query = $derived(openSearch());
+  const sort = $derived(
+    openTab(CLAIMED_SORT_PARAM, Object.values(InventorySort), InventorySort.NEWEST),
+  );
 
   const sortOptions = $derived([
     { value: InventorySort.NEWEST, label: t.inventory_sort_newest() },
@@ -104,7 +100,7 @@
           <SearchField
             placeholder={t.inventory_search_placeholder()}
             aria-label={t.inventory_search_placeholder()}
-            bind:value={query}
+            bind:value={openSearch, showSearch}
             busy={false}
           />
         </div>
@@ -114,7 +110,7 @@
             options={sortOptions}
             label={t.inventory_sort_label()}
             align={MenuAlign.RIGHT}
-            onchange={choose}
+            onchange={(next) => showTab(CLAIMED_SORT_PARAM, next)}
           />
         </Filter>
       </div>

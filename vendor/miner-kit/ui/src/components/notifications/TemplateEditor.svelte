@@ -383,17 +383,16 @@
         type={ButtonType.SUBMIT}
         disabled={!WEB_ADDRESS.test(address.trim()) && address.trim() !== LINK_VARIABLE}
       />
-      {#if variables.includes(LINK)}
-        <TextButton
-          label={t.notify_link_page()}
-          icon={IconName.LINK}
-          variant={ButtonVariant.OUTLINE}
-          size={ButtonSize.SM}
-          type={ButtonType.BUTTON}
-          disabled={false}
-          onclick={() => applyLink(LINK_VARIABLE)}
-        />
-      {/if}
+      <TextButton
+        label={t.notify_link_page()}
+        icon={IconName.LINK}
+        variant={ButtonVariant.OUTLINE}
+        size={ButtonSize.SM}
+        type={ButtonType.BUTTON}
+        disabled={false}
+        reason={variables.includes(LINK) ? undefined : t.notify_link_page_none()}
+        onclick={() => applyLink(LINK_VARIABLE)}
+      />
       {#if active[TemplateMark.LINK]}
         <TextButton
           label={t.notify_link_remove()}

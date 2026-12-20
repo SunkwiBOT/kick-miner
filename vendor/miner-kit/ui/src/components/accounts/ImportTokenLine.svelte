@@ -26,6 +26,7 @@
     [ImportLineStatus.CHECKING]: "border-dashed border-input text-muted-foreground",
     [ImportLineStatus.VALID]: badgeClasses(BadgeMeaning.DONE),
     [ImportLineStatus.ALREADY_ADDED]: badgeClasses(BadgeMeaning.OFF),
+    [ImportLineStatus.REFRESHED]: badgeClasses(BadgeMeaning.DONE),
     [ImportLineStatus.DUPLICATE]: badgeClasses(BadgeMeaning.ATTENTION),
     [ImportLineStatus.INVALID]: badgeClasses(BadgeMeaning.ERROR),
     [ImportLineStatus.OTHER_ERROR]: badgeClasses(BadgeMeaning.ERROR),
@@ -36,6 +37,7 @@
     [ImportLineStatus.CHECKING]: () => t.import_tokens_status_pending(),
     [ImportLineStatus.VALID]: () => t.import_tokens_status_valid(),
     [ImportLineStatus.ALREADY_ADDED]: () => t.import_tokens_status_already_added(),
+    [ImportLineStatus.REFRESHED]: () => t.import_tokens_status_refreshed(),
     [ImportLineStatus.DUPLICATE]: () => t.import_tokens_status_duplicate(),
     [ImportLineStatus.INVALID]: () => t.import_tokens_status_invalid(),
     [ImportLineStatus.NOT_IMPORTED]: () => t.import_tokens_status_not_imported(),
@@ -58,7 +60,7 @@
   <div class="flex items-center gap-2">
     {#if line.status === ImportLineStatus.CHECKING}
       <Spinner size={14} />
-    {:else if line.status === ImportLineStatus.VALID || line.status === ImportLineStatus.ALREADY_ADDED}
+    {:else if line.status === ImportLineStatus.VALID || line.status === ImportLineStatus.ALREADY_ADDED || line.status === ImportLineStatus.REFRESHED}
       <Icon name={IconName.CHECK} size={14} />
     {:else if line.status === ImportLineStatus.DUPLICATE}
       <Icon name={IconName.COPY} size={14} />

@@ -1,5 +1,5 @@
 // ! What a badge says, the only thing a caller chooses: one meaning has one look (`BADGE_MEANING_VARIANTS`),
-// never a colour picked per screen. The same table as twitch-alerts.com's and kick-alerts.com's badges.
+// never a colour picked per screen. The same table as ttv-alerts.com's and kick-alerts.com's badges.
 export enum BadgeMeaning {
   // ! On, running, connected, enabled: an account farming, a channel watched.
   ACTIVE = "ACTIVE",

@@ -4,7 +4,7 @@ export type VirtualViewType = { top: number; height: number };
 
 export type VirtualRangeType = { start: number; end: number };
 
-export type VirtualSpanType = VirtualRangeType & { before: number; after: number };
+export type VirtualSpanType = VirtualRangeType & { before: number; after: number; total: number };
 
 export type RowLayoutType = { tops: number[]; total: number };
 
@@ -53,6 +53,7 @@ export const visibleRows = (
     end,
     before: tops[start] ?? 0,
     after: end < rows ? total - (tops[end] - gap) : 0,
+    total,
   };
 };
 

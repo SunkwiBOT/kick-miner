@@ -4,6 +4,17 @@
   --progress-fill-ease: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
+/* ! The way a progress bar fills along x: from the left, or from the right in a right-to-left
+   language, read by each layer that slides with the fill. */
+[data-slot="progress"],
+[data-progress-line] {
+  --progress-dir: 1;
+}
+
+:is([data-slot="progress"], [data-progress-line]):dir(rtl) {
+  --progress-dir: -1;
+}
+
 /* ! The window is hidden (minimized, in the tray, a background tab: `activity.svelte.ts`): every
    CSS animation and transition freezes in place instead of spending cycles nobody can see. A
    visible window keeps them playing, focused or not. */

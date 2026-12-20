@@ -135,6 +135,7 @@ export const newAccount = (
     pointsEarned: 0,
     minutesWatched: 0,
     journalRich: options.journalRich ?? false,
+    inventoryReadAt: now(),
   };
 };
 

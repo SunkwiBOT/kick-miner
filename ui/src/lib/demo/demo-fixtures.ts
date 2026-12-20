@@ -149,10 +149,7 @@ export const defaultAccountSettings = ({
     masters: { drops: campaigns },
     rows: Object.values(FarmRowKind).map((kind) => ({
       kind,
-      enabled:
-        kind !== FarmRowKind.IN_GAME_ITEMS &&
-        kind !== FarmRowKind.EMOTES &&
-        kind !== FarmRowKind.UNLINKED,
+      enabled: kind !== FarmRowKind.UNLINKED,
       pinned_only: false,
     })),
     sort: FarmSort.ENDING_SOONEST,

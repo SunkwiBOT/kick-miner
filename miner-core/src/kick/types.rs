@@ -34,6 +34,7 @@ pub struct Category {
     pub id: String,
     pub name: String,
     pub slug: Option<String>,
+    pub art_url: Option<String>,
 }
 
 pub fn parse_category(value: &Value) -> Option<Category> {
@@ -44,6 +45,7 @@ pub fn parse_category(value: &Value) -> Option<Category> {
         id,
         name: decode_html_entities(&name).into_owned(),
         slug: text(&value["slug"]),
+        art_url: text(&value["banner"]["src"]),
     })
 }
 

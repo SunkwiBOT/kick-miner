@@ -38,7 +38,7 @@ impl FarmRowKind {
         // ! A campaign waiting for the game account to be linked is not farmed
         // until the user links it (the « Drop waiting for account linking »
         // alert still fires so they know to).
-        !matches!(self, Self::InGameItems | Self::Emotes | Self::Unlinked)
+        !matches!(self, Self::Unlinked)
     }
 
     // ! The reward kind a row stands for, when it stands for one: their order

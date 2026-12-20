@@ -7,8 +7,8 @@ impl<T: KickApi> AccountMiner<T> {
     // against the shared catalogue copy, traded for not having to keep a
     // second "catalogue as last sent" snapshot around per account.
     pub(super) fn push_snapshot(&mut self) {
-        let slots: Vec<SlotView> = self.slots.iter().map(|slot| self.slot_view(slot)).collect();
-        let streamers: Vec<StreamerView> = self
+        let mut slots: Vec<SlotView> = self.slots.iter().map(|slot| self.slot_view(slot)).collect();
+        let mut streamers: Vec<StreamerView> = self
             .settings
             .channel_points
             .streamers
@@ -34,7 +34,11 @@ impl<T: KickApi> AccountMiner<T> {
                     channel,
                     points,
                     watching,
-                    paused: paused.map(|paused| paused.pause),
+                    paused: if streamer.login.eq_ignore_ascii_case(&self.own_channel) {
+                        Some(PointsPause::OwnChannel)
+                    } else {
+                        paused.map(|paused| paused.pause)
+                    },
                     paused_by: paused.and_then(|paused| paused.excluded_by),
                     milestones_reached: streamer
                         .milestones
@@ -44,6 +48,13 @@ impl<T: KickApi> AccountMiner<T> {
                 }
             })
             .collect();
+
+        self.context.box_arts.fill(
+            streamers
+                .iter_mut()
+                .filter_map(|view| view.channel.as_mut())
+                .chain(slots.iter_mut().map(|slot| &mut slot.channel)),
+        );
 
         let progress: Vec<CampaignProgress> = self
             .campaigns
@@ -71,6 +82,7 @@ impl<T: KickApi> AccountMiner<T> {
         let snapshot = AccountSnapshot {
             id: self.id.clone(),
             login: self.login.clone(),
+            own_channel: Some(self.own_channel.clone()),
             display_name: self.display_name.clone(),
             source: self.source,
             avatar_url: self.avatar_url.clone(),
@@ -91,6 +103,8 @@ impl<T: KickApi> AccountMiner<T> {
             refused_claims: self.claims.refused_drops(),
             drop_dates: self.drop_dates.clone(),
             gamification: self.gamification.clone(),
+            inventory_read_at: self.progress_read_at,
+            next_inventory_refresh_at: self.next_inventory_refresh_at(),
             stats: self.stats.clone(),
             updated_at: Timestamp::now(),
             // ! Overwritten centrally by `Manager::snapshot`: the account's own task never

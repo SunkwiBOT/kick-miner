@@ -1,5 +1,6 @@
 use super::*;
 use crate::config::LocalApiSettings;
+use miner_kit::view_state::{ViewState, ViewStateError, ViewStateUpdate};
 
 impl Manager {
     pub(super) fn note_version(&self, version: &str) -> Result<()> {
@@ -87,6 +88,21 @@ impl Manager {
         self.changed.notify_waiters();
 
         Ok(())
+    }
+
+    pub fn view_state(&self) -> Result<ViewState> {
+        self.view_states
+            .read(&self.store)
+            .map_err(|error| Error::Storage(error.to_string()))
+    }
+
+    pub fn update_view_state(&self, update: ViewStateUpdate) -> Result<()> {
+        self.view_states
+            .update(&self.store, update)
+            .map_err(|error| match error {
+                ViewStateError::Invalid => Error::InvalidRequest(error.to_string()),
+                ViewStateError::Store(error) => Error::Storage(error.to_string()),
+            })
     }
 
     pub fn clear_update(&self) {

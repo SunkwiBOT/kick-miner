@@ -7,6 +7,11 @@ import { saveSwitch } from "../accounts/farm-edits";
 import { changeAccounts, ruleMoved } from "../state/bulk.svelte";
 import { PLATFORM_POINTS_RULES } from "../../platform/points";
 
+type PointsToggleType = {
+  on: (settings: AccountSettingsType) => boolean;
+  set: (settings: AccountSettingsType, on: boolean) => void;
+};
+
 // ! A rule of the viewing order or a fallback after it, as the app declares it: the reasons its
 // channels are watched for, its own setting's name and description when it is one, and the live
 // channels it takes.
@@ -14,11 +19,19 @@ export type PointsRuleViewType = {
   reasons: LabelledPointsReasonType[];
   title: (() => string) | null;
   text: () => string;
-  toggle: {
-    on: (settings: AccountSettingsType) => boolean;
-    set: (settings: AccountSettingsType, on: boolean) => void;
-  } | null;
+  toggle: PointsToggleType | null;
   takes: (account: AccountSnapshotType, login: string) => boolean;
+};
+
+export type PointsOptionViewType = {
+  key: string;
+  title: () => string;
+  text: () => string;
+  toggle: PointsToggleType;
+};
+
+export type PointsFallbackViewType = PointsRuleViewType & {
+  options: { text: () => string; switches: PointsOptionViewType[] } | null;
 };
 
 // ! The app's own support channel: its row after the fallbacks while it is last of the list,
@@ -64,3 +77,10 @@ export const switchRule = (
   view.toggle && view.title
     ? saveSwitch(account, view.title(), on, (settings) => view.toggle?.set(settings, on))
     : Promise.resolve();
+
+export const switchOption = (
+  account: AccountSnapshotType,
+  option: PointsOptionViewType,
+  on: boolean,
+): Promise<void> =>
+  saveSwitch(account, option.title(), on, (settings) => option.toggle.set(settings, on));

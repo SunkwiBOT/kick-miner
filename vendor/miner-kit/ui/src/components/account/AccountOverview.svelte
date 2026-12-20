@@ -15,10 +15,9 @@
   import { queueStateView } from "../../lib/accounts/campaign-states.utils";
   import {
     DropPlace,
-    FreeReason,
     PlaceKind,
     type PlaceOffType,
-    freeReason,
+    freeIdleSentence,
     freeSentence,
     placeFacts,
     placeLayout,
@@ -177,11 +176,6 @@
 
   const credited = $derived({ count: facts.credited, formattedCount: strong(facts.credited) });
 
-  // ! A free place whose tip was closed says only why it is free, in the muted look.
-  const FREE_IDLE: Record<FreeReason, () => string> = {
-    [FreeReason.EMPTY_LIST]: () => t.overview_idle_list_empty(),
-    [FreeReason.OFFLINE]: () => t.overview_idle_list_offline(),
-  };
   const freeClosed = $derived(noticeDismissed(account, NoticeKey.FREE_PLACES));
   // ! A title is plain text: its count shows as written, never through the sentence's bold marks.
   const freeTitle = $derived(t.overview_free_title({ count: 1, formattedCount: number(1) }));
@@ -193,7 +187,7 @@
 
     switch (module.state) {
       case ModuleState.FREE:
-        return FREE_IDLE[freeReason(facts)]();
+        return freeIdleSentence(facts);
       case ModuleState.DROP_EARNS:
         return t.overview_now_drop_earns(credited);
       case ModuleState.TAKEN:

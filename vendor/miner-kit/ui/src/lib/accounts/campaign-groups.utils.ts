@@ -17,7 +17,7 @@ import {
   type PlatformFacetValueType,
 } from "../../platform/campaign-views";
 import { PLATFORM_QUEUE_BLOCK_STATES } from "../../platform/campaign-states";
-import { dropDone, dropNeedsSub, dropOwned } from "../../platform/drops";
+import { dropDone, dropNeedsSub, dropOwned, dropWatched } from "../../platform/drops";
 import { normalizeSearch } from "../search/search.utils";
 import { MINUTE_MS } from "../time/time.constants";
 import {
@@ -88,7 +88,7 @@ export const claimedState = (
       !dropDone(drop) &&
       !dropOwned(drop) &&
       !dropNeedsSub(drop) &&
-      (drop.instance_id !== undefined || drop.current_minutes >= drop.required_minutes),
+      (drop.instance_id !== undefined || dropWatched(drop)),
   );
   const linking = campaignNeedsLink(campaign);
 
@@ -234,6 +234,8 @@ const FACET_VALUES: readonly FacetValueType[] = [
   })),
   ...PLATFORM_FACET_VALUES,
 ];
+
+export const FACET_KEYS: readonly string[] = FACET_VALUES.map(facetKey);
 
 // ! The core's rule (`Campaign::link_standing`): the platform leaves the link unknown on a campaign
 // the account never started, when no other campaign of its category tells. A queue row brings its

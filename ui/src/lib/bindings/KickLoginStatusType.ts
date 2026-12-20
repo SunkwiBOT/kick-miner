@@ -4,4 +4,5 @@ export type KickLoginStatusType = {
   armed: boolean;
   deadline?: string;
   completed_account_id?: string;
+  refreshed: boolean;
 };

@@ -61,6 +61,7 @@ const MESSAGES: Record<ErrorApiMessage, (code: ErrorApiMessage) => string> = {
   [ErrorApiMessage.INVALID_PROXY]: () => t.error_invalid_proxy(),
   [ErrorApiMessage.PROXY_UNREADABLE]: () => t.error_proxy_unreadable(),
   [ErrorApiMessage.INVALID_STREAMER_LOGIN]: () => t.error_invalid_streamer_login(),
+  [ErrorApiMessage.OWN_CHANNEL]: () => t.own_channel_reason(),
   [ErrorApiMessage.PASSPHRASE_REQUIRED]: () => t.error_passphrase_required(),
   [ErrorApiMessage.NOTIFICATION_FAILED]: () => t.error_notification_failed(),
   [ErrorApiMessage.WEBHOOK_LOCAL_ADDRESS]: () =>

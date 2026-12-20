@@ -21,6 +21,8 @@
     tooltip?: string;
     busy: boolean;
     disabled: boolean;
+    // ! Disabled through `aria-disabled`, not `disabled`: the tip must still open on hover and focus.
+    reason?: string;
     variant: ButtonVariant;
     size: ButtonSize;
     expanded?: boolean;
@@ -38,6 +40,7 @@
     tooltip,
     busy,
     disabled,
+    reason,
     variant,
     size,
     expanded,
@@ -50,21 +53,22 @@
   const iconSize = $derived(ICON_BUTTON_ICON_SIZES[size]);
 </script>
 
-<Tip text={escapeEmphasis(tooltip ?? label)}>
+<Tip text={reason ?? escapeEmphasis(tooltip ?? label)}>
   {#snippet children(props)}
     <Button
       {...props}
       variant={BUTTON_VARIANTS[variant]}
       size={ICON_BUTTON_SIZES[size]}
-      class={cn(BUTTON_VARIANT_CLASSES[variant], className)}
+      class={cn(BUTTON_VARIANT_CLASSES[variant], reason && "cursor-help", className)}
       type="button"
       aria-label={label}
-      disabled={disabled || busy}
+      disabled={reason ? undefined : disabled || busy}
+      aria-disabled={reason ? true : undefined}
       aria-busy={busy}
       aria-expanded={expanded}
       aria-pressed={pressed}
       aria-haspopup={popup ? "dialog" : undefined}
-      {onclick}
+      onclick={reason ? undefined : onclick}
     >
       {#if busy}<Spinner size={iconSize} />{:else}<Icon name={icon} size={iconSize} />{/if}
     </Button>

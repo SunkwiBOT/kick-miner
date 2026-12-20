@@ -27,6 +27,7 @@
     grey && "grayscale",
   ]}
   aria-hidden="true"
+  data-picture-layer
 >
   <defs>
     <pattern id={pattern} width={tile.stepX * 2} height={tile.stepY} patternUnits="userSpaceOnUse">

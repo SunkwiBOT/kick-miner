@@ -75,6 +75,8 @@ const SHARED_TAURI_COMMANDS = {
   APPLY_UPDATE: "apply_update",
   OPEN_URL: "open_url",
   OPEN_CAMPAIGN_LINK: "open_campaign_link",
+  VIEW_STATE: "view_state",
+  UPDATE_VIEW_STATE: "update_view_state",
 } as const;
 
 export const TauriCommand = { ...SHARED_TAURI_COMMANDS, ...PLATFORM_TAURI_COMMANDS } as const;

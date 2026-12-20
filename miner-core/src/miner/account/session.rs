@@ -84,12 +84,13 @@ impl<T: KickApi> AccountMiner<T> {
         true
     }
 
+    // ! A profile due is read with the probe, sooner than the session alone would be.
     pub(super) async fn ensure_session(&mut self) -> Result<()> {
         let valid_lately = self
             .session_valid_at
             .is_some_and(|at| at.elapsed() < SESSION_PROBE_INTERVAL);
 
-        if valid_lately {
+        if valid_lately && !self.profile_due() {
             return Ok(());
         }
 
@@ -98,17 +99,64 @@ impl<T: KickApi> AccountMiner<T> {
 
     pub(super) async fn validate_session(&mut self) -> Result<()> {
         let session = self.client.probe().await?;
+        let now = tokio::time::Instant::now();
 
-        self.session_valid_at = Some(tokio::time::Instant::now());
+        self.session_valid_at = Some(now);
+        self.own_channel = session.own_channel();
 
-        if let Some(avatar_url) = session.avatar_url {
-            self.avatar_url = Some(avatar_url);
-        }
+        // ! A rename is followed at the next probe, not a day later.
+        let renamed = session.username != self.login;
 
-        if !session.username.is_empty() {
-            self.display_name = session.username;
+        if self.profile_due() || renamed {
+            self.profile_at = Some(now);
+            self.apply_profile(session).await;
         }
 
         Ok(())
+    }
+
+    // ! Kick tells nobody when a user renames themselves or changes their picture: the probe
+    // carries both, taken at start, at each « Refresh the account now », once a day and at once
+    // when the probe names another user name.
+    fn profile_due(&self) -> bool {
+        self.profile_at
+            .is_none_or(|at| at.elapsed() >= PROFILE_INTERVAL)
+    }
+
+    async fn apply_profile(&mut self, session: crate::kick::auth::Session) {
+        let avatar_url = session.avatar_url;
+
+        if session.username == self.login
+            && session.username == self.display_name
+            && avatar_url == self.avatar_url
+        {
+            return;
+        }
+
+        if let Err(error) = self.context.store.save_account_profile(
+            &self.id,
+            &session.username,
+            &session.username,
+            avatar_url.as_deref(),
+        ) {
+            tracing::warn!(account = %self.login, %error, "the account's new Kick profile was not saved");
+
+            return;
+        }
+
+        tracing::info!(account = %self.login, login = %session.username, "the account's Kick profile changed");
+
+        // ! Chat tells mentions apart by the account's own name.
+        if session.username != self.login {
+            self.client.set_username(&session.username);
+            self.close_sockets().await;
+            self.context
+                .logs
+                .rename_account(&self.login, &session.username);
+        }
+
+        self.login.clone_from(&session.username);
+        self.display_name = session.username;
+        self.avatar_url = avatar_url;
     }
 }

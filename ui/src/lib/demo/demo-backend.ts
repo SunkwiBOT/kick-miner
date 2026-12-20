@@ -12,7 +12,6 @@ import type { CheckPastedTokenRequestType } from "../bindings/CheckPastedTokenRe
 import type { CommandType } from "../bindings/CommandType";
 import { EventCategory } from "../bindings/EventCategory";
 import { EventKind } from "../bindings/EventKind";
-import { ErrorApiMessage } from "../bindings/ErrorApiMessage";
 import { ImportTokensFlowStatus } from "../bindings/ImportTokensFlowStatus";
 import type { ImportTokensRequestType } from "../bindings/ImportTokensRequestType";
 import { AccountSignInStatus } from "../bindings/AccountSignInStatus";
@@ -45,6 +44,7 @@ import type { RequestsResponseType } from "../bindings/RequestsResponseType";
 import { SocketEvent } from "../bindings/SocketEvent";
 import type { SearchQueryType } from "../bindings/SearchQueryType";
 import type { SearchResponseType } from "../bindings/SearchResponseType";
+import type { ViewStateType } from "../bindings/ViewStateType";
 import type { WebhookViewType } from "../bindings/WebhookViewType";
 import type { CreateWebhookRequestType } from "../bindings/CreateWebhookRequestType";
 import { BetResult } from "../bindings/BetResult";
@@ -144,14 +144,9 @@ export const simulateStreamStart = (): void => {
 
 // ! The app's own offline indicator, then its recovery, a few seconds later.
 export const simulatePlatformOutage = (): void => {
-  demo.catalogMeta = { ...demo.catalogMeta, problem: ErrorApiMessage.KICK_UNAVAILABLE };
-  push();
-
   clearTimeout(demo.outageTimer);
-  demo.outageTimer = setTimeout(() => {
-    demo.catalogMeta = { ...demo.catalogMeta, problem: undefined, read_at: iso(now()) };
-    push();
-  }, 6_000);
+  demo.listeners?.onConnection(false);
+  demo.outageTimer = setTimeout(() => demo.listeners?.onConnection(true), 4_000);
 };
 
 const channelBook = (): Map<string, ChannelType> => {
@@ -220,7 +215,11 @@ export const demoTransport = async (
       demo.pendingImport = {
         flow_id: "demo-import",
         status: ImportTokensFlowStatus.COMPLETED,
-        lines: added.map((account) => ({ status: "IMPORTED", account_id: account.id })),
+        lines: added.map((account) => ({
+          status: "IMPORTED",
+          account_id: account.id,
+          refreshed: false,
+        })),
       };
       push();
 
@@ -228,7 +227,7 @@ export const demoTransport = async (
     }
 
     case TauriCommand.ARM_KICK_LOGIN: {
-      demo.kickLogin = { armed: true, deadline: iso(now() + 5 * 60_000) };
+      demo.kickLogin = { armed: true, deadline: iso(now() + 5 * 60_000), refreshed: false };
       clearTimeout(demo.kickLoginTimer);
       demo.kickLoginTimer = setTimeout(settleLogin, 8_000);
 
@@ -273,6 +272,7 @@ export const demoTransport = async (
             channel.login.includes(needle) || channel.display_name.toLowerCase().includes(needle),
         )
         .map((channel) => ({
+          id: channel.id,
           login: channel.login,
           display_name: channel.display_name,
           avatar_url: channel.avatar_url,
@@ -590,6 +590,10 @@ export const demoTransport = async (
         entries.map((entry, index) => ({ id: index + 1, ...entry })),
         request.params as RequestsQueryType,
       ) satisfies RequestsResponseType;
+    }
+
+    case TauriCommand.VIEW_STATE: {
+      return { views: {} } satisfies ViewStateType;
     }
 
     case TauriCommand.LOCAL_API_TOKENS: {

@@ -112,8 +112,8 @@ a body when there is nothing to say, never `{}`.
 | `points:read` | Channel points statistics and curves |
 | `points:write` | Reserved |
 | `points:delete` | Reserved |
-| `settings:read` | Check for updates, preview the notifications |
-| `settings:write` | Change the global settings (`SET_GLOBAL_SETTINGS`), sign in to or out of kick-alerts.com (`CANCEL_ACCOUNT_SIGN_IN`, `SIGN_OUT_ACCOUNT`) |
+| `settings:read` | Check for updates, preview the notifications, read how the dashboard's pages were left |
+| `settings:write` | Change the global settings (`SET_GLOBAL_SETTINGS`), sign in to or out of kick-alerts.com (`CANCEL_ACCOUNT_SIGN_IN`, `SIGN_OUT_ACCOUNT`), keep how the dashboard's pages were left |
 | `logs:read` | Journal, technical logs, request log |
 | `admin` | Everything above, plus unlocking the desktop app (`UNLOCK`), the dashboard's WebSocket, turning the auto-lock off or lengthening it, and where the miner connects or sends events (below). Never the tokens nor the webhooks: only the app itself manages them (above) |
 
@@ -135,14 +135,14 @@ point the miner at your local network from its own position. On a server with
 with `notifications.webhook.allow_local` on; otherwise saving or testing it
 answers `WEBHOOK_LOCAL_ADDRESS`.
 
-An account's `settings.sync_account` (“Send stats to Kick Alerts”, off by default)
-decides whether it sends its hourly stats and its live status (the channel
-and campaign farmed for Drops, the drop's progress, the points channel) to
-kick-alerts.com, every 15 minutes, while the app is signed in; changing
-it is an account settings change (`SET_ACCOUNT_SETTINGS`, `accounts:write`).
-It replaces the account's and the app's `share_stats` of earlier builds: a
-data folder opened by this build keeps each account syncing only if both
-were on. The kick-alerts.com proxy (`account_proxy` in the global
+An account's `settings.sync_account` (“Send stats to Kick Alerts”) decides
+whether it sends its hourly stats and its live status (the channel and
+campaign farmed for Drops, the drop's progress, the points channel) to
+kick-alerts.com, every 15 minutes, while the app is signed in; signed out,
+nothing is sent. It is on by default for new accounts; an account
+switched off before stays off. Changing it is an account settings change
+(`SET_ACCOUNT_SETTINGS`, `accounts:write`). The
+kick-alerts.com proxy (`account_proxy` in the global
 settings) carries every request to that site: catalogue, sign-in, stats and
 live status.
 
@@ -368,7 +368,7 @@ up in the snapshot.
 - **Errors:** `403 HTTPS_REQUIRED` over plain HTTP across the network
 
 ```json
-{ "status": { "armed": true, "deadline": "2026-12-12T10:10:00Z" }, "nonce": "3c9f0e…" }
+{ "status": { "armed": true, "deadline": "2026-12-12T10:10:00Z", "refreshed": false }, "nonce": "3c9f0e…" }
 ```
 
 #### Step by step
@@ -405,14 +405,15 @@ The import runs in the background, one line per session in the order given:
 follow `import` in the snapshot (`GET /api/snapshot`, or each `snapshot`
 event of `GET /api/local-api/events`) until its `status` is `COMPLETED` (or
 `CANCELLED` after `CANCEL_IMPORT_TOKENS`), each line then `IMPORTED` with
-its `account_id` or `FAILED` with its `problem` (an error code, such as
+its `account_id` (and `refreshed`, `true` for an account already listed whose
+sign-in it refreshed) or `FAILED` with its `problem` (an error code, such as
 `INVALID_TOKEN` for a session Kick refuses). `DISMISS_IMPORT_TOKENS` clears
 it from the snapshot.
 
 ```bash
 until [ "$(curl -s -H "Authorization: Bearer $TOKEN" http://127.0.0.1:8080/api/snapshot | jq -r '.snapshot.import.status')" != RUNNING ]; do sleep 2; done
 curl -s -H "Authorization: Bearer $TOKEN" http://127.0.0.1:8080/api/snapshot | jq -c '.snapshot.import.lines'
-# [{"status":"IMPORTED","account_id":"12345678"}]
+# [{"status":"IMPORTED","account_id":"12345678","refreshed":false}]
 ```
 
 ### The Miner Connect extension's route
@@ -443,7 +444,10 @@ anything else gets `403 HTTPS_REQUIRED` and spends nothing.
 - **Permission:** the one-time `nonce` above, outside the API's sign-in
 - **Body:** `KickLoginRequestType`: `{ "session": "kat_…", "nonce": "…", "v": 1 }` (`v` absent is
   read as 1)
-- **Answers:** `200` `KickLoginResponseType`: the account of that Kick session, added
+- **Answers:** `200` `KickLoginResponseType`: the account of that Kick session, added, or
+  signed in again when it was already listed; the snapshot's `kick_login` then names it in
+  `completed_account_id`, with `refreshed` `true` for an account already listed (its sign-in
+  refreshed, nothing added)
 - **Errors:** `409 KICK_LOGIN_NOT_ARMED` for a nonce that lets nothing in, `422 INVALID_TOKEN`
   for a session Kick refuses, `403 HTTPS_REQUIRED` over plain HTTP across the network,
   `426 KICK_LOGIN_PROTOCOL_TOO_NEW` for a `v` past this build's own maximum supported one (the
@@ -688,6 +692,34 @@ anything else gets `403 HTTPS_REQUIRED` and spends nothing.
 { "sign_in": { "status": "WAITING", "user_code": "BCDF-GHJK", "verification_uri": "https://kick-alerts.com/activate", "expires_at": "2026-12-12T10:10:00Z" } }
 ```
 
+#### `GET /api/view-state`
+
+- **Permission:** `settings:read`
+- **Takes:** nothing
+- **Answers:** `200` `ViewStateType`: how each page of the dashboard was left, once for the whole
+  app, whichever browser or computer left it. `views` names each page (`CATALOGUE`,
+  `ACCOUNT_DROPS`…) or a page for one account (`ACCOUNT_DROPS/<account id>`), each with the
+  address parameters it showed (its tabs, view, sort and filters, as in its own address) and, for a
+  settings page, its last `section`. The search text is never kept
+- **Errors:** none of its own
+
+```json
+{ "views": { "CATALOGUE": { "view": ["cards"], "status": ["upcoming"] }, "ACCOUNT_DROPS/12345": { "claimed-sort": ["category"] }, "SETTINGS": { "section": ["notifications"] } } }
+```
+
+#### `POST /api/view-state/update`
+
+- **Permission:** `settings:write`
+- **Body:** `ViewStateUpdateType`: `views`, each page named replaced whole by its new parameters,
+  `null` or `{}` to forget it; the pages not named stay as they are
+- **Answers:** `204` once kept
+- **Errors:** `400 INVALID_REQUEST` for a page or parameter name empty or over 96 characters, a
+  value over 160, more than 24 parameters on a page, 128 values on a parameter or 512 pages in all
+
+```json
+{ "views": { "CATALOGUE": { "view": ["timeline"] }, "STATS": null } }
+```
+
 ### Commands (`POST /api/command`)
 
 The body is one command: `{ "command": "<NAME>", …its fields }`, every field
@@ -700,10 +732,11 @@ the bindings.
 | `CANCEL_IMPORT_TOKENS` | — | `accounts:write` | Stop a token import still checking its lines |
 | `DISMISS_IMPORT_TOKENS` | — | `accounts:write` | Clear the token import from the snapshot, running or done |
 | `REMOVE_ACCOUNT` | `account_id` | `accounts:delete` | Remove an account and its stored Kick session. Unlike Twitch, there is no `revoke_token`: Kick revokes only the OAuth tokens it issues to registered apps (`id.kick.com/oauth/revoke`), never the kick.com web session the miner holds, so nothing can be revoked on Kick's side (sign out on kick.com to end it there) |
-| `SET_ACCOUNT_SETTINGS` | `account_id`, `settings` (`AccountSettingsType`, below) | `accounts:write`; changing `proxy`: `admin` | Replace an account's settings, every field given |
+| `SET_ACCOUNT_SETTINGS` | `account_id`, `settings` (`AccountSettingsType`, below) | `accounts:write`; changing `proxy`: `admin` | Replace an account's settings, every field given: `422 OWN_CHANNEL` when `channel_points.streamers` adds the account's own channel |
 | `REORDER_ACCOUNTS` | `account_ids` (every account id, in the new order) | `accounts:write` | Reorder the accounts |
 | `SET_GLOBAL_SETTINGS` | `settings` (`GlobalSettingsType`, below) | `settings:write`; some fields `admin` (below) | Replace the global settings, every field given |
-| `REFRESH_ACCOUNT` | `account_id` | `accounts:write` | Read the account's campaigns, inventory and channels again now |
+| `REFRESH_ACCOUNT` | `account_id` | `accounts:write` | Read the account again now, as at start: its name and picture, its inventory while it farms Drops, and its channels |
+| `REFRESH_INVENTORY` | `account_id` | `accounts:write` | Read the account's inventory now and answer once read: `429 ACTION_RATE_LIMITED` until the account's `next_inventory_refresh_at`, a minute after the last read |
 | `CLAIM_DROP` | `account_id`, `drop_instance_id` | `drops:write` | Claim a finished Drop |
 | `SET_PASSPHRASE` | `current`, `next` (string or `null`) | — | `501 NOT_SUPPORTED`: the desktop window's own |
 | `UNLOCK` | `passphrase` | `admin` | Unlock the desktop app with its password; allowed while locked |
@@ -897,13 +930,19 @@ it, built from its `farm` settings (below):
   would), `ROW_OFF` (no enabled row takes it), `MASTER_OFF` (Drops turned
   off), `IGNORED` and `FILTERED`. An excluded one names the list and the side
   that left it out in `excluded_by` (`ExcludedByType`: `list` = `IGNORED`,
-  `CATEGORY` or `WORD`; `side` = `DROPS` or `CHANNEL_POINTS`).
+  `CATEGORY` or `WORD`; `side` = `DROPS` or `CHANNEL_POINTS`). A campaign
+  whose publisher account is not linked, and not placed by hand, is
+  `NOT_LINKED` while the `UNLINKED` row is off and `NOT_PINNED` while that
+  row takes only the pinned campaigns and it is not pinned, whatever other
+  row would take it.
 - `streamers[].paused`: a live channel left unwatched for now: `DROPS_SESSION`
   while a campaign is farmed (Kick credits a Drop only on a channel watched
   alone), `EXCLUDED` when an exclusion's channel points side covers its
   stream, named in `streamers[].paused_by` (`ExcludedByType`): its category
   (`CATEGORY`), a whole word of its live title (`WORD`, the title is
-  `channel.title`) or a campaign it streams ignored there (`IGNORED`). The
+  `channel.title`) or a campaign it streams ignored there (`IGNORED`), and
+  `OWN_CHANNEL` when it is the account's own channel, where Kick credits
+  neither channel points nor Drops. The
   channel keeps its place and comes back once its stream changes. The `INFO`
   journal line telling it carries the same `context.points_pause` and
   `context.excluded_by`, with `context.category` or `context.word` for the
@@ -1119,7 +1158,7 @@ only: Drops off).
 | `proxy` | `string` | `admin` | This account's own proxy, empty for `default_proxy` |
 | `watch_idle_for_xp` | `boolean` | `accounts:write` | With nothing to farm, watch a live channel so the level and Daily Reward keep progressing |
 | `auto_open_cases` | `boolean` | `accounts:write` | Open the Daily Reward and every eligible event case as soon as it is ready |
-| `sync_account` | `boolean` | `accounts:write` | “Send stats to Kick Alerts” (above) |
+| `sync_account` | `boolean` | `accounts:write` | “Send stats to Kick Alerts” (above), on by default for new accounts |
 | `paused_until` | `string` | read only | The end of a timed pause (RFC 3339), absent when none: set by `PAUSE_ACCOUNT`, never by this command (leave it out) |
 | `dismissed_notices` | `Array<NoticeKey>` | read only | The dashboard's tips closed for this account (`FREE_PLACES`, `PREDICTION_HISTORY`), absent when none: added by `DISMISS_NOTICE`, never by this command (leave it out) |
 
@@ -1129,7 +1168,10 @@ One list decides what is farmed for Drops, and in which order. A campaign
 placed by hand (`campaign_order`) comes first; every other one is taken by
 the first enabled row of `rows` that takes it, rows in their order, then
 sorted by `sort`. A campaign no enabled row takes is not farmed (the
-snapshot's `left_out`, above, says why).
+snapshot's `left_out`, above, says why). The `UNLINKED` row is also a
+filter: off, or with `pinned_only` for a campaign not pinned, it keeps a
+campaign whose publisher account is not linked out of every row, unless the
+campaign is in `campaign_order`.
 
 | Field | Type | Permission | Meaning |
 |---|---|---|---|
@@ -1230,7 +1272,7 @@ A Kick category.
 |---|---|---|---|
 | `enabled` | `boolean` | `accounts:write` | Farm channel points: off, no channel is watched for its channel points, whatever `streamers` holds |
 | `streamers` | `Array<StreamerSettingsType>` | `accounts:write` | The channels watched for channel points, in priority order |
-| `rule_order` | `Array<PointsRule>` | `accounts:write` | The viewing order, each rule once: a live channel of the list ranks by the first rule that takes it (`SUBSCRIBED` while `subscriber_priority` is on, `MILESTONE_REACHED` for a channel whose goal lowers it, `LIST_ORDER` for what no other rule takes); followed channels come after |
+| `rule_order` | `Array<PointsRule>` | `accounts:write` | The viewing order, each rule once: the live channels of the list compare rule by rule from the first, a rule deciding only between the channels every rule above it ties (`SUBSCRIBED` while `subscriber_priority` is on, `LIST_ORDER` by their place in the list, `MILESTONE_REACHED` for the channels a reached goal set to `LAST` lowers, which no other rule ranks); followed channels come after |
 | `subscriber_priority` | `boolean` | `accounts:write` | Channels the account subscribes to (more channel points) first |
 | `prediction_history` | `boolean` | `accounts:write` | Keep every prediction seen, bet on or not, for `GET /api/predictions/export` |
 | `follows` | `FollowsSettingsType` | `accounts:write` | Followed channels filling a free slot |

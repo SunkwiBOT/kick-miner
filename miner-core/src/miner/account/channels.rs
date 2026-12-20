@@ -8,7 +8,7 @@ pub(super) fn to_domain_category(
         id: category.id.clone(),
         name: category.name.clone(),
         slug: category.slug.clone(),
-        box_art_url: None,
+        box_art_url: category.art_url.clone(),
     }
 }
 
@@ -378,7 +378,8 @@ impl<T: KickApi> AccountMiner<T> {
     pub(super) async fn idle_channel(&self) -> Option<Channel> {
         let now = Timestamp::now();
         let allowed = |channel: &Channel| {
-            !scheduler::idle_refused(&self.settings, self.campaigns.values(), channel, now)
+            !channel.id.eq_ignore_ascii_case(&self.own_channel)
+                && !scheduler::idle_refused(&self.settings, self.campaigns.values(), channel, now)
         };
 
         if let Some(channel) = self

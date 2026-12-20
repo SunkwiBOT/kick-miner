@@ -33,6 +33,12 @@ impl Manager {
         let (categories, channels) =
             crate::kick::channels::search(&http, None, &fragment, None).await?;
 
+        self.box_arts.remember(
+            categories
+                .iter()
+                .map(|category| (category.id.as_str(), category.art_url.as_deref())),
+        );
+
         Ok(crate::api::SearchResponse {
             categories: categories
                 .into_iter()
@@ -40,12 +46,13 @@ impl Manager {
                     id: category.id,
                     name: category.name,
                     slug: category.slug,
-                    box_art_url: None,
+                    box_art_url: category.art_url,
                 })
                 .collect(),
             channels: channels
                 .into_iter()
                 .map(|result| crate::domain::SearchChannel {
+                    id: result.slug.clone(),
                     login: result.slug,
                     display_name: result.display_name,
                     avatar_url: result.avatar_url,

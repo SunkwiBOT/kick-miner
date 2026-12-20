@@ -73,12 +73,21 @@ WHERE owner = ?1 AND platform_account_id = ?2 AND drop_id = ?3
 // ! A row another sign-in left starts over for the new owner: nothing it
 // counted is summed into the new one, and its acknowledgements no longer
 // apply. The revision still grows, so a late acknowledgement can never
-// reach the new row's.
+// reach the new row's. A channel the account's hour does not name yet is
+// left out once it names `MAX_MINUTES_PER_HOUR` channels.
 const ADD: &str = "
 INSERT INTO miner_kit_stats_hours (
     platform, platform_account_id, platform_login, hour, kind, category_id, category_name,
     channel_id, channel_login, minutes, points_earned, revision, sent_revision, owner
-) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, MIN(?10, ?12), MIN(?11, ?13), 1, 0, ?14)
+)
+SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, MIN(?10, ?12), MIN(?11, ?13), 1, 0, ?14
+WHERE EXISTS (
+    SELECT 1 FROM miner_kit_stats_hours
+    WHERE platform = ?1 AND platform_account_id = ?2 AND hour = ?4 AND channel_id = ?8
+) OR (
+    SELECT COUNT(DISTINCT channel_id) FROM miner_kit_stats_hours
+    WHERE platform = ?1 AND platform_account_id = ?2 AND hour = ?4
+) < ?12
 ON CONFLICT (platform, platform_account_id, hour, kind, channel_id) DO UPDATE SET
     platform_login = excluded.platform_login,
     category_id = excluded.category_id,
@@ -135,8 +144,8 @@ impl SqliteStatsQueue {
 }
 
 impl StatsQueue for SqliteStatsQueue {
-    fn add(&self, owner: &str, row: &StatsRow<'_>) -> Result<(), QueueError> {
-        self.connection().prepare_cached(ADD)?.execute(params![
+    fn add(&self, owner: &str, row: &StatsRow<'_>) -> Result<bool, QueueError> {
+        let changed = self.connection().prepare_cached(ADD)?.execute(params![
             row.platform.as_str(),
             row.platform_account_id,
             row.platform_login,
@@ -153,7 +162,7 @@ impl StatsQueue for SqliteStatsQueue {
             owner,
         ])?;
 
-        Ok(())
+        Ok(changed > 0)
     }
 
     fn pending(&self, owner: &str, limit: usize) -> Result<Vec<PendingRow>, QueueError> {

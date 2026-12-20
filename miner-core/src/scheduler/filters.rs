@@ -262,23 +262,43 @@ pub(super) fn row_fit(
     }
 }
 
-// ! The first enabled row taking the campaign, with its position and the
-// campaign's place within it; else the refusal of the first enabled row
-// meant for it, `NotLinked` when only the unlinked row would take it, or
-// `RowOff`.
+// ! « Unlinked categories » is a filter, not only a row: off, or on with « Only my pinned
+// campaigns » for a campaign not pinned, a campaign whose publisher account is not linked is not
+// farmed, whatever other row would take it, unless it is placed by hand.
+fn unlinked_refusal(settings: &AccountSettings, campaign: &Campaign) -> Option<LeftOutReason> {
+    if campaign.link_standing() != LinkStanding::NotLinked
+        || settings.farm.campaign_order.contains(&campaign.id)
+    {
+        return None;
+    }
+
+    let row = settings.farm.row(FarmRowKind::Unlinked)?;
+
+    if !row.enabled {
+        Some(LeftOutReason::NotLinked)
+    } else if row.pinned_only && !settings.farm.pinned(&campaign.id) {
+        Some(LeftOutReason::NotPinned)
+    } else {
+        None
+    }
+}
+
+// ! The refusal of `unlinked_refusal` keeps out; else the first enabled row taking the
+// campaign, with its position and the campaign's place within it; else the refusal of the first
+// enabled row meant for it, or `RowOff`.
 pub fn row_of(
     input: &FarmInput<'_>,
     campaign: &Campaign,
     now: Timestamp,
 ) -> Result<(FarmRowKind, usize, i64), LeftOutReason> {
+    if let Some(refusal) = unlinked_refusal(input.settings, campaign) {
+        return Err(refusal);
+    }
+
     let mut refusal = None;
-    let mut unlinked_off = false;
 
     for (position, row) in input.settings.farm.rows.iter().enumerate() {
         if !row.enabled {
-            unlinked_off |=
-                row.kind == FarmRowKind::Unlinked && row_fit(input, campaign, now, row).is_some();
-
             continue;
         }
 
@@ -291,9 +311,5 @@ pub fn row_of(
         }
     }
 
-    Err(refusal.unwrap_or(if unlinked_off {
-        LeftOutReason::NotLinked
-    } else {
-        LeftOutReason::RowOff
-    }))
+    Err(refusal.unwrap_or(LeftOutReason::RowOff))
 }

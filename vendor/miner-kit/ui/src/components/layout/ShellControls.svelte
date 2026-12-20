@@ -12,7 +12,7 @@
   import { app } from "../../lib/state/app.svelte";
   import { setPreference } from "../../lib/state/preferences.svelte";
   import ThemeButton from "../../platform/ThemeButton.svelte";
-  import { navigate } from "../../lib/state/router";
+  import { openSettingsCard } from "../../lib/state/section-spy.svelte";
   import { run, sessionEnded } from "../../lib/state/session";
   import { toast } from "../../lib/state/toasts";
   import Dialog from "../ui/Dialog.svelte";
@@ -85,7 +85,7 @@
 
   const showPasswordCard = (): void => {
     app.revealPassword = true;
-    navigate(Page.SETTINGS);
+    openSettingsCard(Page.SETTINGS);
   };
 </script>
 

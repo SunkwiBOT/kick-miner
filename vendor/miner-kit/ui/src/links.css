@@ -14,6 +14,23 @@ a picture under it fades out from its edge on the link's side with a mask gradie
   );
 }
 
+/* ! A row of links (`data-row-link`, a positioned row): its own link (`ROW_LINK_SELECTOR`) lays its hit
+area and its focus ring over the whole row, as `STRETCHED_BUTTON_CLASSES` does for a row's button. */
+[data-row-link] :is(a[href], button):not([tabindex="-1"]) {
+  outline: none;
+}
+
+[data-row-link] :is(a[href], button):not([tabindex="-1"])::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+[data-row-link] :is(a[href], button):not([tabindex="-1"]):focus-visible::after {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
 /* ! Opacity, not colour: the separator's own rule (`parts.css`) sets its colour. */
 [data-link-icon-under="before"]::before {
   opacity: 0;

@@ -26,6 +26,9 @@
     // ! Several hints are parts of one line (`Tip`).
     hint?: string | string[];
     size?: BadgeSize;
+    // ! Squeezed below its text, it wraps onto more lines instead of scrolling: a list row whose
+    // badge has a line of its own.
+    wraps?: boolean;
     class?: string;
   };
 
@@ -35,13 +38,20 @@
     icon,
     hint,
     size = BadgeSize.LABEL,
+    wraps = false,
     class: className,
   }: BadgePropsType = $props();
 
   // ! A label stays on one line: a badge squeezed below its text scrolls it instead of cutting it. The
   // sites' weight, so a badge reads the same in the miners and on the sites.
   const classes = $derived(
-    cn(badgeClasses(meaning), "max-w-full font-semibold", BADGE_SIZE_CLASSES[size], className),
+    cn(
+      badgeClasses(meaning),
+      "max-w-full font-semibold",
+      BADGE_SIZE_CLASSES[size],
+      wraps && "h-auto min-h-5 whitespace-normal",
+      className,
+    ),
   );
 
   let overflow = $state(0);
@@ -81,6 +91,14 @@
 
 {#snippet content()}
   {#if icon}<Icon name={icon} size={12} />{/if}
+  {#if wraps}
+    <span class="min-w-0 leading-3.5"><RichText {text} /></span>
+  {:else}
+    {@render scrolled()}
+  {/if}
+{/snippet}
+
+{#snippet scrolled()}
   <!-- ! The padding keeps ink past the line box (Thai marks) inside the clip. -->
   <span class="-m-0.5 min-w-0 overflow-hidden p-0.5 leading-3.5" {@attach measure}>
     <span

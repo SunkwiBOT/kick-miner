@@ -4,6 +4,8 @@
 
 <h1 align="center">Kick Miner</h1>
 
+<h3 align="center"><a href="https://kick-alerts.com/kick-miner/demo">Try the demo</a></h3>
+
 <p align="center">
   <strong>Farm Kick Drops, channel points and gamification challenges on as many accounts as you want, with no browser and no Kick tab open.</strong>
 </p>
@@ -22,9 +24,14 @@
 
 <p align="center">
   <a href="#download"><strong>Download</strong></a> •
+  <a href="https://kick-alerts.com/kick-miner/demo">Try the demo</a> •
   <a href="https://github.com/users/SunkwiBOT/packages/container/package/kick-miner">Docker</a> •
   <a href="https://kick-alerts.com">Kick Alerts 🔔</a> •
   <a href="https://github.com/SunkwiBOT/kick-miner/issues/new">Report a bug</a>
+</p>
+
+<p align="center">
+  <img src="docs/media/en/presentation.avif" alt="Video overview of Kick Miner">
 </p>
 
 > [!NOTE]
@@ -32,7 +39,7 @@
 > [kick-alerts.com](https://kick-alerts.com) account, where the Drops campaigns come from:
 > optional, it refreshes them more often and adds your stats and notifications on Kick Alerts.
 > Signed in, the app sends this computer's system, the app's version and uptime, and each
-> account's Kick name and id. An account's stats are sent only once you turn on its sync.
+> account's Kick name and id. Each account's stats are sent too, unless you turn off its sync.
 
 ## <a name="download"></a>Download
 

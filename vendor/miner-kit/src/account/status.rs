@@ -3,7 +3,7 @@
 // is linked to the product API, from its own task, so farming never waits for
 // it. An account with sync off is listed by id and login only. It carries the
 // site events queued since the last report (`site_events`), and leaves sooner
-// when one is waiting.
+// when one is waiting or the app asks for one (`SiteEvents::wake`).
 
 use std::future::Future;
 use std::pin::Pin;
@@ -451,7 +451,10 @@ impl Heartbeat {
 
     async fn report(&self, online: bool) -> Result<(usize, Vec<ElsewhereNotice>), Error> {
         match self.session.state() {
-            ConnectionState::SignedOut => {
+            ConnectionState::SignedOut
+            | ConnectionState::Unreachable {
+                signed_in: false, ..
+            } => {
                 self.events.clear();
 
                 return Err(Error::SignedOut);
@@ -461,7 +464,10 @@ impl Heartbeat {
 
                 return Err(Error::Revoked);
             }
-            ConnectionState::Connected | ConnectionState::Unreachable { .. } => {}
+            ConnectionState::Connected
+            | ConnectionState::Unreachable {
+                signed_in: true, ..
+            } => {}
         }
 
         let accounts = self.source.accounts().await.map_err(Error::Accounts)?;
@@ -502,14 +508,14 @@ impl Heartbeat {
     }
 
     // ! A fresh sign-in (from signed out or revoked to connected) is told at
-    // once rather than at the next tick, a queued event as soon as the API's
-    // one report a minute allows. Ends with an `online: false` report when
+    // once rather than at the next tick, a queued event or a wake as soon as
+    // the API's one report a minute allows. Ends with an `online: false` report when
     // `cancel` fires, only while the product API answers: an app stopping
     // never waits on a dead site.
     pub async fn run(&self, cancel: CancellationToken) {
         let mut backoff = Backoff::new();
         let mut states = self.session.subscribe();
-        let mut signed_out = !linked(&states.borrow_and_update());
+        let mut signed_out = !states.borrow_and_update().signed_in();
         let mut due = tokio::time::Instant::now() + FIRST_SEND_DELAY;
         let mut last_sent: Option<tokio::time::Instant> = None;
 
@@ -530,7 +536,7 @@ impl Heartbeat {
                     let state = states.borrow_and_update().clone();
                     let signed_in = signed_out && state == ConnectionState::Connected;
 
-                    signed_out = !linked(&state);
+                    signed_out = !state.signed_in();
 
                     if signed_out {
                         self.events.clear();
@@ -581,13 +587,6 @@ fn retried(error: &Error) -> bool {
         Error::Status { status } => *status >= 500,
         error => error.is_unreachable(),
     }
-}
-
-fn linked(state: &ConnectionState) -> bool {
-    matches!(
-        state,
-        ConnectionState::Connected | ConnectionState::Unreachable { .. }
-    )
 }
 
 fn log(outcome: &Result<(), Error>) {

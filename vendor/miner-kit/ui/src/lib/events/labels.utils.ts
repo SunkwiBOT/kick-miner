@@ -32,6 +32,7 @@ export const EVENT_KIND_LABELS: Record<EventKind, () => string> = {
   [EventKind.STREAM_OFFLINE]: () => t.event_kind_stream_offline(),
   [EventKind.SESSION_EXPIRED]: () => t.event_kind_session_expired(),
   [EventKind.LOGIN_COMPLETED]: () => t.event_kind_login_completed(),
+  [EventKind.LOGIN_REFRESHED]: () => t.event_kind_login_refreshed(),
   [EventKind.UPDATE_AVAILABLE]: () => t.event_kind_update_available(),
   [EventKind.VERSION_UPDATED]: () => t.event_kind_version_updated(),
   [EventKind.PAUSED]: () => t.status_paused(),

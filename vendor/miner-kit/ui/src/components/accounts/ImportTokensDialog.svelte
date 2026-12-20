@@ -22,6 +22,7 @@
   import ImportTokensResultStep from "./ImportTokensResultStep.svelte";
   import ImportTokensSettingsStep from "./ImportTokensSettingsStep.svelte";
   import SetupWizard from "./SetupWizard.svelte";
+  import SignInResult from "./SignInResult.svelte";
 
   type ImportTokensDialogPropsType = {
     onclose: () => void;
@@ -160,28 +161,42 @@
   );
 
   // ! Every account this batch actually touched: a brand-new one always,
-  // an already-known one only if the user asked to overwrite its stored
-  // settings too: same scope the "overwrite existing settings" choice
-  // already controls at commit time, carried over to who the setup
-  // wizard configures once the import is done.
+  // one already listed (its sign-in refreshed, as the core tells) only if
+  // the user asked to overwrite its stored settings too: same scope the
+  // "overwrite existing settings" choice already controls at commit time,
+  // carried over to who the setup wizard configures once the import is done.
   const wizardFresh = $derived(
     resultRows.every(
-      ({ line, outcome }) =>
-        outcome.status !== ImportTokenOutcomeKind.IMPORTED || !line.check?.already_added,
+      ({ outcome }) => outcome.status !== ImportTokenOutcomeKind.IMPORTED || !outcome.refreshed,
     ),
   );
   const wizardAccounts = $derived(
     resultRows
       .filter(
-        ({ line, outcome }) =>
+        ({ outcome }) =>
           outcome.status === ImportTokenOutcomeKind.IMPORTED &&
-          (!line.check?.already_added || overwriteExisting),
+          (!outcome.refreshed || overwriteExisting),
       )
       .map(({ outcome }) =>
         outcome.status === ImportTokenOutcomeKind.IMPORTED ? accountOf(outcome.account_id) : null,
       )
       .filter((a): a is AccountSnapshotType => a !== null),
   );
+
+  const signedIn = $derived.by(() => {
+    const only =
+      sentLines.length === 1 && resultRows.length === 1 && !importRunning
+        ? resultRows[0].outcome
+        : null;
+
+    if (only?.status !== ImportTokenOutcomeKind.IMPORTED) {
+      return null;
+    }
+
+    const signedInAccount = accountOf(only.account_id);
+
+    return signedInAccount ? { account: signedInAccount, refreshed: only.refreshed } : null;
+  });
 
   // ! Cancelling a running import leaves the lines it never settled as
   // `PENDING`/`CHECKING` forever (the backend has nothing to flip them
@@ -335,6 +350,14 @@
     bind:actions
     onback={() => (step = ImportStep.LIST)}
     oncommit={commit}
+  />
+{:else if step === ImportStep.RESULT && signedIn}
+  <SignInResult
+    account={signedIn.account}
+    refreshed={signedIn.refreshed}
+    bind:actions
+    {onclose}
+    onconfigure={wizardAccounts.length > 0 ? () => (step = ImportStep.WIZARD) : undefined}
   />
 {:else if step === ImportStep.RESULT}
   <ImportTokensResultStep

@@ -224,7 +224,7 @@ export const relativeTime = (iso: string | undefined, now: number): string => {
   const seconds = Math.round(Math.abs(diff) / SECOND_MS);
   const { minutes, hours, days } = span(diff);
 
-  if (diff < 0) {
+  if (diff < 0 || seconds === 0) {
     if (seconds < 60) {
       return t.time_seconds_ago({ secondsCount: seconds });
     }

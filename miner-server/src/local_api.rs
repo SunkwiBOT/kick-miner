@@ -77,12 +77,14 @@ pub fn route_callers(route: ApiRoute) -> Callers {
         // for the command's own permission on top, once the body is read.
         ApiRoute::Command => Callers::Holding(Permission::AccountsWrite),
         ApiRoute::Catalog => Callers::Holding(Permission::DropsRead),
-        ApiRoute::UpdatesCheck => Callers::Holding(Permission::SettingsRead),
+        ApiRoute::UpdatesCheck | ApiRoute::ViewState => Callers::Holding(Permission::SettingsRead),
         ApiRoute::CheckPastedToken
         | ApiRoute::ImportTokens
         | ApiRoute::KickLoginArm => Callers::Holding(Permission::AccountsWrite),
         ApiRoute::NotificationsPreview => Callers::Holding(Permission::SettingsRead),
-        ApiRoute::AccountSignIn => Callers::Holding(Permission::SettingsWrite),
+        ApiRoute::AccountSignIn | ApiRoute::ViewStateUpdate => {
+            Callers::Holding(Permission::SettingsWrite)
+        }
         ApiRoute::Channel | ApiRoute::ChannelsLookup | ApiRoute::Search | ApiRoute::Follows => {
             Callers::Holding(Permission::DropsRead)
         }
@@ -107,6 +109,7 @@ pub fn command_permission(command: &Command) -> Permission {
         | Command::SetAccountSettings { .. }
         | Command::ReorderAccounts { .. }
         | Command::RefreshAccount { .. }
+        | Command::RefreshInventory { .. }
         | Command::DismissStarPrompt {}
         | Command::DismissWhatsNew {}
         | Command::DismissWelcome {}

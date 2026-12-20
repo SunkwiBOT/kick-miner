@@ -22,17 +22,23 @@ const FOCUSABLE_TAGS: Record<string, true> = {
   TEXTAREA: true,
 };
 
+const MODULE_SELECTOR = "[data-slot='card'], [data-section]";
+// ! One item of a list (a campaign, a channel): ringed alone, never widened to its list's module.
+const ITEM_ATTRIBUTE = "data-spotlight-item";
+
 export const spotlightState = $state({ rect: null as SpotlightRectType | null, run: 0 });
 
 // ! The first target that resolves to something on screen: a string is a selector, a function
-// picks its own element (a row by its text, an ancestor of another target).
+// picks its own element (a row by its text, an ancestor of another target). The ring goes around
+// the whole module the user is sent to, title included, wherever in it the target sits (a
+// setting's row, a list, a group of switches), unless the target is one item of a list.
 const resolve = (targets: readonly SpotlightTargetType[]): Element | null => {
   for (const target of targets) {
     const found = typeof target === "string" ? document.querySelector(target) : target();
     const box = found?.getBoundingClientRect();
 
-    if (box && box.width > 0 && box.height > 0) {
-      return found;
+    if (found && box && box.width > 0 && box.height > 0) {
+      return found.hasAttribute(ITEM_ATTRIBUTE) ? found : (found.closest(MODULE_SELECTOR) ?? found);
     }
   }
 
@@ -102,9 +108,9 @@ export const dismissSpotlight = (): void => {
   spotlightState.run += 1;
 };
 
-// ! Finds the target (by selector or function), scrolls it into view, outlines it while dimming the
-// rest of the screen, and follows it there until dismissed or `SHOW_MS` passes. Returns the element
-// found (or `null`), so a caller can still act on it (focus a field inside it, for instance).
+// ! Finds the target (by selector or function), scrolls its module into view, outlines it while
+// dimming the rest of the screen, and follows it there until dismissed or `SHOW_MS` passes. Returns
+// the element ringed (or `null`), so a caller can still act on it (focus a field inside it).
 export const showSpotlight = async (
   targets: readonly SpotlightTargetType[],
 ): Promise<Element | null> => {

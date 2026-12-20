@@ -13,7 +13,7 @@
 
 /* ! A control, a link or a badge draws its values in its own colour, only bolder, as a tinted
    notice does (`NOTICE_TONE_CLASSES`): `currentColor` resolves on the value itself, so to its
-   parent's colour. */
+   parent's colour. A badge with a tip is the tip's trigger: `data-meaning` marks it. */
 :is(
   button,
   a,
@@ -21,7 +21,8 @@
   [role="menuitem"],
   [role="menuitemcheckbox"],
   [role="menuitemradio"],
-  [data-slot="badge"]
+  [data-slot="badge"],
+  [data-meaning]
 ) {
   --value-color: currentColor;
 }

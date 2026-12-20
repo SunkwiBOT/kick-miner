@@ -14,3 +14,8 @@ export const siteHost = (): string => new URL(siteUrl()).host;
 const SITE_STATS_PATH = "/account/miners";
 
 export const siteStatsUrl = (): string => new URL(SITE_STATS_PATH, siteUrl()).href;
+
+// ! Where the account's name and picture are changed: the app reads them again at each sync.
+const SITE_PROFILE_PATH = "/account/profile";
+
+export const siteProfileUrl = (): string => new URL(SITE_PROFILE_PATH, siteUrl()).href;

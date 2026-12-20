@@ -85,6 +85,8 @@
   {/each}
 {/snippet}
 
+<!-- ! `min-height`: rows leaving before the paddings follow would shrink the scroll for one layout,
+     and the browser would clamp the scroll position there for good. -->
 {#snippet listOf(own: string | undefined)}
   <svelte:element
     this={tag}
@@ -94,6 +96,7 @@
     style:gap="{gap}px"
     style:padding-top="{list.span.before}px"
     style:padding-bottom="{list.span.after}px"
+    style:min-height="{list.span.total}px"
     {@attach list.attach}
   >
     {@render rowsOf()}

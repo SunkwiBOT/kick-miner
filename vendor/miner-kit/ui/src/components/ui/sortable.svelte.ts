@@ -33,16 +33,28 @@ type SortableSourceType<T> = {
 
 export const SORTABLE_FLIP_MS = 180;
 
-// ! An item slides to its new place, unless it comes from farther than the window is tall (a
-// place typed far down): it lands at once, never flying across the list, and a field focused in it
+// ! Only an item whose place in the list changed slides there, and only by moving: one pushed by a
+// row above it growing (a language, a line it gained), or by rows drawn as the list scrolls, stands
+// at once, never squeezed nor stretched to its new size. One from farther than the window is tall (a
+// place typed far down) lands at once too, never flying across the list, and a field focused in it
 // is kept in view where it really stands.
 export const sortableSlide = (
   node: Element,
   rects: { from: DOMRect; to: DOMRect },
-): AnimationConfig =>
-  Math.abs(rects.from.top - rects.to.top) > window.innerHeight
-    ? { duration: 0 }
-    : flip(node, rects, { duration: SORTABLE_FLIP_MS });
+  place: { sortable: Pick<Sortable<unknown>, "slides">; id: string },
+): AnimationConfig => {
+  const { from, to } = rects;
+
+  if (!place.sortable.slides(place.id) || Math.abs(from.top - to.top) > window.innerHeight) {
+    return { duration: 0 };
+  }
+
+  return flip(
+    node,
+    { from: new DOMRect(from.left, from.top, to.width, to.height), to },
+    { duration: SORTABLE_FLIP_MS },
+  );
+};
 
 // ! A new order shows at once and stays until `items` follows it, or this long at most.
 const SETTLE_MS = 2000;
@@ -104,9 +116,24 @@ export class Sortable<T> {
   #liftedId: string | null = null;
   #liftStart: string[] = [];
   #droppedAt = 0;
-  readonly entries = $derived.by(
-    (): SortableEntryType[] => this.#lifted ?? this.shown.map((id) => ({ id })),
-  );
+  // ! Each entry's place when the entries were last read, and the entries that changed place then:
+  // read while the list draws them, before it lays them out anew.
+  #places = new Map<string, number>();
+  #moves = new Set<string>();
+  #forgetting = false;
+  readonly entries = $derived.by((): SortableEntryType[] => {
+    const entries = this.#lifted ?? this.shown.map((id) => ({ id }));
+    const before = this.#places;
+
+    this.#places = new Map(entries.map((entry, index) => [entry.id, index]));
+    this.#moves = new Set(
+      entries
+        .filter((entry, index) => before.has(entry.id) && before.get(entry.id) !== index)
+        .map((entry) => entry.id),
+    );
+
+    return entries;
+  });
 
   // ! The entries drawn, from `start` in `entries`.
   readonly start = $derived.by(() => this.#source.window?.().span.start ?? 0);
@@ -176,6 +203,21 @@ export class Sortable<T> {
 
   constructor(source: SortableSourceType<T>) {
     this.#source = source;
+  }
+
+  // ! Whether the entry changed place in the list's last move. The list lays every entry out at
+  // once and asks for each of them in turn: the moves are forgotten once all were asked, so a
+  // later layout (a row grown, rows drawn on scroll) moves nothing.
+  slides(id: string): boolean {
+    if (this.#moves.size > 0 && !this.#forgetting) {
+      this.#forgetting = true;
+      queueMicrotask(() => {
+        this.#moves = new Set();
+        this.#forgetting = false;
+      });
+    }
+
+    return this.#moves.has(id);
   }
 
   #pass(): SortableEntryType[] {

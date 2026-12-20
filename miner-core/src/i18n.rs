@@ -309,6 +309,7 @@ pub fn kind_label(language: &str, kind: EventKind) -> String {
         EventKind::StreamOffline => "event_kind_stream_offline",
         EventKind::SessionExpired => "event_kind_session_expired",
         EventKind::LoginCompleted => "event_kind_login_completed",
+        EventKind::LoginRefreshed => "event_kind_login_refreshed",
         EventKind::UpdateAvailable => "event_kind_update_available",
         EventKind::VersionUpdated => "event_kind_version_updated",
         EventKind::Paused => "event_kind_paused",
@@ -494,13 +495,18 @@ pub fn event_text(language: &str, event: &MinerEvent) -> String {
             Some(BetResult::Refund) => say("ev_bet_refund", &[]),
             None => None,
         },
-        EventKind::LoginCompleted => {
+        EventKind::LoginCompleted | EventKind::LoginRefreshed => {
             let login = context
                 .account_name
                 .as_deref()
                 .unwrap_or(event.account_login.as_str());
+            let key = if event.kind == EventKind::LoginRefreshed {
+                "ev_login_refreshed"
+            } else {
+                "ev_login"
+            };
 
-            say("ev_login", &[("login", login)])
+            say(key, &[("login", login)])
         }
         EventKind::SessionExpired => say("ev_session_expired", &[]),
         EventKind::UpdateAvailable => context
@@ -747,6 +753,7 @@ pub fn notice_text(language: &str, event: &MinerEvent, channel: Option<&str>) ->
         }
         EventKind::SessionExpired => say("ev_notice_session_expired", &[]),
         EventKind::LoginCompleted => say("ev_notice_login", &[]),
+        EventKind::LoginRefreshed => say("ev_notice_login_refreshed", &[]),
         EventKind::Error => {
             let message = event_text(language, event);
 

@@ -30,7 +30,7 @@ use crate::api::{
 };
 use crate::catalog::Catalog;
 use crate::config::{AccountSettings, ExclusionList, StreamerSettings};
-use crate::domain::{Campaign, Channel, PointsState};
+use crate::domain::{BoxArts, Campaign, Channel, PointsState};
 use crate::drops_api;
 use crate::error::{Error, ErrorCode, Result};
 use crate::events::{EventContext, EventKind, MinerEvent, MinerKind, Notice, StopReason};
@@ -87,6 +87,9 @@ impl ReadRetry {
     }
 }
 const SESSION_PROBE_INTERVAL: Duration = Duration::from_secs(15 * 60);
+// ! The account's own name and picture, from the session probe, are taken again at start, at
+// each « Refresh the account now » and otherwise once a day.
+const PROFILE_INTERVAL: Duration = Duration::from_secs(24 * 60 * 60);
 const CHANNELS_INTERVAL: Duration = Duration::from_secs(90);
 // ! Two accounts read the same channel's change at most a channel read and a pass's phase and
 // drift apart.
@@ -94,6 +97,9 @@ pub(crate) const STREAM_CHANGE_SPREAD: Duration =
     CHANNELS_INTERVAL.saturating_add(TICK.saturating_mul(2));
 const PROGRESS_ACTIVE_INTERVAL: Duration = Duration::from_secs(60);
 const PROGRESS_IDLE_INTERVAL: Duration = Duration::from_secs(5 * 60);
+// ! A read asked by hand waits this long after the last one: clicks never turn into a burst of
+// progress reads Kick could throttle.
+const INVENTORY_MANUAL_GAP: jiff::SignedDuration = jiff::SignedDuration::from_mins(1);
 const GAMIFICATION_INTERVAL: Duration = Duration::from_secs(5 * 60);
 const POINTS_INTERVAL: Duration = Duration::from_secs(5 * 60);
 const FOLLOWS_INTERVAL: Duration = Duration::from_secs(30 * 60);
@@ -134,7 +140,11 @@ const LIVE_LOOKUP_LIMIT: u32 = 10;
 
 #[derive(Debug)]
 pub enum AccountCommand {
+    // ! « Refresh the account now »: everything the account reads at start, read again.
     Refresh,
+    RefreshInventory(oneshot::Sender<Result<()>>),
+    // ! A new campaign list: the account's own reads are left alone.
+    CatalogChanged,
     ClaimDrop(String, oneshot::Sender<Result<()>>),
     Session(oneshot::Sender<Result<()>>),
 }
@@ -186,6 +196,7 @@ pub struct AccountContext {
     pub store: Store,
     pub http: Arc<KickHttp>,
     pub catalog: Arc<RwLock<Catalog>>,
+    pub box_arts: BoxArts,
     pub spread_rank: usize,
     pub events: broadcast::Sender<MinerEvent>,
     pub stats: AccountStats,
@@ -196,6 +207,7 @@ pub struct AccountContext {
     pub site_account: Arc<crate::account::SiteAccount>,
     // ! The device's clock against Kick's: one for every account.
     pub clock: &'static miner_kit::clock::Clock,
+    pub logs: miner_kit::logs::LogBuffer,
 }
 
 struct AccountMiner<T> {
@@ -227,6 +239,7 @@ struct AccountMiner<T> {
     linked_state: HashMap<String, (bool, Option<String>)>,
     progress: HashMap<(String, String), DropProgress>,
     progress_at: Option<tokio::time::Instant>,
+    progress_read_at: Option<Timestamp>,
     progress_retry: ReadRetry,
     // ! The last time any campaign's Drop progress moved; `rotate_stalled_channel`
     // compares it against `CHANNEL_STALL_MINUTES`.
@@ -276,6 +289,8 @@ struct AccountMiner<T> {
     // ! The live points channels the last plan left unwatched, as told in the
     // journal: only a change is told again.
     points_paused: Vec<PausedStreamer>,
+    own_channel: String,
+    own_channel_told: bool,
     snapshot: watch::Sender<AccountSnapshot>,
     slots: Vec<ActiveSlot>,
     viewer_events: mpsc::Receiver<(u64, ViewerEvent)>,
@@ -285,6 +300,7 @@ struct AccountMiner<T> {
     login_checked_at: Option<tokio::time::Instant>,
     // ! Probes of a refused session since the sign-in was asked: each one waits twice as long.
     login_probes: u32,
+    profile_at: Option<tokio::time::Instant>,
     quiet_window: bool,
     bets: bets::Bets,
     chat: Option<Chat>,
@@ -309,6 +325,7 @@ pub fn spawn(
         Some(record.id.clone()),
     );
     let (mut miner, snapshot) = AccountMiner::new(record, context, client.clone(), cancel.clone());
+    miner.own_channel = credential.identity.own_channel();
     let id = miner.id.clone();
     let task = tokio::spawn(async move { miner.run(receiver, settings_changes).await });
 
@@ -333,6 +350,7 @@ impl<T: KickApi> AccountMiner<T> {
         let initial = AccountSnapshot {
             id: record.id.clone(),
             login: record.login.clone(),
+            own_channel: None,
             display_name: record.display_name.clone(),
             source: record.source,
             avatar_url: record.avatar_url.clone(),
@@ -350,6 +368,8 @@ impl<T: KickApi> AccountMiner<T> {
             refused_claims: vec![],
             drop_dates: HashMap::new(),
             gamification: GamificationView::default(),
+            inventory_read_at: None,
+            next_inventory_refresh_at: None,
             stats: context.stats.clone(),
             updated_at: Timestamp::now(),
             // ! Overwritten centrally by `Manager::snapshot`, never known this early.
@@ -402,6 +422,7 @@ impl<T: KickApi> AccountMiner<T> {
             linked_state: HashMap::new(),
             progress: HashMap::new(),
             progress_at: None,
+            progress_read_at: None,
             progress_retry: ReadRetry::default(),
             drop_credit_at: Timestamp::now(),
             sleep_watch: miner_kit::clock::SleepWatch::default(),
@@ -430,6 +451,8 @@ impl<T: KickApi> AccountMiner<T> {
             last_queue: Vec::new(),
             last_left_out: Vec::new(),
             points_paused: Vec::new(),
+            own_channel: String::new(),
+            own_channel_told: false,
             snapshot,
             slots: Vec::new(),
             viewer_events,
@@ -438,13 +461,32 @@ impl<T: KickApi> AccountMiner<T> {
             session_valid_at: None,
             login_checked_at: None,
             login_probes: 0,
+            profile_at: None,
             quiet_window,
             bets: bets::Bets::default(),
             chat: None,
             mentioned_at: HashMap::new(),
         };
 
+        miner.remember_settings_box_arts();
+
         (miner, receiver)
+    }
+
+    fn remember_settings_box_arts(&self) {
+        let farm = &self.settings.farm.priority_categories;
+        let excluded = self
+            .settings
+            .exclusions
+            .categories
+            .iter()
+            .map(|e| &e.category);
+
+        self.context.box_arts.remember(
+            farm.iter()
+                .chain(excluded)
+                .filter_map(|entry| Some((entry.id.as_deref()?, entry.box_art_url.as_deref()))),
+        );
     }
 
     fn emit(&mut self, kind: EventKind, title: impl Into<String>) -> MinerEvent {
@@ -614,9 +656,21 @@ impl<T: KickApi> AccountMiner<T> {
             Wake::Settings(settings) => self.apply_settings(*settings).await,
             Wake::QuietWindow(active) => self.apply_quiet_window(active).await,
             Wake::Command(AccountCommand::Refresh) => {
+                self.profile_at = None;
                 self.progress_at = None;
                 self.channels_at = None;
                 self.tick().await;
+            }
+            Wake::Command(AccountCommand::CatalogChanged) => {
+                self.progress_at = None;
+                self.channels_at = None;
+                self.tick().await;
+            }
+            Wake::Command(AccountCommand::RefreshInventory(reply)) => {
+                let read = self.refresh_inventory_asked().await;
+
+                self.push_snapshot();
+                let _ = reply.send(read);
             }
             Wake::Command(AccountCommand::ClaimDrop(drop_id, reply)) => {
                 let _ = reply.send(self.claim_drop_id(&drop_id).await);
@@ -651,13 +705,20 @@ impl<T: KickApi> AccountMiner<T> {
             || self.settings.farms_campaigns() != settings.farms_campaigns()
             || self.settings.farms_points() != settings.farms_points()
             || self.settings.slots_mode != settings.slots_mode;
+        // ! Drops turned on reads the inventory at once, not at the next pass.
+        let reads_changed = self.settings.farms_campaigns() != settings.farms_campaigns();
 
         self.settings = settings;
+        self.remember_settings_box_arts();
         self.forget_changed_milestones();
         self.apply_mining_transition(was_mining).await;
 
         if channels_changed {
             self.channels_at = None;
+        }
+
+        if reads_changed {
+            self.progress_at = None;
         }
 
         self.tick().await;
@@ -777,24 +838,21 @@ impl<T: KickApi> AccountMiner<T> {
         }
 
         let now = tokio::time::Instant::now();
-        let progress_interval = if self.has_drop_slot() {
-            PROGRESS_ACTIVE_INTERVAL
-        } else {
-            PROGRESS_IDLE_INTERVAL
-        };
 
         if self
             .progress_at
-            .is_none_or(|at| now.duration_since(at) >= progress_interval)
+            .is_none_or(|at| now.duration_since(at) >= self.progress_interval())
             && self.progress_retry.due(now)
         {
-            if let Err(error) = self.refresh_progress().await {
-                self.progress_retry.failed(now, progress_interval, &error);
-                self.handle_error(error).await;
-            } else {
+            // ! An account not farming Drops never reads its inventory: nothing it holds is
+            // claimed automatically with Drops off. Its campaign list still comes from the
+            // catalogue: the idle watch and the points pause keep their streams out by it.
+            if !self.settings.farms_campaigns() {
+                self.rebuild_campaigns().await;
                 self.progress_at = Some(now);
-                self.progress_retry.succeeded();
                 self.forget_stale_state();
+            } else if let Err(error) = self.read_progress(now).await {
+                self.handle_error(error).await;
             }
         }
 
@@ -894,6 +952,66 @@ impl<T: KickApi> AccountMiner<T> {
         }
 
         stopped
+    }
+
+    fn progress_interval(&self) -> Duration {
+        if self.has_drop_slot() {
+            PROGRESS_ACTIVE_INTERVAL
+        } else {
+            PROGRESS_IDLE_INTERVAL
+        }
+    }
+
+    async fn read_progress(&mut self, now: tokio::time::Instant) -> Result<()> {
+        let read = self.refresh_progress().await;
+
+        match &read {
+            Ok(()) => {
+                self.progress_at = Some(now);
+                self.progress_read_at = Some(Timestamp::now());
+                self.progress_retry.succeeded();
+                self.forget_stale_state();
+            }
+            Err(error) => self
+                .progress_retry
+                .failed(now, self.progress_interval(), error),
+        }
+
+        read
+    }
+
+    async fn refresh_inventory_asked(&mut self) -> Result<()> {
+        if self
+            .next_inventory_refresh_at()
+            .is_some_and(|next| Timestamp::now() < next)
+        {
+            return Err(Error::ActionRateLimited);
+        }
+
+        if self.status == AccountStatus::LoginRequired {
+            return Err(Error::Unauthorized);
+        }
+
+        if let Err(error) = self.ensure_session().await {
+            if error == Error::Unauthorized {
+                self.require_login().await;
+            }
+
+            return Err(error);
+        }
+
+        let read = self.read_progress(tokio::time::Instant::now()).await;
+
+        if let Err(error) = &read {
+            self.handle_error(error.clone()).await;
+        }
+
+        read
+    }
+
+    fn next_inventory_refresh_at(&self) -> Option<Timestamp> {
+        self.progress_read_at
+            .and_then(|at| at.checked_add(INVENTORY_MANUAL_GAP).ok())
     }
 
     // ! Session-long bookkeeping keeps only what the account still knows: campaigns still read.

@@ -174,6 +174,8 @@ fn main() {
             export_predictions_file,
             history_stats,
             history_curve,
+            view_state,
+            update_view_state,
             logs,
             requests,
             close_window,

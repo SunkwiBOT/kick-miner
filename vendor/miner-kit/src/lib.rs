@@ -24,6 +24,7 @@ pub mod tz;
 pub mod updates;
 pub mod upgrade;
 pub mod vault;
+pub mod view_state;
 pub mod whats_new;
 
 mod app;

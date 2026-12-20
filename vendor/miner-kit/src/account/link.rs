@@ -73,6 +73,7 @@ pub enum AccountConnection {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional))]
         last_catalogue_at: Option<Timestamp>,
+        signed_in: bool,
     },
     Revoked,
 }
@@ -154,6 +155,13 @@ pub struct AccountView<P> {
     pub profile: Option<AccountProfile>,
 }
 
+// ! The profile shown, with its picture's address on the site: a picture that did not change there
+// is not fetched again at each read.
+struct KnownProfile {
+    shown: AccountProfile,
+    avatar_source: Option<String>,
+}
+
 impl<P> Default for AccountView<P> {
     fn default() -> Self {
         Self {
@@ -173,9 +181,11 @@ impl From<ConnectionState> for AccountConnection {
             ConnectionState::Unreachable {
                 since,
                 last_catalogue_at,
+                signed_in,
             } => Self::Unreachable {
                 since,
                 last_catalogue_at,
+                signed_in,
             },
             ConnectionState::Revoked => Self::Revoked,
         }
@@ -268,7 +278,7 @@ pub struct Link<S, P> {
     active: RwLock<Option<Active>>,
     sign_in: Mutex<Option<SignInFlow<P>>>,
     flows: AtomicU64,
-    profile: Mutex<Option<AccountProfile>>,
+    profile: Mutex<Option<KnownProfile>>,
     owner: StatsOwner,
     // ! Kept across locks: the heartbeat of each unlock empties it.
     site_events: SiteEvents,
@@ -364,16 +374,23 @@ impl<S: LinkStore, P: Clone + Send + 'static> Link<S, P> {
     // ! Queued only while linked (connected, or the site out of reach for a
     // while): signed out, revoked or locked, the event is dropped.
     pub fn send_event(&self, event: SiteEvent) {
-        let linked = self.session().is_some_and(|session| {
-            matches!(
-                session.state(),
-                ConnectionState::Connected | ConnectionState::Unreachable { .. }
-            )
-        });
+        let linked = self
+            .session()
+            .is_some_and(|session| session.state().signed_in());
 
         if linked {
             self.site_events.push(event);
         }
+    }
+
+    // ! The live status goes out as soon as the API's one report a minute allows, for a change the
+    // site should show now (an account's sync switch). Signed out, the report sends nothing.
+    pub fn wake_status(&self) {
+        self.site_events.wake();
+    }
+
+    pub fn site_events(&self) -> SiteEvents {
+        self.site_events.clone()
     }
 
     // ! Called once the vault is unlocked; `last_catalogue_at` dates the
@@ -483,10 +500,7 @@ impl<S: LinkStore, P: Clone + Send + 'static> Link<S, P> {
     // ! The stored owner of a sign-in that goes on; one made for a sign-in
     // from before stats had owners. Signed out or revoked, none.
     fn stats_owner(&self, state: &ConnectionState) -> Option<String> {
-        if !matches!(
-            state,
-            ConnectionState::Connected | ConnectionState::Unreachable { .. }
-        ) {
+        if !state.signed_in() {
             return None;
         }
 
@@ -587,7 +601,9 @@ impl<S: LinkStore, P: Clone + Send + 'static> Link<S, P> {
             sign_in: locked(&self.sign_in)
                 .as_ref()
                 .and_then(|flow| flow.view.clone()),
-            profile: locked(&self.profile).clone(),
+            profile: locked(&self.profile)
+                .as_ref()
+                .map(|known| known.shown.clone()),
         }
     }
 
@@ -597,10 +613,7 @@ impl<S: LinkStore, P: Clone + Send + 'static> Link<S, P> {
             .map(|active| (active.session.clone(), active.cancel.clone()))
             .ok_or(Error::Locked)?;
 
-        if matches!(
-            session.state(),
-            ConnectionState::Connected | ConnectionState::Unreachable { .. }
-        ) {
+        if session.state().signed_in() {
             return Err(Error::AlreadySignedIn);
         }
 
@@ -768,70 +781,88 @@ impl<S: LinkStore, P: Clone + Send + 'static> Link<S, P> {
         }
     }
 
-    // ! Each state change is a snapshot change; each return to `Connected`
-    // fills in what an outage or a sign-in left missing.
+    // ! Each state change is a snapshot change. While `Connected`, the profile is read at once and
+    // again every `SYNC_INTERVAL`: a name or a picture changed on the site shows without a new
+    // sign-in.
     async fn follow(self: Arc<Self>, session: Session, stats: Stats, cancel: CancellationToken) {
         let mut states = session.subscribe();
 
         loop {
             let state = states.borrow_and_update().clone();
+            let connected = matches!(state, ConnectionState::Connected);
 
             self.changed.notify_waiters();
-            self.tell_signed_in(matches!(
-                state,
-                ConnectionState::Connected | ConnectionState::Unreachable { .. }
-            ));
+            self.tell_signed_in(state.signed_in());
 
-            match state {
-                ConnectionState::Connected => {
-                    tokio::select! {
-                        () = cancel.cancelled() => return,
-                        () = self.complete_account(&session) => {}
-                    }
-                }
-                ConnectionState::SignedOut | ConnectionState::Revoked => {
-                    *locked(&self.profile) = None;
-                    self.end_stats_owner(&stats).await;
-                }
-                ConnectionState::Unreachable { .. } => {}
+            if matches!(state, ConnectionState::SignedOut | ConnectionState::Revoked) {
+                *locked(&self.profile) = None;
+                self.end_stats_owner(&stats).await;
             }
 
-            tokio::select! {
-                () = cancel.cancelled() => return,
-                changed = states.changed() => {
-                    if changed.is_err() {
-                        return;
+            loop {
+                if connected {
+                    tokio::select! {
+                        () = cancel.cancelled() => return,
+                        () = self.read_profile(&session) => {}
+                    }
+                }
+
+                tokio::select! {
+                    () = cancel.cancelled() => return,
+                    () = tokio::time::sleep(SYNC_INTERVAL), if connected => {}
+                    changed = states.changed() => {
+                        if changed.is_err() {
+                            return;
+                        }
+
+                        break;
                     }
                 }
             }
         }
     }
 
-    async fn complete_account(&self, session: &Session) {
-        if locked(&self.profile).is_none() {
-            match session.me().await {
-                Ok(profile) => {
-                    let avatar_url = match profile.avatar_url {
-                        Some(address) => {
-                            super::avatar::fetch(
-                                &address,
-                                &self.config.site_url,
-                                &self.config.user_agent,
-                                &self.route(),
-                            )
-                            .await
-                        }
-                        None => None,
-                    };
+    async fn read_profile(&self, session: &Session) {
+        let profile = match session.me().await {
+            Ok(profile) => profile,
+            Err(error) => {
+                tracing::debug!(%error, "the account profile not read");
 
-                    *locked(&self.profile) = Some(AccountProfile {
-                        display_name: profile.display_name,
-                        avatar_url,
-                    });
-                    self.changed.notify_waiters();
-                }
-                Err(error) => tracing::debug!(%error, "the account profile not read"),
+                return;
             }
+        };
+        let kept_avatar = locked(&self.profile)
+            .as_ref()
+            .filter(|known| known.avatar_source == profile.avatar_url)
+            .and_then(|known| known.shown.avatar_url.clone());
+        let avatar_url = match (kept_avatar, &profile.avatar_url) {
+            (Some(kept), _) => Some(kept),
+            (None, Some(address)) => {
+                super::avatar::fetch(
+                    address,
+                    &self.config.site_url,
+                    &self.config.user_agent,
+                    &self.route(),
+                )
+                .await
+            }
+            (None, None) => None,
+        };
+        let shown = AccountProfile {
+            display_name: profile.display_name,
+            avatar_url,
+        };
+        let mut known = locked(&self.profile);
+        let changed = known.as_ref().is_none_or(|known| known.shown != shown);
+
+        *known = Some(KnownProfile {
+            shown,
+            avatar_source: profile.avatar_url,
+        });
+        drop(known);
+
+        if changed {
+            self.changed.notify_waiters();
         }
     }
 }

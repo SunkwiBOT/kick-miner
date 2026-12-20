@@ -5,15 +5,14 @@
   import { refreshWhenBack } from "../../../lib/accounts/refresh.utils";
   import { t } from "../../../lib/i18n/i18n.svelte";
   import { categoryLine, lineCategories } from "../../../lib/catalogue/categories.utils";
-  import LinkBadge from "../../catalogue/LinkBadge.svelte";
-  import { LinkFacet } from "../../../lib/accounts/campaign-groups.constants";
   import EmptyState from "../../ui/EmptyState.svelte";
   import ExternalButton from "../../ui/ExternalButton.svelte";
   import List from "../../ui/List.svelte";
   import ListRow from "../../ui/ListRow.svelte";
   import Panel from "../../ui/Panel.svelte";
   import RewardThumb from "../../ui/RewardThumb.svelte";
-  import { ButtonSize, ButtonVariant } from "../../ui/button.constants";
+  import TextButton from "../../ui/TextButton.svelte";
+  import { ButtonSize, ButtonType, ButtonVariant } from "../../ui/button.constants";
   import { IconName } from "../../../lib/icons.constants";
   import { ThumbSize } from "../../ui/picture.constants";
   import { followCampaignLink } from "../../../lib/links/links.utils";
@@ -60,7 +59,15 @@
                 onfollow={() => refreshWhenBack(account.id)}
               />
             {:else}
-              <LinkBadge link={LinkFacet.NOT_LINKED} />
+              <TextButton
+                label={t.campaign_link_game()}
+                icon={IconName.LINK}
+                variant={ButtonVariant.OUTLINE}
+                size={ButtonSize.SM}
+                type={ButtonType.BUTTON}
+                disabled={true}
+                reason={t.campaign_link_none()}
+              />
             {/if}
           {/snippet}
         </ListRow>

@@ -51,6 +51,7 @@ impl Manager {
                 armed: true,
                 deadline: Some(deadline),
                 completed_account_id: None,
+                refreshed: false,
             },
             nonce: nonce.to_string(),
         })
@@ -89,18 +90,24 @@ impl Manager {
             *state = None;
         }
 
-        let completed_account_id = locked(&self.kick_login_completed).clone();
+        let completed = locked(&self.kick_login_completed).clone();
+        let refreshed = completed
+            .as_ref()
+            .is_some_and(|signed_in| signed_in.refreshed);
+        let completed_account_id = completed.map(|signed_in| signed_in.account_id);
 
         match state.as_ref() {
             Some(arming) => KickLoginStatus {
                 armed: true,
                 deadline: Some(arming.deadline),
                 completed_account_id,
+                refreshed,
             },
             None => KickLoginStatus {
                 armed: false,
                 deadline: None,
                 completed_account_id,
+                refreshed,
             },
         }
     }
@@ -118,7 +125,7 @@ impl Manager {
         entrance: &KickLoginEntrance,
         nonce: &str,
         token: &str,
-    ) -> Result<String> {
+    ) -> Result<SignedIn> {
         let epoch = {
             let mut state = locked(&self.kick_login);
             let now = Timestamp::now();
@@ -145,8 +152,8 @@ impl Manager {
             *state = None;
             self.next_kick_login_epoch();
 
-            if let Ok(id) = &outcome {
-                *locked(&self.kick_login_completed) = Some(id.clone());
+            if let Ok(signed_in) = &outcome {
+                *locked(&self.kick_login_completed) = Some(signed_in.clone());
             }
         }
 
@@ -158,7 +165,7 @@ impl Manager {
 
     // ! Only into the session the nonce opened, still open: one closed or
     // replaced while Kick answered never gets the account.
-    async fn land_kick_login(self: &Arc<Self>, epoch: u64, token: &str) -> Result<String> {
+    async fn land_kick_login(self: &Arc<Self>, epoch: u64, token: &str) -> Result<SignedIn> {
         within_token_line_max(token)?;
         self.vault()?;
 
@@ -225,7 +232,7 @@ impl Manager {
         token: String,
         outcome: LoginOutcome<'_>,
         cancel: &CancellationToken,
-    ) -> Result<Option<String>> {
+    ) -> Result<Option<SignedIn>> {
         let Some(_vault_user) = self.vault_user(Some(cancel)).await else {
             return Ok(None);
         };
@@ -249,29 +256,35 @@ impl Manager {
             // meanwhile is kept.
             let _settings = self.account_settings.lock().await;
 
-            self.signed_in_record(&session, outcome).and_then(|record| {
-                let credential = Credential {
-                    token,
-                    identity: session,
-                };
+            self.signed_in_record(&session, outcome)
+                .and_then(|(record, refreshed)| {
+                    let credential = Credential {
+                        token,
+                        identity: session,
+                    };
 
-                self.store.save_signed_in(&record, &credential, &vault)?;
+                    self.store.save_signed_in(&record, &credential, &vault)?;
 
-                Ok(record)
-            })
+                    Ok((record, refreshed))
+                })
         };
         // ! On a failed write nothing changed: the account that was running
         // runs again as it was.
         let started = self.spawn_account(&id, &vault).await;
-        let record = saved?;
+        let (record, refreshed) = saved?;
 
         started?;
 
+        let (kind, message) = if refreshed {
+            (EventKind::LoginRefreshed, "sign-in refreshed")
+        } else {
+            (EventKind::LoginCompleted, "signed in")
+        };
         let event = MinerEvent::new(
             &id,
             &record.login,
-            EventKind::LoginCompleted,
-            format!("{} signed in", record.login),
+            kind,
+            format!("{} {message}", record.login),
         )
         .context(EventContext {
             account_name: Some(record.display_name),
@@ -281,19 +294,21 @@ impl Manager {
 
         record_event(&self.store, &self.events, event);
 
-        Ok(Some(id))
+        Ok(Some(SignedIn {
+            account_id: id,
+            refreshed,
+        }))
     }
 
     fn signed_in_record(
         &self,
         session: &crate::kick::auth::Session,
         outcome: LoginOutcome<'_>,
-    ) -> Result<AccountRecord> {
+    ) -> Result<(AccountRecord, bool)> {
         let id = session.user_id.to_string();
         let existing = self.store.account(&id)?;
         let position = self.store.accounts()?.len() as i64;
-
-        Ok(AccountRecord {
+        let record = AccountRecord {
             id,
             login: session.username.clone(),
             display_name: session.username.clone(),
@@ -314,6 +329,8 @@ impl Manager {
             // account signed in again through another flow shows the source
             // of its current session, not the one it was first added with.
             source: outcome.source,
-        })
+        };
+
+        Ok((record, existing.is_some()))
     }
 }

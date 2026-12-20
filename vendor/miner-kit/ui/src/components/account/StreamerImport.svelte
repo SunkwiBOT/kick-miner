@@ -5,7 +5,8 @@
   import type { ImportActionType, ImportCandidateType } from "../../lib/accounts/import.svelte";
   import type { AccountSnapshotType } from "../../lib/bindings/AccountSnapshotType";
   import type { ChannelType } from "../../lib/bindings/ChannelType";
-  import { ensureChannels, isLive } from "../../lib/channels/channels.svelte";
+  import { ensureChannels, isLive, knownChannels } from "../../lib/channels/channels.svelte";
+  import { ownedByAny } from "../../lib/accounts/own-channel";
   import { t } from "../../lib/i18n/i18n.svelte";
   import { strong } from "../../lib/text.utils";
   import CheckList from "../ui/CheckList.svelte";
@@ -17,8 +18,10 @@
   import PasteImport from "./import/PasteImport.svelte";
   import SearchImport from "./import/SearchImport.svelte";
 
+  // ! `owners`: the accounts the channels go to, none of them offered its own channel.
   type StreamerImportPropsType = {
     target: AccountSnapshotType;
+    owners: AccountSnapshotType[];
     existing: string[];
     onadd: (logins: string[], channels: ChannelType[]) => void;
     searchable: boolean;
@@ -27,7 +30,7 @@
     start?: ImportSource;
   };
 
-  let { target, existing, onadd, searchable, start }: StreamerImportPropsType = $props();
+  let { target, owners, existing, onadd, searchable, start }: StreamerImportPropsType = $props();
 
   let source = $state<ImportSource>(
     untrack(() => start ?? (searchable ? ImportSource.SEARCH : ImportSource.PASTE)),
@@ -56,7 +59,13 @@
         return null;
     }
   });
-  const candidates = $derived((offered ?? []).filter((c) => !existing.includes(c.login)));
+  const candidates = $derived(
+    (offered ?? []).filter(
+      (c) =>
+        !existing.includes(c.login) &&
+        !ownedByAny(owners, (c.channel ?? knownChannels[c.login])?.id),
+    ),
+  );
 
   $effect(() => {
     ensureChannels(candidates.filter((c) => !c.channel).map((c) => c.login));
@@ -133,7 +142,7 @@
   />
 
   {#if searchable}
-    <SearchImport open={source === ImportSource.SEARCH} {existing} {onadd} />
+    <SearchImport open={source === ImportSource.SEARCH} {owners} {existing} {onadd} />
   {/if}
   <PasteImport bind:this={paste} open={source === ImportSource.PASTE} {existing} />
   <AccountImport bind:this={fromAccount} open={source === ImportSource.ACCOUNT} {target} />

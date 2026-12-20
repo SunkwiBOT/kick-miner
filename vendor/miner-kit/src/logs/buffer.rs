@@ -57,6 +57,20 @@ impl LogBuffer {
         ring.lines.push_back(LogLine { id, ..line });
     }
 
+    // ! An account renamed on its platform keeps its earlier lines: they are told under its new
+    // name, as its later ones are, so a filter on the account and the export find them all.
+    pub fn rename_account(&self, from: &str, to: &str) {
+        let mut ring = crate::sync::locked(&self.ring);
+
+        for line in ring
+            .lines
+            .iter_mut()
+            .filter(|line| line.account.as_deref() == Some(from))
+        {
+            to.clone_into(line.account.get_or_insert_default());
+        }
+    }
+
     pub fn page(&self, filter: &LogFilter, before_id: Option<u64>, limit: usize) -> LogPage {
         let ring = crate::sync::locked(&self.ring);
         let mut older = ring

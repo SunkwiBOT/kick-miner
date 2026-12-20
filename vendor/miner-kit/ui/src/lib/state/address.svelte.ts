@@ -11,6 +11,13 @@ export const address = $state({
 
 export const queryParams = (): URLSearchParams => new URLSearchParams(address.query);
 
+let written: (() => void) | null = null;
+
+// ! Told of every change of a page's own query or section, once the address holds it.
+export const followAddressWrites = (listener: () => void): void => {
+  written = listener;
+};
+
 const write = (query: URLSearchParams, section: string): void => {
   const text = query.toString();
   const search = text ? `?${text}` : "";
@@ -22,6 +29,7 @@ const write = (query: URLSearchParams, section: string): void => {
 
   address.query = search;
   address.section = section;
+  written?.();
 };
 
 export const replaceQuery = (change: (query: URLSearchParams) => void): void => {

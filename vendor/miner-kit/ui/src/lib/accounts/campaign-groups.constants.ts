@@ -1,7 +1,7 @@
 import { AccountStatus } from "../bindings/AccountStatus";
 import { LeftOutReason } from "../bindings/LeftOutReason";
 import { RouteParam } from "../state/routes.constants";
-import type { TabGroupType } from "../state/tabs.utils";
+import type { FilterGroupType, TabGroupType } from "../state/tabs.utils";
 import {
   PLATFORM_CAMPAIGN_FACETS,
   PLATFORM_CAMPAIGN_STATES,
@@ -27,6 +27,12 @@ export const CAMPAIGN_GROUP_PARAM: TabGroupType<CampaignGroup> = {
     [CampaignGroup.TO_MINE]: "to-mine",
     [CampaignGroup.BLOCKED]: "blocked",
   },
+};
+
+// ! The campaigns' facets a list shows (each a `facetKey`), every one when absent.
+export const CAMPAIGN_FACET_FILTER: FilterGroupType<string> = {
+  param: RouteParam.FACET,
+  slug: (key) => key.toLowerCase(),
 };
 
 const SHARED_CAMPAIGN_STATES = {

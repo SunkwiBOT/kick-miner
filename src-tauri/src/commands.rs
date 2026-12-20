@@ -208,6 +208,25 @@ pub(super) async fn history(
 }
 
 #[tauri::command]
+pub(super) async fn view_state(
+    state: tauri::State<'_, AppState>,
+) -> Answer<miner_kit::view_state::ViewState> {
+    unlocked(&state).await?;
+
+    Ok(state.manager.view_state()?)
+}
+
+#[tauri::command]
+pub(super) async fn update_view_state(
+    state: tauri::State<'_, AppState>,
+    update: miner_kit::view_state::ViewStateUpdate,
+) -> Answer<()> {
+    unlocked(&state).await?;
+
+    Ok(state.manager.update_view_state(update)?)
+}
+
+#[tauri::command]
 pub(super) async fn history_stats(
     state: tauri::State<'_, AppState>,
     query: HistoryStatsQuery,

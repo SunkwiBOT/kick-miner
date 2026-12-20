@@ -45,7 +45,7 @@ export type PointsBannerPropsType = {
 };
 
 // ! The texts of the app's support channel's own row in the channels list.
-export type SupportSlotType = { hint: (follows: boolean) => string };
+export type SupportSlotType = { hint: (follows: boolean) => string; keep: () => string };
 
 // ! The one « Support » badge (`SupportBadge`): its label, and its popover's title and body.
 export type SupportBadgeType = { label: () => string; title: () => string; details: Component };

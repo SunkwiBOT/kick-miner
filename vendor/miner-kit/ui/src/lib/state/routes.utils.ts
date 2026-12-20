@@ -62,6 +62,11 @@ export const routeOf = (path: string): string => {
   return withoutPrefix.length > 1 ? withoutPrefix.replace(/\/+$/, "") : withoutPrefix;
 };
 
+export const routeAccount = <T extends { login: string }>(
+  accounts: readonly T[],
+  login: string,
+): T | undefined => accounts.find((account) => account.login.toLowerCase() === login);
+
 export const parseRoute = (path: string): RouteType | null => {
   const clean = routeOf(path);
   const prefix = `${ACCOUNT_PATH}/`;

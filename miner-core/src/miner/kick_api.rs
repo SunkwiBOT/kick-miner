@@ -22,6 +22,8 @@ const FOLLOWS_PAGES_MAX: usize = 200;
 pub(crate) trait KickApi {
     async fn probe(&self) -> Result<Session>;
 
+    fn set_username(&mut self, username: &str);
+
     async fn drops_progress(&self) -> Result<Vec<DropProgress>>;
 
     async fn claim_drop(&self, reward_id: &str, campaign_id: &str) -> Result<ClaimOutcome>;
@@ -80,6 +82,10 @@ pub(crate) trait KickApi {
 impl KickApi for KickClient {
     async fn probe(&self) -> Result<Session> {
         crate::kick::auth::probe_session(&self.http, self.token(), self.account_id.as_deref()).await
+    }
+
+    fn set_username(&mut self, username: &str) {
+        username.clone_into(&mut self.username);
     }
 
     async fn drops_progress(&self) -> Result<Vec<DropProgress>> {

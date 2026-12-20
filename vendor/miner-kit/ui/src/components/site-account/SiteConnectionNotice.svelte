@@ -21,8 +21,14 @@
     [AccountConnectionKind.SIGNED_OUT]: (site) => t.overview_site_signed_out({ site }),
   };
 
+  // ! Signed out, the site being away changes nothing here: signing in is still what shows this
+  // account there.
   const problem = $derived.by(() => {
-    const kind = app.snapshot?.site_account.connection.type as AccountConnectionKind | undefined;
+    const connection = app.snapshot?.site_account.connection;
+    const kind =
+      connection?.type === AccountConnectionKind.UNREACHABLE && !connection.signed_in
+        ? AccountConnectionKind.SIGNED_OUT
+        : (connection?.type as AccountConnectionKind | undefined);
     const text = kind ? PROBLEMS[kind] : undefined;
 
     return text ? text(strong(siteHost())) : null;

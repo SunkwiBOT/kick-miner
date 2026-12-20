@@ -3,7 +3,7 @@
   import { describeCode } from "../../lib/errors/errors.utils";
   import { t } from "../../lib/i18n/i18n.svelte";
   import { SITE } from "../../lib/partners.constants";
-  import { openTab, showTab } from "../../lib/state/router";
+  import { openSearch, openTab, showSearch, showTab } from "../../lib/state/router";
   import { RouteParam } from "../../lib/state/routes.constants";
   import type { TabGroupType } from "../../lib/state/tabs.utils";
   import { openCampaignSheet } from "../../lib/state/sheets";
@@ -65,7 +65,7 @@
 
   let chooser = $state<CampaignType[] | null>(null);
 
-  let query = $state("");
+  const query = $derived(openSearch());
   const kind = $derived(openTab(KIND_PARAM, values, DROPS_KIND));
   const platformKind = $derived(PLATFORM_CATALOGUE_KINDS.find((item) => item.value === kind));
   const view = $derived(
@@ -150,7 +150,7 @@
         <SearchField
           placeholder={t.campaigns_search_placeholder()}
           aria-label={t.campaigns_search_placeholder()}
-          bind:value={query}
+          bind:value={openSearch, showSearch}
           busy={false}
         />
       </Filter>
@@ -176,7 +176,7 @@
       {#snippet empty()}
         <EmptyState
           text={snapshot.catalog.problem
-            ? t.dashboard_catalog_error({ error: strong(describeCode(snapshot.catalog.problem)) })
+            ? t.dashboard_catalog_error({ error: describeCode(snapshot.catalog.problem) })
             : filter === CampaignFilter.RUNNING && lists[filter].length === 0
               ? t.catalogue_none()
               : t.catalogue_empty()}

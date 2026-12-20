@@ -9,19 +9,20 @@
   import { campaignLinkUrl } from "../../platform/campaigns";
   import ExternalButton from "../ui/ExternalButton.svelte";
   import Notice from "../ui/Notice.svelte";
-  import { ButtonSize, ButtonVariant } from "../ui/button.constants";
+  import TextButton from "../ui/TextButton.svelte";
+  import { ButtonSize, ButtonType, ButtonVariant } from "../ui/button.constants";
   import { NoticeTone } from "../ui/ui.constants";
 
   type LinkNoticePropsType = { account: AccountSnapshotType; campaign: CampaignType };
 
   let { account, campaign }: LinkNoticePropsType = $props();
 
-  const text = $derived(linkNotice(account, campaign));
+  const notice = $derived(linkNotice(account, campaign));
   const linkUrl = $derived(campaignLinkUrl(campaign));
 </script>
 
-{#if text}
-  <Notice tone={NoticeTone.WARNING} {text}>
+{#if notice}
+  <Notice tone={NoticeTone.WARNING} text={notice.text} links={notice.links}>
     {#snippet actions()}
       {#if linkUrl}
         <ExternalButton
@@ -32,6 +33,16 @@
           size={ButtonSize.SM}
           icon={IconName.LINK}
           onfollow={() => refreshWhenBack(account.id)}
+        />
+      {:else}
+        <TextButton
+          label={t.campaign_link_game()}
+          icon={IconName.LINK}
+          variant={ButtonVariant.OUTLINE}
+          size={ButtonSize.SM}
+          type={ButtonType.BUTTON}
+          disabled={true}
+          reason={t.campaign_link_none()}
         />
       {/if}
     {/snippet}

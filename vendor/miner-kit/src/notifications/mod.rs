@@ -944,7 +944,7 @@ pub(crate) fn channel_url(brand: &Brand, context: &Context) -> Option<String> {
 }
 
 // ! How a Discord message names the app: its name, its version and its site, as
-// « Twitch Miner • 2.0.0 · twitch-alerts.com ».
+// « Twitch Miner • 2.0.0 · ttv-alerts.com ».
 pub(crate) fn heading<K: RequestKind>(shared: &Shared<K>) -> String {
     let site = shared.brand.site_url;
     let host = site.split_once("://").map_or(site, |(_, host)| host);

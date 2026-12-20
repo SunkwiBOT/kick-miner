@@ -19,7 +19,8 @@
 
   // ! `offers`: what the typed text offers, given the platform's answer when `remote`. Only the
   // results box scrolls: the field above it stays in view however long the list. `description`
-  // names where the offer goes, its accounts drawn from `people`.
+  // names where the offer goes, its accounts drawn from `people`. `refused`: why an offer cannot be
+  // picked here, shown with its button disabled.
   type AddSearchPropsType = {
     placeholder: string;
     description?: string;
@@ -29,6 +30,7 @@
     key: (offer: T) => string;
     name: (offer: T) => string;
     taken: (offer: T) => boolean;
+    refused?: (offer: T) => string | null;
     details: (offer: T) => string[];
     lead?: Snippet<[T]>;
     badges?: Snippet<[T]>;
@@ -44,6 +46,7 @@
     key,
     name,
     taken,
+    refused = () => null,
     details,
     lead,
     badges,
@@ -55,8 +58,10 @@
 
   const shown = $derived(offers(query, finder.results));
 
+  const free = (offer: T): boolean => !taken(offer) && refused(offer) === null;
+
   const pick = (offer: T): void => {
-    if (!taken(offer)) {
+    if (free(offer)) {
       onpick(offer);
     }
   };
@@ -64,7 +69,7 @@
   // ! Enter picks the first offer still free, never the typed text itself.
   const submit = (event: SubmitEvent): void => {
     event.preventDefault();
-    const first = shown.find((offer) => !taken(offer));
+    const first = shown.find(free);
 
     if (first) {
       pick(first);
@@ -102,29 +107,32 @@
       <VirtualList items={shown} {key} estimate={SEARCH_ROW_ESTIMATE_PX} size={ListSize.WHOLE}>
         {#snippet item(offer)}
           {@const already = taken(offer)}
+          {@const reason = already ? null : refused(offer)}
           {#snippet offerLead()}{@render lead?.(offer)}{/snippet}
           {#snippet offerBadges()}{@render badges?.(offer)}{/snippet}
           <!-- ! A row already there keeps its full contrast: its detail says so, and it offers no choice. -->
           <ListRow
             title={name(offer)}
-            details={[...details(offer), already ? t.import_entry_already() : ""].filter(Boolean)}
-            onopen={already ? undefined : () => pick(offer)}
+            details={[
+              ...details(offer),
+              already ? t.import_entry_already() : "",
+              reason ?? "",
+            ].filter(Boolean)}
+            onopen={already || reason !== null ? undefined : () => pick(offer)}
             muted={false}
             lead={lead ? offerLead : undefined}
             badges={badges ? offerBadges : undefined}
           >
             {#snippet trailing()}
-              {#if !already}
-                <TextButton
-                  label={t.search_pick()}
-                  icon={IconName.PLUS}
-                  variant={ButtonVariant.OUTLINE}
-                  size={ButtonSize.SM}
-                  type={ButtonType.BUTTON}
-                  disabled={false}
-                  onclick={() => pick(offer)}
-                />
-              {/if}
+              <TextButton
+                label={t.search_pick()}
+                icon={IconName.PLUS}
+                variant={ButtonVariant.OUTLINE}
+                size={ButtonSize.SM}
+                type={ButtonType.BUTTON}
+                disabled={already || reason !== null}
+                onclick={() => pick(offer)}
+              />
             {/snippet}
           </ListRow>
         {/snippet}

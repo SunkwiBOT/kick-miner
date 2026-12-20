@@ -80,7 +80,8 @@ impl<T: KickApi> AccountMiner<T> {
                 });
 
         let mut plan = scheduler::plan(
-            &scheduler::FarmInput::new(&self.settings, self.context.spread_rank),
+            &scheduler::FarmInput::new(&self.settings, self.context.spread_rank)
+                .with_own_channel(&self.own_channel),
             self.campaigns.values(),
             &aside,
             &live_by_campaign,
@@ -99,6 +100,7 @@ impl<T: KickApi> AccountMiner<T> {
         self.last_queue = plan.queue;
         self.last_left_out = plan.left_out;
         self.tell_points_paused(&plan.points_paused);
+        self.tell_own_channel_skipped(plan.own_channel_skipped.take());
 
         let mut keep = Vec::new();
         let previous: Vec<ActiveSlot> = std::mem::take(&mut self.slots);
@@ -320,6 +322,7 @@ impl<T: KickApi> AccountMiner<T> {
             return Stop::new(match paused.pause {
                 PointsPause::DropsSession => StopReason::PointsDropsSession,
                 PointsPause::Excluded => StopReason::PointsExcluded,
+                PointsPause::OwnChannel => StopReason::PlanChanged,
             });
         }
 
@@ -449,60 +452,82 @@ impl<T: KickApi> AccountMiner<T> {
 
         self.points_paused = paused.to_vec();
 
-        for PausedStreamer {
+        for item in fresh {
+            self.tell_points_pause(item);
+        }
+    }
+
+    fn tell_own_channel_skipped(&mut self, skipped: Option<String>) {
+        let Some(login) = skipped.filter(|_| !self.own_channel_told) else {
+            return;
+        };
+
+        self.own_channel_told = true;
+        self.tell_points_pause(PausedStreamer {
+            login,
+            campaign_id: None,
+            pause: PointsPause::OwnChannel,
+            excluded_by: None,
+            matched: None,
+        });
+    }
+
+    fn tell_points_pause(&mut self, paused: PausedStreamer) {
+        let PausedStreamer {
             login,
             campaign_id,
             pause,
             excluded_by,
             matched,
-        } in fresh
-        {
-            let name = campaign_id
-                .as_ref()
-                .and_then(|id| self.campaigns.get(id))
-                .map(|c| c.name.clone())
-                .unwrap_or_default();
+        } = paused;
+        let name = campaign_id
+            .as_ref()
+            .and_then(|id| self.campaigns.get(id))
+            .map(|c| c.name.clone())
+            .unwrap_or_default();
 
-            tracing::info!(
-                account = %self.login,
-                channel = %login,
-                campaign_id,
-                "points channel paused: {}",
-                pause.describe(),
-            );
+        tracing::info!(
+            account = %self.login,
+            channel = %login,
+            campaign_id,
+            "points channel paused: {}",
+            pause.describe(),
+        );
 
-            let list = excluded_by.map(|by| by.list);
-            let (category, word) = match list {
-                Some(ExclusionList::Category) => (matched.clone(), None),
-                Some(ExclusionList::Word) => (None, matched.clone()),
-                _ => (None, None),
-            };
-            let matched = matched.unwrap_or_default();
-            let text = match (pause, list) {
-                (PointsPause::DropsSession, _) => format!(
-                    "Channel points paused on {login} while {name} is farmed: Kick credits a Drop only on a channel watched alone"
-                ),
-                (PointsPause::Excluded, Some(ExclusionList::Category)) => format!(
-                    "Channel points paused on {login}: it streams {matched}, which this account excludes from channel points"
-                ),
-                (PointsPause::Excluded, Some(ExclusionList::Word)) => format!(
-                    "Channel points paused on {login}: its live title holds \"{matched}\", which this account excludes from channel points"
-                ),
-                (PointsPause::Excluded, _) => format!(
-                    "Channel points paused on {login}: it streams {name}, which this account ignores for channel points"
-                ),
-            };
-            let event = self.emit(EventKind::Info, text).context(EventContext {
-                points_pause: Some(pause),
-                excluded_by,
-                category,
-                word,
-                campaign_id,
-                ..EventContext::channel(login)
-            });
+        let list = excluded_by.map(|by| by.list);
+        let (category, word) = match list {
+            Some(ExclusionList::Category) => (matched.clone(), None),
+            Some(ExclusionList::Word) => (None, matched.clone()),
+            _ => (None, None),
+        };
+        let matched = matched.unwrap_or_default();
+        let text = match (pause, list) {
+            (PointsPause::DropsSession, _) => format!(
+                "Channel points paused on {login} while {name} is farmed: Kick credits a Drop only on a channel watched alone"
+            ),
+            (PointsPause::Excluded, Some(ExclusionList::Category)) => format!(
+                "Channel points paused on {login}: it streams {matched}, which this account excludes from channel points"
+            ),
+            (PointsPause::Excluded, Some(ExclusionList::Word)) => format!(
+                "Channel points paused on {login}: its live title holds \"{matched}\", which this account excludes from channel points"
+            ),
+            (PointsPause::Excluded, _) => format!(
+                "Channel points paused on {login}: it streams {name}, which this account ignores for channel points"
+            ),
+            (PointsPause::OwnChannel, _) => format!(
+                "{login} is never farmed: it is this account's own channel, where Kick credits neither channel points nor Drops"
+            ),
+        };
+        let event = self.emit(EventKind::Info, text).context(EventContext {
+            points_pause: Some(pause),
+            excluded_by,
+            category,
+            word,
+            campaign_id,
+            ..EventContext::channel(login)
+        });
 
-            self.publish(event);
-        }
+        self.publish(event);
     }
 
     // ! Silent: the account only ever hears about a stalled campaign once,

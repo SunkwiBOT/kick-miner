@@ -47,6 +47,7 @@ export type DemoAccountType = {
   pointsEarned: number;
   minutesWatched: number;
   journalRich: boolean;
+  inventoryReadAt: number;
 };
 
 export const now = (): number => Date.now();
@@ -101,7 +102,7 @@ export const demo: DemoStateType = {
   welcomeDone: true,
   vaultUnlocked: true,
   journal: [],
-  kickLogin: { armed: false },
+  kickLogin: { armed: false, refreshed: false },
   kickLoginTimer: undefined,
   site_account: {
     connection: { type: "CONNECTED" },

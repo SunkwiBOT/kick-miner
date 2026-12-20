@@ -320,6 +320,12 @@ impl SiteEvents {
         self.inner.queued.notify_one();
     }
 
+    // ! Asks the live status for a report without queueing an event: the loop answers it as it
+    // answers an event, a minute after the last report at the soonest.
+    pub fn wake(&self) {
+        self.inner.queued.notify_one();
+    }
+
     pub fn len(&self) -> usize {
         locked(&self.inner.queue).len()
     }

@@ -10,7 +10,7 @@
 
   type RefreshButtonPropsType = {
     label: string;
-    nextRefreshAt: string;
+    nextRefreshAt?: string;
     onrefresh: () => Promise<void>;
   };
 
@@ -21,7 +21,7 @@
 
   let busy = $state(false);
 
-  const next = $derived(new Date(nextRefreshAt).getTime());
+  const next = $derived(nextRefreshAt ? new Date(nextRefreshAt).getTime() : 0);
   const clock = secondClock(() => next);
   const wait = $derived(Math.max(0, next - clock.now));
 

@@ -109,17 +109,16 @@
   description={t.queue_hint({ setting: strong(t.farm_order_title()) })}
 >
   {#snippet actions()}
-    {#if farm.campaign_order.length > 0}
-      <TextButton
-        label={t.queue_reset()}
-        icon={IconName.REFRESH}
-        variant={ButtonVariant.OUTLINE}
-        size={ButtonSize.SM}
-        type={ButtonType.BUTTON}
-        disabled={false}
-        onclick={() => resetQueue(account)}
-      />
-    {/if}
+    <TextButton
+      label={t.queue_reset()}
+      icon={IconName.REFRESH}
+      variant={ButtonVariant.OUTLINE}
+      size={ButtonSize.SM}
+      type={ButtonType.BUTTON}
+      disabled={false}
+      reason={farm.campaign_order.length > 0 ? undefined : t.queue_reset_already()}
+      onclick={() => resetQueue(account)}
+    />
   {/snippet}
   <SortableList
     items={queue}

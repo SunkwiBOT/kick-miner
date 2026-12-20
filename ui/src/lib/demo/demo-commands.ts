@@ -4,7 +4,7 @@ import { EventCategory } from "../bindings/EventCategory";
 import { EventKind } from "../bindings/EventKind";
 import { newAccount } from "./demo-accounts";
 import { emit, push } from "./demo-snapshot";
-import { type DemoAccountType, demo } from "./demo-state";
+import { type DemoAccountType, demo, now } from "./demo-state";
 import { loadLiveData } from "./demo-ticks";
 
 export const settleLogin = (): void => {
@@ -12,7 +12,12 @@ export const settleLogin = (): void => {
 
   demo.accounts.push(account);
   account.status = AccountStatus.MINING;
-  demo.kickLogin = { ...demo.kickLogin, armed: true, completed_account_id: account.id };
+  demo.kickLogin = {
+    ...demo.kickLogin,
+    armed: true,
+    completed_account_id: account.id,
+    refreshed: false,
+  };
   emit(account, EventKind.LOGIN_COMPLETED, EventCategory.OTHER, "Account added");
   push();
 };
@@ -67,6 +72,16 @@ export const handleCommand = (command: CommandType): void => {
 
     case "REFRESH_ACCOUNT": {
       void loadLiveData();
+      break;
+    }
+
+    case "REFRESH_INVENTORY": {
+      const account = demo.accounts.find((a) => a.id === command.account_id);
+
+      if (account) {
+        account.inventoryReadAt = now();
+      }
+
       break;
     }
 
@@ -149,7 +164,7 @@ export const handleCommand = (command: CommandType): void => {
     }
 
     case "DISARM_KICK_LOGIN": {
-      demo.kickLogin = { armed: false };
+      demo.kickLogin = { armed: false, refreshed: false };
       clearTimeout(demo.kickLoginTimer);
       break;
     }

@@ -4,5 +4,5 @@ import type { ErrorApiMessage } from "./ErrorApiMessage";
 export type ImportTokenOutcomeType =
   | { status: "PENDING" }
   | { status: "CHECKING" }
-  | { status: "IMPORTED"; account_id: string }
+  | { status: "IMPORTED"; account_id: string; refreshed: boolean }
   | { status: "FAILED"; problem: ErrorApiMessage };

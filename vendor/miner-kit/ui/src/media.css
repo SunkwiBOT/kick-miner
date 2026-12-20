@@ -7,3 +7,17 @@ from one (`lib/drag.utils.ts`) and a selection passes over them. An `alt` still 
     user-select: none;
   }
 }
+
+/* ! Over a picture, a badge's tint (`--badge-tint`) lies on an opaque ground so its text keeps its
+contrast whatever the picture shows. Unlayered, so it wins over the badge's own fill. A badge with a
+tip is the tip's trigger, its `data-slot` taken: `data-meaning` marks it either way. */
+:is([data-over-picture], :has(> [data-picture-layer]))
+  :is([data-slot="badge"], [data-meaning], [data-viewer-count]) {
+  background-color: var(--card);
+  background-image: linear-gradient(var(--badge-tint, transparent), var(--badge-tint, transparent));
+}
+
+:is([data-over-picture], :has(> [data-picture-layer])) [data-viewer-count] {
+  border-radius: var(--radius);
+  padding-inline: 0.375rem;
+}

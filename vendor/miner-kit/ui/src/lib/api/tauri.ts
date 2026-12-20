@@ -56,6 +56,8 @@ import type { LocalApiServerStatusType } from "../bindings/LocalApiServerStatusT
 import type { SnapshotResponseType } from "../bindings/SnapshotResponseType";
 import type { SnapshotType } from "../bindings/SnapshotType";
 import type { StartupProblemResponseType } from "../bindings/StartupProblemResponseType";
+import type { ViewStateType } from "../bindings/ViewStateType";
+import type { ViewStateUpdateType } from "../bindings/ViewStateUpdateType";
 import { toApiError } from "../errors/errors.utils";
 import type { TauriCommand, UpdateEvent } from "./api.constants";
 import type { PlatformDesktopEventsType, PlatformTauriCommandsType } from "../../platform/api";
@@ -190,6 +192,8 @@ export type TauriCommandsType = PlatformTauriCommandsType & {
     args: { accountId: string; campaignId: string };
     result: string;
   };
+  [TauriCommand.VIEW_STATE]: { args: undefined; result: ViewStateType };
+  [TauriCommand.UPDATE_VIEW_STATE]: { args: { update: ViewStateUpdateType }; result: null };
 };
 
 export type ArgumentsType<K extends TauriCommand> = TauriCommandsType[K]["args"] extends undefined

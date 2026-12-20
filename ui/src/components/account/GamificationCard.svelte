@@ -9,7 +9,6 @@
   import { ticker } from "../../lib/state/ticker.svelte";
   import Badge from "../ui/Badge.svelte";
   import EmptyState from "../ui/EmptyState.svelte";
-  import EmptyValue from "../ui/EmptyValue.svelte";
   import Icon from "../ui/Icon.svelte";
   import ProgressLine from "../ui/ProgressLine.svelte";
   import { ProgressLayout, ProgressLook } from "../ui/ui.constants";
@@ -57,14 +56,10 @@
       fallback={{ icon: IconName.TROPHY }}
     />
     <div class="flex min-w-0 flex-1 flex-col gap-1">
-      <span class="font-semibold">
-        {#if gamification.level !== undefined}
-          <RichText text={t.gamification_level({ level: strong(gamification.level) })} />
-        {:else}
-          <EmptyValue />
-        {/if}
-      </span>
       {#if gamification.level !== undefined}
+        <span class="font-semibold">
+          <RichText text={t.gamification_level({ level: strong(gamification.level) })} />
+        </span>
         <ProgressLine
           current={gamification.progress_xp ?? 0}
           required={xpRequired}

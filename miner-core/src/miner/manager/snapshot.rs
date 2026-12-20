@@ -58,6 +58,7 @@ impl Manager {
                 armed: false,
                 deadline: None,
                 completed_account_id: None,
+                refreshed: false,
             },
             site_account: AccountView::default(),
             site_url: crate::account::site_address(),
@@ -119,6 +120,7 @@ impl Manager {
                     AccountSnapshot {
                         id: record.id.clone(),
                         login: record.login.clone(),
+                        own_channel: None,
                         display_name: record.display_name.clone(),
                         source: record.source,
                         avatar_url: record.avatar_url.clone(),
@@ -136,6 +138,8 @@ impl Manager {
                         gamification: Default::default(),
                         refused_claims: vec![],
                         drop_dates: Default::default(),
+                        inventory_read_at: None,
+                        next_inventory_refresh_at: None,
                         stats: Default::default(),
                         updated_at: Timestamp::now(),
                         // ! Set right below, for every account alike.
@@ -226,6 +230,7 @@ impl Manager {
             Command::ReorderAccounts { account_ids } => self.reorder_accounts(&account_ids).await?,
             Command::SetGlobalSettings { settings } => self.set_global_settings(settings).await?,
             Command::RefreshAccount { account_id } => self.refresh_account(&account_id).await?,
+            Command::RefreshInventory { account_id } => self.refresh_inventory(&account_id).await?,
             Command::ClaimDrop {
                 account_id,
                 drop_instance_id,
@@ -268,7 +273,8 @@ pub(super) struct ShownStatus {
 }
 
 impl ShownStatus {
-    // ! A pause the task has not applied yet already reads paused; a lost sign-in stays shown.
+    // ! A pause the task has not applied yet already reads paused, a resume it has not applied
+    // yet (its first pass can take long) reads starting; a lost sign-in stays shown.
     pub(super) fn task_status(
         &self,
         status: AccountStatus,
@@ -278,10 +284,11 @@ impl ShownStatus {
             || self.quiet_window_active
             || settings.paused_until.is_some_and(|until| self.now < until);
 
-        if paused && status != AccountStatus::LoginRequired {
-            AccountStatus::Paused
-        } else {
-            status
+        match status {
+            AccountStatus::LoginRequired => status,
+            _ if paused => AccountStatus::Paused,
+            AccountStatus::Paused => AccountStatus::Starting,
+            _ => status,
         }
     }
 

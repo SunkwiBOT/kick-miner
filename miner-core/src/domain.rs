@@ -1,9 +1,60 @@
+use std::collections::HashMap;
+use std::sync::{Arc, RwLock};
+
 use jiff::Timestamp;
+use miner_kit::sync::{read_locked, write_locked};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 // ! Where kick-alerts.com lists a category's campaigns.
 pub(crate) const GAME_PAGES: &str = "/drops/";
+
+// ! Kick's livestreams name a category without its picture: it comes from the other answers that
+// hold it (the catalogue, a search, the categories an account keeps).
+#[derive(Debug, Clone, Default)]
+pub struct BoxArts(Arc<RwLock<HashMap<String, String>>>);
+
+impl BoxArts {
+    pub fn remember<'a>(&self, pairs: impl IntoIterator<Item = (&'a str, Option<&'a str>)>) {
+        let mut known = pairs
+            .into_iter()
+            .filter_map(|(id, url)| Some((id, url?)))
+            .filter(|(id, _)| !id.is_empty())
+            .peekable();
+
+        if known.peek().is_none() {
+            return;
+        }
+
+        let mut arts = write_locked(&self.0);
+
+        for (id, url) in known {
+            if arts.get(id).map(String::as_str) != Some(url) {
+                arts.insert(id.to_owned(), url.to_owned());
+            }
+        }
+    }
+
+    pub fn remember_categories<'a>(&self, categories: impl IntoIterator<Item = &'a Category>) {
+        self.remember(
+            categories
+                .into_iter()
+                .map(|category| (category.id.as_str(), category.box_art_url.as_deref())),
+        );
+    }
+
+    pub fn fill<'a>(&self, channels: impl IntoIterator<Item = &'a mut Channel>) {
+        let arts = read_locked(&self.0);
+
+        for category in channels
+            .into_iter()
+            .filter_map(|channel| channel.category.as_mut())
+            .filter(|category| category.box_art_url.is_none())
+        {
+            category.box_art_url = arts.get(&category.id).cloned();
+        }
+    }
+}
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default, TS)]
 #[ts(rename = "CategoryType")]
@@ -323,6 +374,7 @@ pub struct SearchCategory {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(rename = "SearchChannelType")]
 pub struct SearchChannel {
+    pub id: String,
     pub login: String,
     pub display_name: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]

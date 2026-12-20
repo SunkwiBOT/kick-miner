@@ -136,10 +136,10 @@
       <Value text={elapsed(request.duration_ms)} />
     </Part>{#if request.group}<Part class="whitespace-nowrap text-muted-foreground">
         <RichText text={t.requests_max({ duration: strong(elapsed(request.group.max_ms)) })} />
-      </Part>{/if}<Part>
-      {#if request.target}{#each targetParts(request.target) as part, index (index)}{#if index > 0}<wbr
-            />{/if}{part}{/each}{:else}<EmptyValue />{/if}
-    </Part>{#if request.socket}<Part class="text-muted-foreground">
+      </Part>{/if}{#if request.target}<Part>
+        {#each targetParts(request.target) as part, index (index)}{#if index > 0}<wbr
+            />{/if}{part}{/each}
+      </Part>{/if}{#if request.socket}<Part class="text-muted-foreground">
         {SOCKET_EVENT_LABELS[request.socket]()}
       </Part>{/if}{#if request.group}
       {@const groupHint = t.requests_group_hint({

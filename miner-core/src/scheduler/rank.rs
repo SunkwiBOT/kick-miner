@@ -12,6 +12,9 @@ pub struct FarmInput<'a> {
     pub ignored: Vec<String>,
     pub priority: Vec<BenefitKind>,
     pub spread_rank: usize,
+    // ! The account's own channel (its slug, `Channel::id`): Kick credits neither points nor Drops
+    // on it, so no slot ever watches it.
+    pub own_channel: Option<&'a str>,
 }
 
 impl<'a> FarmInput<'a> {
@@ -21,7 +24,20 @@ impl<'a> FarmInput<'a> {
             ignored: settings.ignored_drop_ids(),
             priority: settings.farm.reward_priority(),
             spread_rank,
+            own_channel: None,
         }
+    }
+
+    pub fn with_own_channel(self, own_channel: &'a str) -> Self {
+        Self {
+            own_channel: Some(own_channel),
+            ..self
+        }
+    }
+
+    pub(super) fn is_own(&self, channel: &crate::domain::Channel) -> bool {
+        self.own_channel
+            .is_some_and(|own| channel.id.eq_ignore_ascii_case(own))
     }
 }
 

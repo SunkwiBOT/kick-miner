@@ -16,6 +16,7 @@ import type { StreamerViewType } from "./StreamerViewType";
 export type AccountSnapshotType = {
   id: string;
   login: string;
+  own_channel?: string;
   display_name: string;
   source: AccountSource;
   avatar_url?: string;
@@ -33,6 +34,8 @@ export type AccountSnapshotType = {
   refused_claims: Array<string>;
   drop_dates: { [key in string]: string };
   gamification: GamificationViewType;
+  inventory_read_at?: string;
+  next_inventory_refresh_at?: string;
   stats: AccountStatsType;
   updated_at: string;
   duplicate_elsewhere: boolean;
