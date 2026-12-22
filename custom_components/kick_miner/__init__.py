@@ -15,12 +15,15 @@ from .const import (
     DOMAIN,
     LOCAL_API_DISABLED,
     LOGIN_REQUIRED_STATUS,
-    MANUFACTURER,
+    MINER_MANUFACTURER,
+    MINER_MODEL,
     READ_ONLY_TOKEN_ISSUE,
     login_required_issue_id,
+    uses_discovery_token,
 )
 from .coordinator import KickMinerConfigEntry, KickMinerCoordinator
 from .services import async_setup_services
+from .sidebar import async_setup_sidebar_icon
 
 PLATFORMS = [
     Platform.BINARY_SENSOR,
@@ -36,6 +39,7 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     async_setup_services(hass)
+    await async_setup_sidebar_icon(hass)
 
     return True
 
@@ -48,7 +52,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: KickMinerConfigEntry) ->
         config_entry_id=entry.entry_id,
         identifiers={(DOMAIN, entry.entry_id)},
         name=entry.title,
-        manufacturer=MANUFACTURER,
+        manufacturer=MINER_MANUFACTURER,
+        model=MINER_MODEL,
         configuration_url=client.url,
     )
     coordinator = KickMinerCoordinator(hass, entry, client, miner.id)
@@ -94,7 +99,10 @@ def _sync_read_only_issue(
 ) -> None:
     issue_id = f"{READ_ONLY_TOKEN_ISSUE}_{entry.entry_id}"
 
-    if coordinator.can_control:
+    # ! The discovery token is read-only by design (the app creates it with
+    # the Read only preset, and its card already says how to get a Control
+    # one): only a token typed by hand warrants suggesting a wider one.
+    if coordinator.can_control or uses_discovery_token(entry.data, entry.source):
         ir.async_delete_issue(hass, DOMAIN, issue_id)
         return
 

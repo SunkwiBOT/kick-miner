@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { streamerView } from "../../../lib/accounts/streamer-view.utils";
   import type { AccountSnapshotType } from "../../../lib/bindings/AccountSnapshotType";
   import type { ChannelType } from "../../../lib/bindings/ChannelType";
   import { MilestoneAction } from "../../../lib/bindings/MilestoneAction";
@@ -7,20 +8,23 @@
   import { t } from "../../../lib/i18n/i18n.svelte";
   import { reachedAction } from "../../../lib/points/milestones.utils";
   import { moveRule, ruleName, switchRule } from "../../../lib/points/viewing-order";
-  import { PLATFORM_POINTS_RULES } from "../../../platform/points";
+  import { PLATFORM_POINTS_RULES, PLATFORM_POINTS_SUPPORT } from "../../../platform/points";
   import Panel from "../../ui/Panel.svelte";
   import SortableList from "../../ui/SortableList.svelte";
   import Toggle from "../../ui/Toggle.svelte";
   import { ListSize } from "../../ui/virtual-list.constants";
+  import ViewingFallbacks from "./ViewingFallbacks.svelte";
   import ViewingRuleBody from "./ViewingRuleBody.svelte";
+  import ViewingSupport from "./ViewingSupport.svelte";
 
   type ViewingOrderPropsType = {
     account: AccountSnapshotType;
     channelOf: (login: string) => ChannelType | undefined;
     supportLogin: string | null;
+    ontoggle: (login: string, enabled: boolean) => void;
   };
 
-  let { account, channelOf, supportLogin }: ViewingOrderPropsType = $props();
+  let { account, channelOf, supportLogin, ontoggle }: ViewingOrderPropsType = $props();
 
   const points = $derived(account.settings.channel_points);
   const supportLast = $derived(
@@ -30,13 +34,7 @@
   // ! What each channel's reached goals do to it, as the core ranks it.
   const reached = $derived(
     new Map(
-      points.streamers.map((s) => [
-        s.login,
-        reachedAction(
-          s,
-          account.streamers.find((view) => view.login === s.login),
-        ),
-      ]),
+      points.streamers.map((s) => [s.login, reachedAction(s, streamerView(account, s.login))]),
     ),
   );
 
@@ -49,7 +47,7 @@
           s.enabled &&
           isLive(s.login) &&
           !(supportLast && s.login === supportLogin) &&
-          !account.streamers.find((view) => view.login === s.login)?.paused &&
+          !streamerView(account, s.login)?.paused &&
           reached.get(s.login) !== MilestoneAction.STOP &&
           reached.get(s.login) !== MilestoneAction.ALONE,
       )
@@ -121,4 +119,14 @@
       {/snippet}
     </SortableList>
   </div>
+  <ViewingFallbacks {account} {channelOf} />
+  {#if PLATFORM_POINTS_SUPPORT && supportLogin && points.streamers.some((s) => s.login === supportLogin)}
+    <ViewingSupport
+      {account}
+      login={supportLogin}
+      view={PLATFORM_POINTS_SUPPORT}
+      {channelOf}
+      {ontoggle}
+    />
+  {/if}
 </Panel>

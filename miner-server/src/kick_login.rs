@@ -110,7 +110,7 @@ fn invalid_request(rejection: &JsonRejection) -> Response {
     failure(StatusCode::BAD_REQUEST, ErrorCode::InvalidRequest)
 }
 
-// ! The one POST route Miner Connect and its userscript call, identical on
+// ! The one POST route Miner Connect calls, identical on
 // every install: the session's nonce and the Kick session. Mounted as-is in
 // the full dashboard router (`routes::router`: the server, the Home Assistant
 // app, the desktop app's remote access) and as the *entire* router of the
@@ -154,9 +154,8 @@ pub fn kick_login_router(manager: Arc<Manager>, door: KickLoginDoor) -> Router {
 }
 
 // ! A page of a website always names itself in `Origin` on a POST: only a
-// browser extension's own origin (Miner Connect, a userscript manager) or no
-// `Origin` at all (a userscript manager that sends none, a non-browser client)
-// gets past, the same rule as the dashboard's own admission check
+// browser extension's own origin (Miner Connect) or no `Origin` at all (a
+// non-browser client) gets past, the same rule as the dashboard's own admission check
 // (`miner_kit::server::access::extension_origin`), here on the desktop
 // server too.
 fn origin_allowed(headers: &HeaderMap) -> bool {

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Fails when the tree about to be released publicly holds Miner Connect's extension sources.
 
-The extension is closed source (docs/MINER-CONNECT.md): only its userscript, the session
-format and the server side live here. Run by the release before anything is tagged:
+The extension is closed source (docs/MINER-CONNECT.md): only the session format and the server
+side live here. Run by the release before anything is tagged:
 `python3 .github/check-public-tree.py`. It reads the files git tracks, so the git-ignored
 local tests never count.
 """

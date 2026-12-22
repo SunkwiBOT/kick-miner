@@ -4,11 +4,13 @@
 
   import { fetchAutostart, setAutostart } from "../../lib/api/client";
   import { isTauri } from "../../lib/api/tauri";
+  import { CommandName } from "../../lib/bindings/CommandName";
   import type { GlobalSettingsType } from "../../lib/bindings/GlobalSettingsType";
   import type { SnapshotType } from "../../lib/bindings/SnapshotType";
   import { sameValue } from "../../lib/compare.utils";
   import { describeError } from "../../lib/errors/errors.utils";
   import { t } from "../../lib/i18n/i18n.svelte";
+  import { run } from "../../lib/state/session";
   import { ToastKind } from "../../lib/state/state.constants";
   import { AUTO_TIME_ZONE } from "../../lib/time/time.constants";
   import { deviceTimeZone } from "../../lib/time/time.svelte";
@@ -52,13 +54,26 @@
   // ! A field holding text it cannot save yet: the page keeps its edit until Save or Cancel.
   let invalid = $state(false);
 
+  // ! A setting changed elsewhere meanwhile (the zoom keys, the theme button) shows here too,
+  // unless the page holds an edit of that very setting.
   $effect(() => {
     const next = current();
 
-    if (!untrack(() => edited || invalid)) {
-      base = next;
-      draft = structuredClone(next);
-    }
+    untrack(() => {
+      if (!edited && !invalid) {
+        base = next;
+        draft = structuredClone(next);
+
+        return;
+      }
+
+      for (const key of Object.keys(next) as (keyof GlobalSettingsType)[]) {
+        if (sameValue(draft[key], base[key]) && !sameValue(base[key], next[key])) {
+          base = { ...base, [key]: next[key] };
+          draft = { ...draft, [key]: structuredClone(next[key]) };
+        }
+      }
+    });
   });
 
   let autostart = $state<boolean | null>(null);
@@ -79,14 +94,33 @@
 
   const autostartEdited = $derived(autostart !== null && autostartDraft !== autostart);
 
-  const dirty = $derived(edited || autostartEdited || invalid);
+  // ! The miner's name lives apart from the settings (a rename on the site comes back to it), but
+  // the page saves it with its bar as any other field.
+  let nameDraft = $state<string | null>(null);
+  const nameEdited = $derived(
+    nameDraft !== null && nameDraft.trim() !== (snapshot.site_account.miner_name.name ?? ""),
+  );
+
+  const dirty = $derived(edited || autostartEdited || nameEdited || invalid);
 
   let saving = $state(false);
 
   const save = async (): Promise<void> => {
     const globalEdited = edited;
+    const toastless = globalEdited || autostartEdited;
 
     saving = true;
+
+    if (nameEdited && nameDraft !== null) {
+      if (
+        await run(
+          { command: CommandName.SET_MINER_NAME, name: nameDraft.trim() || null },
+          toastless ? undefined : t.common_saved(),
+        )
+      ) {
+        nameDraft = null;
+      }
+    }
 
     if (globalEdited) {
       const before = new Map(Object.entries(base));
@@ -136,6 +170,7 @@
     base = current();
     draft = current();
     autostartDraft = autostart ?? false;
+    nameDraft = null;
   };
 
   type SectionType = SummaryEntryType<AppSettingsSection> & {
@@ -234,7 +269,7 @@
 
 {#snippet notifications()}<SettingsNotifications {snapshot} bind:draft bind:invalid />{/snippet}
 
-{#snippet siteAccount()}<SettingsAccount {snapshot} />{/snippet}
+{#snippet siteAccount()}<SettingsAccount {snapshot} bind:nameDraft />{/snippet}
 
 {#snippet about()}<SettingsAbout {snapshot} bind:draft />{/snippet}
 

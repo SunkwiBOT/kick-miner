@@ -1,9 +1,12 @@
 <script lang="ts">
   import { Progress } from "$lib/components/ui/progress";
   import { cn } from "$lib/utils";
-  import { percent } from "../../lib/format.utils";
+  import { number, percent } from "../../lib/format.utils";
   import { t } from "../../lib/i18n/i18n.svelte";
   import { plainText, strong } from "../../lib/text.utils";
+  import LiveText from "./LiveText.svelte";
+  import Part from "./Part.svelte";
+  import Parts from "./Parts.svelte";
   import RichText from "./RichText.svelte";
   import {
     PROGRESS_COUNT_CLASSES,
@@ -12,10 +15,14 @@
     ProgressLook,
   } from "./ui.constants";
 
+  // ! Without a `label`, a count of minutes: the minutes still to watch follow it.
   type ProgressLinePropsType = {
     current: number;
     required: number;
     label?: string;
+    // ! What a full bar says beside its count, the count kept written: a goal whose full bar is a
+    // moment to act (the support pass), never « Done » in its place.
+    reached?: string;
     layout: ProgressLayout;
     look: ProgressLook;
     fill?: ProgressFill;
@@ -25,6 +32,7 @@
     current,
     required,
     label,
+    reached,
     layout,
     look,
     fill = ProgressFill.PRIMARY,
@@ -47,11 +55,33 @@
 
   const completing = $derived(done && seenBelow);
 
+  // ! Whole minutes, rounded down: a count a fraction short of its end never reads as reached.
+  const watched = $derived(Math.floor(current));
+
   const text = $derived(
-    label ?? t.campaign_progress({ current: strong(current), required: strong(required) }),
+    label ??
+      t.campaign_progress({ current: strong(number(watched)), required: strong(number(required)) }),
   );
 
   const spoken = $derived(plainText(text));
+
+  const whole = $derived(strong(number(required)));
+
+  const counted = $derived({
+    text,
+    widest: [t.campaign_progress({ current: whole, required: whole })],
+  });
+
+  const remaining = $derived(
+    label === undefined && !done
+      ? {
+          text: t.dashboard_remaining({
+            minutes: strong(number(Math.max(0, required - watched))),
+          }),
+          widest: [t.dashboard_remaining({ minutes: whole })],
+        }
+      : null,
+  );
 </script>
 
 <span
@@ -66,13 +96,14 @@
   data-idle={look === ProgressLook.IDLE && !done ? "" : undefined}
   data-done={done ? "" : undefined}
   data-completing={completing ? "" : undefined}
+  data-keeps-count={reached === undefined ? undefined : ""}
 >
   <!-- ! A count toward premium days is the taller bar, as in the support row it belongs to. -->
   <span
     class={cn(
       "relative",
       fill === ProgressFill.PREMIUM ? "h-2" : "h-1.5",
-      beside ? "flex-1" : "w-full",
+      beside ? "min-w-16 flex-1" : "w-full",
     )}
     style:--progress={value}
   >
@@ -91,12 +122,31 @@
       </span>
     </span>
   </span>
+  <!-- ! With the minutes left, the count may wrap after its « · » rather than squeeze the bar. -->
   <span
-    class={cn("grid shrink-0 text-muted-foreground tabular-nums", PROGRESS_COUNT_CLASSES[layout])}
+    class={cn(
+      reached === undefined
+        ? "grid text-muted-foreground tabular-nums"
+        : "flex flex-wrap items-center gap-x-2 gap-y-1 text-muted-foreground tabular-nums",
+      remaining === null ? "shrink-0" : "min-w-0",
+      PROGRESS_COUNT_CLASSES[layout],
+    )}
   >
-    {#if !done || completing}
-      <span class="progress-count" aria-hidden={done ? "true" : undefined}>
-        <RichText {text} />
+    {#if !done || completing || reached !== undefined}
+      <span
+        class="progress-count min-w-0"
+        aria-hidden={done && reached === undefined ? "true" : undefined}
+      >
+        {#if remaining === null}
+          <RichText {text} />
+        {:else}
+          <Parts
+            class={layout === ProgressLayout.CENTRED ? "[&>.parts-row]:justify-center" : undefined}
+          >
+            <Part><LiveText live={counted} /></Part>
+            <Part data-progress-remaining><LiveText live={remaining} /></Part>
+          </Parts>
+        {/if}
       </span>
     {/if}
     {#if done}
@@ -115,7 +165,7 @@
         >
           <path d="M20 6 9 17l-5-5" pathLength="1" />
         </svg>
-        {t.progress_done()}
+        {reached ?? t.progress_done()}
       </span>
     {/if}
   </span>
@@ -308,7 +358,7 @@
     animation: progress-ring 650ms var(--progress-fill-ease) var(--progress-fill-duration);
   }
 
-  [data-completing] .progress-count {
+  [data-completing]:not([data-keeps-count]) .progress-count {
     animation: progress-count-out 200ms var(--progress-fill-ease) var(--progress-fill-duration)
       forwards;
   }

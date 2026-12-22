@@ -3,7 +3,10 @@ import type {
   FarmRowViewType,
   PinnedChoiceType,
 } from "../lib/accounts/farm.utils";
+import type { QueueBlockViewType, SharedQueueBlockType } from "../lib/accounts/accounts.utils";
 import type { AccountSnapshotType } from "../lib/bindings/AccountSnapshotType";
+import type { QueueBlock } from "../lib/bindings/QueueBlock";
+import type { QueueItemType } from "../lib/bindings/QueueItemType";
 import type { CategoryEntryType } from "../lib/bindings/CategoryEntryType";
 import type { AccountSettingsType } from "../lib/bindings/AccountSettingsType";
 import { FarmRowKind } from "../lib/bindings/FarmRowKind";
@@ -123,3 +126,19 @@ export const PLATFORM_SLOTS_MODES = [
     summary: () => t.slots_summary_single(),
   },
 ];
+
+// ! Every master switch off: the hint names each one.
+export const farmNothingHint = (): string =>
+  t.overview_farm_nothing({
+    drops: strong(t.farm_master_drops()),
+    points: strong(t.farm_master_points()),
+  });
+
+// ! Every reason a campaign waits on Kick is a shared one.
+export const PLATFORM_QUEUE_BLOCKS: Record<
+  Exclude<QueueBlock, SharedQueueBlockType>,
+  QueueBlockViewType
+> = {};
+
+// ! Kick has no streak bonus to hold a channel for.
+export const singlePointsPriorityHint = (_item: QueueItemType): string => "";

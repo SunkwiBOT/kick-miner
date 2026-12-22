@@ -1,9 +1,15 @@
 import { ClockFormat } from "../bindings/ClockFormat";
 import { DateFormat } from "../bindings/DateFormat";
 import { locale, t } from "../i18n/i18n.svelte";
+import { keepFormats } from "../intl.utils";
 import { span } from "./span.utils";
+import { type LiveTextType, strong } from "../text.utils";
 import { MINUTE_MS, SECOND_MS } from "./time.constants";
 import { timePreferences } from "./time.svelte";
+
+export const dateFormat = keepFormats(
+  (locale, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, options),
+);
 
 type PartsType = { year: string; month: string; day: string };
 
@@ -32,7 +38,7 @@ const dateParts = (
   ms: number,
   year: NonNullable<Intl.DateTimeFormatOptions["year"]>,
 ): PartsType => {
-  const parts = new Intl.DateTimeFormat("en-US", {
+  const parts = dateFormat("en-US", {
     timeZone: timePreferences.zone,
     year,
     month: "2-digit",
@@ -60,7 +66,7 @@ export const formatDateAs = (
     case DateFormat.YEAR_MONTH_DAY:
       return `${year}-${month}-${day}`;
     case DateFormat.AUTO:
-      return new Intl.DateTimeFormat(locale.current, {
+      return dateFormat(locale.current, {
         timeZone: timePreferences.zone,
         year: short ? "2-digit" : "numeric",
         month: "2-digit",
@@ -73,13 +79,13 @@ export const formatDate = (value: string | number, short: boolean): string =>
   formatDateAs(value, short, timePreferences.dateFormat);
 
 export const formatClockAs = (value: string | number, format: ClockFormat): string =>
-  new Intl.DateTimeFormat(locale.current, clockOptions(format)).format(toMs(value));
+  dateFormat(locale.current, clockOptions(format)).format(toMs(value));
 
 export const formatClock = (value: string | number): string =>
   formatClockAs(value, timePreferences.clockFormat);
 
 export const formatClockWithSeconds = (value: string | number): string =>
-  new Intl.DateTimeFormat(locale.current, {
+  dateFormat(locale.current, {
     ...clockOptions(timePreferences.clockFormat),
     second: "2-digit",
   }).format(toMs(value));
@@ -91,44 +97,37 @@ export const formatShortDateTimeWithSeconds = (value: string | number): string =
   `${formatDate(value, true)} ${formatClockWithSeconds(value)}`;
 
 export const formatWeekdayDay = (ms: number): string =>
-  new Intl.DateTimeFormat(locale.current, {
+  dateFormat(locale.current, {
     timeZone: timePreferences.zone,
     weekday: "short",
     day: "numeric",
   }).format(ms);
 
 export const formatDayMonth = (ms: number): string =>
-  new Intl.DateTimeFormat(locale.current, {
+  dateFormat(locale.current, {
     timeZone: timePreferences.zone,
     day: "numeric",
     month: "short",
   }).format(ms);
 
 export const formatWeekdayDayMonth = (ms: number): string =>
-  new Intl.DateTimeFormat(locale.current, {
+  dateFormat(locale.current, {
     timeZone: timePreferences.zone,
     weekday: "short",
     day: "numeric",
     month: "short",
   }).format(ms);
 
-const zoneFormats = new Map<string, Intl.DateTimeFormat>();
-
 export const zoneOffsetMs = (ms: number, zone: string): number => {
-  let format = zoneFormats.get(zone);
-
-  if (!format) {
-    format = new Intl.DateTimeFormat("en-US", {
-      timeZone: zone,
-      year: "numeric",
-      month: "numeric",
-      day: "numeric",
-      hour: "numeric",
-      minute: "numeric",
-      hourCycle: "h23",
-    });
-    zoneFormats.set(zone, format);
-  }
+  const format = dateFormat("en-US", {
+    timeZone: zone,
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+    hour: "numeric",
+    minute: "numeric",
+    hourCycle: "h23",
+  });
 
   const parts = format.formatToParts(ms);
   const value = (type: Intl.DateTimeFormatPartTypes): number =>
@@ -169,27 +168,20 @@ export const formatZoneOffset = (zone: string, now: number): string => {
   return `UTC${sign}${hours}${rest ? `:${String(rest).padStart(2, "0")}` : ""}`;
 };
 
-const reportFormats = new Map<string, Intl.DateTimeFormat>();
-
 const reportParts = (
   ms: number,
   zone: string,
 ): Partial<Record<Intl.DateTimeFormatPartTypes, string>> => {
-  let format = reportFormats.get(zone);
-
-  if (!format) {
-    format = new Intl.DateTimeFormat("en-US", {
-      timeZone: zone,
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-      hourCycle: "h23",
-    });
-    reportFormats.set(zone, format);
-  }
+  const format = dateFormat("en-US", {
+    timeZone: zone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  });
 
   return Object.fromEntries(format.formatToParts(ms).map((item) => [item.type, item.value]));
 };
@@ -248,3 +240,17 @@ export const relativeTime = (iso: string | undefined, now: number): string => {
 
   return hours < 48 ? t.time_in_hours({ hoursCount: hours }) : t.time_in_days({ daysCount: days });
 };
+
+const WIDEST_AGO_COUNT = 59;
+
+export const liveAgo = (
+  iso: string,
+  now: number,
+  sentence: (time: string) => string,
+): LiveTextType => ({
+  text: sentence(strong(relativeTime(iso, now))),
+  widest: [
+    t.time_seconds_ago({ secondsCount: WIDEST_AGO_COUNT }),
+    t.time_minutes_ago({ minutesCount: WIDEST_AGO_COUNT }),
+  ].map((time) => sentence(strong(time))),
+});

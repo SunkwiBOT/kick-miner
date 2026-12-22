@@ -3,7 +3,6 @@
   import { Command, CommandItem, CommandList, CommandSeparator } from "$lib/components/ui/command";
   import { Popover, PopoverContent, PopoverTrigger } from "$lib/components/ui/popover";
   import { Input } from "$lib/components/ui/input";
-  import { cn } from "$lib/utils";
   import { PauseScope, PauseState } from "../../lib/accounts/account-state.constants";
   import { pauseState } from "../../lib/accounts/account-state.utils";
   import { PAUSE_LABELS, RESUME_LABELS } from "../../lib/accounts/accounts.utils";
@@ -27,8 +26,7 @@
   import ActionButton from "./ActionButton.svelte";
   import Dialog from "./Dialog.svelte";
   import FormField from "./FormField.svelte";
-  import Icon from "./Icon.svelte";
-  import Spinner from "./Spinner.svelte";
+  import ButtonFaces from "./ButtonFaces.svelte";
   import TextButton from "./TextButton.svelte";
   import {
     BUTTON_ICON_SIZES,
@@ -140,13 +138,14 @@
           disabled={busy || disabled}
           class="min-w-0"
         >
-          {#if busy}
-            <Spinner size={iconSize} />
-          {:else}
-            <Icon name={IconName.PAUSE} size={iconSize} />
-          {/if}
-          <span class="truncate">{busy ? busyLabel : PAUSE_LABELS[scope]()}</span>
-          <Icon name={IconName.DOWN} size={iconSize} class={cn("opacity-50", busy && "hidden")} />
+          <ButtonFaces
+            icon={IconName.PAUSE}
+            size={iconSize}
+            label={PAUSE_LABELS[scope]()}
+            {busyLabel}
+            {busy}
+            menu
+          />
         </Button>
       {/snippet}
     </PopoverTrigger>

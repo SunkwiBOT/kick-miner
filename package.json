@@ -22,8 +22,7 @@
     "bundle:linux": "NO_STRIP=true tauri build --bundles appimage,rpm,deb -- --locked",
     "bundle:windows": "tauri build --bundles nsis -- --locked",
     "bundle:macos": "tauri build --bundles app,dmg -- --locked",
-    "preview": "vite preview",
-    "userscript:build": "node miner-connect/userscript/build.mjs"
+    "preview": "vite preview"
   },
   "devDependencies": {
     "@inlang/paraglide-js": "^3.5.1",
@@ -35,7 +34,6 @@
     "@tauri-apps/cli": "^2.13.1",
     "@tauri-apps/plugin-clipboard-manager": "^2.5.0",
     "@tsconfig/svelte": "^5.0.9",
-    "rolldown": "~1.5.1",
     "svelte": "^5.61.1",
     "tailwindcss": "^4.3.5",
     "tw-animate-css": "^1.5.0",

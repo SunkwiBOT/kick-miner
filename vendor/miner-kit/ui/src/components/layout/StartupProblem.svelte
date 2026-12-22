@@ -12,8 +12,8 @@
   import Badge from "../ui/Badge.svelte";
   import ExternalButton from "../ui/ExternalButton.svelte";
   import FolderField from "../ui/FolderField.svelte";
-  import AppLogo from "../ui/AppLogo.svelte";
   import TextButton from "../ui/TextButton.svelte";
+  import GateScreen from "./GateScreen.svelte";
   import { ButtonSize, ButtonType, ButtonVariant } from "../ui/button.constants";
   import { NOTICE_TONE_CLASSES, NoticeTone } from "../ui/ui.constants";
   import { IconName } from "../../lib/icons.constants";
@@ -33,16 +33,12 @@
   };
 </script>
 
-<div class="grid h-full w-full place-items-center bg-background p-6">
-  <div class="flex w-full max-w-150 flex-col gap-4 rounded-xl border bg-card p-7 shadow-lg">
-    <AppLogo class="size-16 self-center" />
-    <div class="flex flex-col items-center gap-2">
-      <h1 class="text-center text-xl font-semibold">{t.startup_title()}</h1>
-      <Badge text={`v${problem.version}`} meaning={BadgeMeaning.LABEL} />
-    </div>
-    <p class="text-center text-hint text-muted-foreground">
-      {newerData ? describeCode(problem.code) : t.startup_text()}
-    </p>
+<GateScreen
+  title={t.startup_title()}
+  text={newerData ? describeCode(problem.code) : t.startup_text()}
+>
+  {#snippet badge()}<Badge text={`v${problem.version}`} meaning={BadgeMeaning.LABEL} />{/snippet}
+  <div class="flex flex-col gap-4 text-left">
     {#if newerData}
       <ExternalButton
         url={RELEASES_URL}
@@ -79,4 +75,4 @@
       />
     </div>
   </div>
-</div>
+</GateScreen>

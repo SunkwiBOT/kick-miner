@@ -17,7 +17,7 @@ from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.typing import StateType
 
-from .api import AccountSnapshot, DropProgressView, SlotView
+from .api import AccountSnapshot, DropProgressView, QueueItem, SlotView, StreamerView
 from .const import CONF_POINTS_CHANNELS
 from .coordinator import (
     STATUS_MINING,
@@ -52,7 +52,20 @@ def _watched_avatar(account: AccountSnapshot) -> str | None:
 
 
 def _watched_channels(account: AccountSnapshot) -> dict[str, Any]:
-    return {"channels": [slot["channel"]["login"] for slot in account["slots"]]}
+    return {
+        "channels": [
+            {
+                "login": slot["channel"]["login"],
+                "name": slot["channel"]["display_name"],
+                "category": category["name"]
+                if (category := slot["channel"].get("category"))
+                else None,
+                "viewers": slot["channel"].get("viewers"),
+                "mining": slot["miner"].lower(),
+            }
+            for slot in account["slots"]
+        ]
+    }
 
 
 def _category(account: AccountSnapshot) -> str | None:
@@ -82,6 +95,33 @@ def _drop_campaign(account: AccountSnapshot) -> str | None:
     drop = _drop(account)
 
     return drop["campaign_name"] if drop else None
+
+
+def _drop_campaign_attributes(account: AccountSnapshot) -> dict[str, Any] | None:
+    drop = _drop(account)
+
+    if drop is None:
+        return None
+
+    return {
+        "campaign_id": drop["campaign_id"],
+        "category": drop["category"],
+        "drop": drop["drop_name"],
+        "image": drop.get("image_url"),
+    }
+
+
+def _drop_progress_attributes(account: AccountSnapshot) -> dict[str, Any] | None:
+    drop = _drop(account)
+
+    if drop is None:
+        return None
+
+    return {
+        "drop": drop["drop_name"],
+        "current_minutes": drop["current_minutes"],
+        "required_minutes": drop["required_minutes"],
+    }
 
 
 def _drop_name(account: AccountSnapshot) -> str | None:
@@ -123,15 +163,40 @@ class AccountSensorDescription(SensorEntityDescription):
     exists_fn: Callable[[KickMinerCoordinator], bool] = lambda _: True
 
 
-def _next_campaign(coordinator: KickMinerCoordinator, account: AccountSnapshot) -> str | None:
+def _next_item(account: AccountSnapshot) -> QueueItem | None:
     current = {slot["drop"]["campaign_id"] for slot in account["slots"] if "drop" in slot}
-    campaigns = coordinator.campaigns or {}
 
-    for item in account["queue"]:
-        if item["campaign_id"] not in current and item["campaign_id"] in campaigns:
-            return campaigns[item["campaign_id"]]["name"]
+    return next((item for item in account["queue"] if item["campaign_id"] not in current), None)
 
-    return None
+
+def _next_campaign(coordinator: KickMinerCoordinator, account: AccountSnapshot) -> str | None:
+    if (item := _next_item(account)) is None:
+        return None
+
+    campaign = (coordinator.campaigns or {}).get(item["campaign_id"])
+
+    return item.get("name") or (campaign["name"] if campaign else item["campaign_id"])
+
+
+def _next_campaign_attributes(
+    coordinator: KickMinerCoordinator, account: AccountSnapshot
+) -> dict[str, Any] | None:
+    if (item := _next_item(account)) is None:
+        return None
+
+    campaign = (coordinator.campaigns or {}).get(item["campaign_id"])
+
+    return {
+        "campaign_id": item["campaign_id"],
+        "category": (category["name"] if (category := item.get("category")) else None)
+        or (campaign["category"] if campaign else None),
+        "reason": item["reason"].lower(),
+        "remaining_minutes": item["remaining_minutes"],
+        "live_channels": item["live_channels"],
+        "starts_at": campaign["starts_at"] if campaign else None,
+        "ends_at": item["ends_at"],
+        "expected_start": item.get("expected_start"),
+    }
 
 
 def _drops_today(coordinator: KickMinerCoordinator, account: AccountSnapshot) -> int | None:
@@ -169,6 +234,7 @@ ACCOUNT_SENSORS: tuple[AccountSensorDescription, ...] = (
         translation_key="drop_campaign",
         value_fn=lambda _, account: _drop_campaign(account),
         picture_fn=_drop_image,
+        attributes_fn=lambda _, account: _drop_campaign_attributes(account),
     ),
     AccountSensorDescription(
         key="drop",
@@ -181,6 +247,7 @@ ACCOUNT_SENSORS: tuple[AccountSensorDescription, ...] = (
         native_unit_of_measurement=PERCENTAGE,
         state_class=SensorStateClass.MEASUREMENT,
         value_fn=lambda _, account: _drop_progress(account),
+        attributes_fn=lambda _, account: _drop_progress_attributes(account),
     ),
     AccountSensorDescription(
         key="drop_remaining",
@@ -193,7 +260,7 @@ ACCOUNT_SENSORS: tuple[AccountSensorDescription, ...] = (
         key="next_campaign",
         translation_key="next_campaign",
         value_fn=_next_campaign,
-        exists_fn=lambda coordinator: coordinator.campaigns is not None,
+        attributes_fn=_next_campaign_attributes,
     ),
     AccountSensorDescription(
         key="drops_claimed_today",
@@ -207,6 +274,7 @@ ACCOUNT_SENSORS: tuple[AccountSensorDescription, ...] = (
         translation_key="claimable_drops",
         state_class=SensorStateClass.MEASUREMENT,
         value_fn=lambda coordinator, account: len(coordinator.claimable_drops(account)),
+        attributes_fn=lambda coordinator, account: {"drops": coordinator.claimable_drops(account)},
     ),
     AccountSensorDescription(
         key="drops_needing_link",
@@ -278,6 +346,10 @@ class ActiveAccountsSensor(KickMinerEntity, SensorEntity):
             account["status"] == STATUS_MINING for account in self.coordinator.accounts.values()
         )
 
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        return {"accounts": len(self.coordinator.accounts)}
+
 
 class AccountSensor(KickMinerAccountEntity, SensorEntity):
     entity_description: AccountSensorDescription
@@ -327,8 +399,24 @@ class ChannelPointsSensor(KickMinerAccountEntity, SensorEntity):
 
     @property
     def native_value(self) -> int:
+        return self._streamer["points"]["balance"]
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        streamer = self._streamer
+        points = streamer["points"]
+
+        return {
+            "channel": self._login,
+            "earned_this_session": points["earned_session"],
+            "subscribed": points["subscribed"],
+            "watching": streamer["watching"],
+            "paused_for_exclusion": streamer.get("paused") == "EXCLUDED",
+            "live": channel["live"] if (channel := streamer.get("channel")) else None,
+        }
+
+    @property
+    def _streamer(self) -> StreamerView:
         return next(
-            streamer["points"]["balance"]
-            for streamer in self.account["streamers"]
-            if streamer["login"] == self._login
+            streamer for streamer in self.account["streamers"] if streamer["login"] == self._login
         )

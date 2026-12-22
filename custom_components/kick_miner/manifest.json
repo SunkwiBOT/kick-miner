@@ -1,6 +1,7 @@
 {
   "domain": "kick_miner",
   "name": "Kick Miner",
+  "after_dependencies": ["frontend", "http"],
   "codeowners": ["@SunkwiBOT"],
   "config_flow": true,
   "documentation": "https://github.com/SunkwiBOT/kick-miner/blob/main/docs/HOME-ASSISTANT.md",

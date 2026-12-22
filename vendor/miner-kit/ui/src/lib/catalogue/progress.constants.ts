@@ -25,7 +25,8 @@ export type AccountProgressType = {
   current: number;
   required: number;
   minable: boolean;
-  subRequired: boolean;
+  // ! The subscriptions its rewards still wait for, 0 when none does.
+  subsRequired: number;
   setAsideUntil: string | null;
 };
 

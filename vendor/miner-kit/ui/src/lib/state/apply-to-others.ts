@@ -25,6 +25,7 @@ export const CHANGES_TO_OTHERS: Record<ChangeKind, ApplyToOthers> = {
   [ChangeKind.STREAMER_ENABLED]: ApplyToOthers.BEHAVIOUR,
   [ChangeKind.STREAMER_DISABLED]: ApplyToOthers.BEHAVIOUR,
   [ChangeKind.STREAMERS_EDITED]: ApplyToOthers.BEHAVIOUR,
+  [ChangeKind.STREAMERS_REMOVED]: ApplyToOthers.OWN_DATA,
   [ChangeKind.STREAMERS_IMPORTED]: ApplyToOthers.OWN_DATA,
   [ChangeKind.COPIED_DROPS]: ApplyToOthers.CHOSEN_ACCOUNTS,
   [ChangeKind.COPIED_POINTS]: ApplyToOthers.CHOSEN_ACCOUNTS,

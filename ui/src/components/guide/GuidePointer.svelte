@@ -1,14 +1,49 @@
 <script lang="ts">
-  import type { GuidePointType } from "../../lib/guide/step-guide.utils";
+  import { pointOn, type GuidePointType } from "../../lib/guide/step-guide.utils";
 
+  // ! The pointer rests on the middle of the stage's element `selector` names, read from that
+  // element's own box once it is laid out (and scrolled into view), again whenever `layout`
+  // changes or the stage resizes.
   type GuidePointerPropsType = {
-    point: GuidePointType;
+    stage: HTMLElement | null;
+    selector: string;
+    layout: unknown;
     // ! Bumped each time the pointer clicks; shows a brief ring at its tip.
     clickKey: number;
     pressed: boolean;
   };
 
-  let { point, clickKey, pressed }: GuidePointerPropsType = $props();
+  let { stage, selector, layout, clickKey, pressed }: GuidePointerPropsType = $props();
+
+  let point = $state<GuidePointType>({ x: 0.5, y: 0.5 });
+
+  const place = (): void => {
+    const element = stage?.querySelector<HTMLElement>(selector);
+
+    if (stage && element) {
+      point = pointOn(stage, element);
+    }
+  };
+
+  $effect(() => {
+    void [stage, selector, layout];
+
+    const frame = window.requestAnimationFrame(place);
+
+    return () => window.cancelAnimationFrame(frame);
+  });
+
+  $effect(() => {
+    if (!stage) {
+      return;
+    }
+
+    const observer = new ResizeObserver(place);
+
+    observer.observe(stage);
+
+    return () => observer.disconnect();
+  });
 </script>
 
 <!-- ! Hidden from screen readers: the caption under the stage says what it does. -->

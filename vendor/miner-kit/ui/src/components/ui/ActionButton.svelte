@@ -1,9 +1,7 @@
 <script lang="ts">
   import { Button } from "$lib/components/ui/button";
   import { cn } from "$lib/utils";
-  import Icon from "./Icon.svelte";
-  import RichText from "./RichText.svelte";
-  import Spinner from "./Spinner.svelte";
+  import ButtonFaces from "./ButtonFaces.svelte";
   import Tip from "./Tip.svelte";
   import {
     BUTTON_ICON_SIZES,
@@ -65,9 +63,8 @@
     disabled={reason ? undefined : disabled || busy}
     aria-disabled={reason ? true : undefined}
   >
-    {#if busy}<Spinner size={iconSize} />{:else}<Icon name={icon} size={iconSize} />{/if}
     <!-- ! Never cut, as no button label is: a brand's logo in it stays whole. -->
-    <RichText text={busy ? busyLabel : label} control={true} lead={busy ? undefined : icon} />
+    <ButtonFaces {icon} size={iconSize} {label} {busyLabel} {busy} />
   </Button>
 {/snippet}
 

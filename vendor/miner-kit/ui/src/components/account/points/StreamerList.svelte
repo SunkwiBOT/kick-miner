@@ -3,6 +3,7 @@
   import { SvelteMap } from "svelte/reactivity";
   import { innerWidth } from "svelte/reactivity/window";
   import { Checkbox } from "$lib/components/ui/checkbox";
+  import { streamerView } from "../../../lib/accounts/streamer-view.utils";
   import type { AccountSnapshotType } from "../../../lib/bindings/AccountSnapshotType";
   import type { ChannelType } from "../../../lib/bindings/ChannelType";
   import type { StreamerSettingsType } from "../../../lib/bindings/StreamerSettingsType";
@@ -10,9 +11,7 @@
   import { ensureBanners, knownBanners } from "../../../platform/banners.svelte";
   import { PLATFORM_STREAMER_LIST_NOTES } from "../../../platform/points";
   import { supportChannelOf } from "../../../platform/support";
-  import { number } from "../../../lib/format.utils";
   import { t } from "../../../lib/i18n/i18n.svelte";
-  import { strong } from "../../../lib/text.utils";
   import IconButton from "../../ui/IconButton.svelte";
   import RichText from "../../ui/RichText.svelte";
   import SortableList from "../../ui/SortableList.svelte";
@@ -45,9 +44,10 @@
   type StreamerListPropsType = {
     account: AccountSnapshotType;
     channelOf: (login: string) => ChannelType | undefined;
+    choosing: boolean;
     selected: string[];
+    onchoose: () => void;
     onselect: (logins: string[]) => void;
-    oneditselected: () => void;
     onreorder: (list: StreamerSettingsType[], moved: StreamerSettingsType) => void;
     ontoggle: (login: string, enabled: boolean) => void;
     onedit: (login: string) => void;
@@ -58,9 +58,10 @@
   let {
     account,
     channelOf,
+    choosing,
     selected,
+    onchoose,
     onselect,
-    oneditselected,
     onreorder,
     ontoggle,
     onedit,
@@ -72,21 +73,8 @@
 
   const streamers = $derived(account.settings.channel_points.streamers);
   const chosen = $derived(new Set(selected));
-  const all = $derived(streamers.length > 0 && streamers.every((s) => chosen.has(s.login)));
   const fits = new SvelteMap<string, { fit: boolean; width: number }>();
   const beside = $derived([...fits.values()].every((entry) => entry.fit));
-
-  const selectLabel = $derived.by(() => {
-    if (selected.length === 0) {
-      return t.common_select_all();
-    }
-
-    const count = strong(number(selected.length));
-
-    return all
-      ? t.common_select_none_count({ itemCount: count })
-      : t.common_select_all_count({ itemCount: count });
-  });
 
   $effect(() => {
     ensureBanners(streamers.map((s) => s.login));
@@ -140,11 +128,7 @@
   // ! Only the rows near the view are drawn: a row scrolled away keeps its last word while the
   // window keeps its width, so the placement never flips back and forth with the scroll; another
   // width forgets the words of the rows not drawn, a channel removed loses its own.
-  const measure = (login: string, fit: boolean | null): void => {
-    if (fit === null) {
-      return;
-    }
-
+  const measure = (login: string, fit: boolean): void => {
     untrack(() => {
       const width = innerWidth.current ?? 0;
 
@@ -193,46 +177,17 @@
         label: reservedLabel,
       }
     : undefined}
+  header={choosing && PLATFORM_STREAMER_LIST_NOTES.length === 0 ? undefined : listHeader}
 >
-  {#snippet header()}
-    <label class="flex cursor-pointer items-center gap-3 text-hint font-medium">
+  {#snippet lead(s)}
+    {#if choosing}
       <Checkbox
         class={STREAMER_BOX_CLASS}
-        checked={all}
-        indeterminate={selected.length > 0 && !all}
-        onCheckedChange={() => onselect(all ? [] : streamers.map((s) => s.login))}
+        checked={chosen.has(s.login)}
+        aria-label={channelOf(s.login)?.display_name ?? s.login}
+        onCheckedChange={(checked) => tick(s.login, checked === true)}
       />
-      <RichText text={selectLabel} />
-    </label>
-    <span class="sr-only" role="status">
-      <RichText
-        text={t.common_selected_count({
-          selectedCount: strong(selected.length),
-          total: strong(streamers.length),
-        })}
-      />
-    </span>
-    <span class="ml-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
-      {#each PLATFORM_STREAMER_LIST_NOTES as Note, index (index)}<Note {account} />{/each}
-      <TextButton
-        label={t.channel_points_edit_selected({ selectedCount: strong(selected.length) })}
-        icon={IconName.EDIT}
-        variant={ButtonVariant.OUTLINE}
-        size={ButtonSize.SM}
-        type={ButtonType.BUTTON}
-        disabled={false}
-        reason={selected.length > 0 ? undefined : t.channel_points_edit_none()}
-        onclick={oneditselected}
-      />
-    </span>
-  {/snippet}
-  {#snippet lead(s)}
-    <Checkbox
-      class={STREAMER_BOX_CLASS}
-      checked={chosen.has(s.login)}
-      aria-label={channelOf(s.login)?.display_name ?? s.login}
-      onCheckedChange={(checked) => tick(s.login, checked === true)}
-    />
+    {/if}
   {/snippet}
   {#snippet background(s)}
     {@const banner = knownBanners[s.login]}
@@ -260,7 +215,7 @@
     {/if}
   {/snippet}
   {#snippet row(s)}
-    {@const view = account.streamers.find((item) => item.login === s.login)}
+    {@const view = streamerView(account, s.login)}
     <div class="flex min-w-0 flex-1 flex-col gap-1.5">
       <StreamerRow
         {account}
@@ -368,6 +323,23 @@
   }}
   oncancel={() => (removing = null)}
 />
+
+{#snippet listHeader()}
+  <span class="ml-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
+    {#each PLATFORM_STREAMER_LIST_NOTES as Note, index (index)}<Note {account} />{/each}
+    {#if !choosing}
+      <TextButton
+        label={t.selection_start()}
+        icon={IconName.EDIT}
+        variant={ButtonVariant.OUTLINE}
+        size={ButtonSize.SM}
+        type={ButtonType.BUTTON}
+        disabled={false}
+        onclick={onchoose}
+      />
+    {/if}
+  </span>
+{/snippet}
 
 {#snippet reservedLabel()}
   {#if reserved}

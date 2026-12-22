@@ -13,7 +13,7 @@
   import { runningCampaigns } from "../../lib/catalogue/timeline.utils";
   import { normalizeSearch } from "../../lib/search/search.utils";
   import { strong } from "../../lib/text.utils";
-  import { relativeTime } from "../../lib/time/time.utils";
+  import { liveAgo } from "../../lib/time/time.utils";
   import CampaignBrowser from "../catalogue/CampaignBrowser.svelte";
   import CampaignChooserDialog from "../catalogue/CampaignChooserDialog.svelte";
   import {
@@ -25,7 +25,7 @@
   import EmptyState from "../ui/EmptyState.svelte";
   import PageBody from "../ui/PageBody.svelte";
   import PageHeader from "../ui/PageHeader.svelte";
-  import RichText from "../ui/RichText.svelte";
+  import LiveText from "../ui/LiveText.svelte";
   import Part from "../ui/Part.svelte";
   import Parts from "../ui/Parts.svelte";
   import SearchField from "../ui/SearchField.svelte";
@@ -94,6 +94,7 @@
       value,
       label: filterLabels[value](),
       count: matching(lists[value]).length,
+      total: lists[value].length,
     })),
   );
 </script>
@@ -130,17 +131,19 @@
         {#if snapshot.catalog.updated_at}
           <Parts>
             <Part>
-              <RichText
-                text={t.catalogue_last_update({
-                  updatedTime: strong(relativeTime(snapshot.catalog.updated_at, ticker.now)),
-                })}
+              <LiveText
+                live={liveAgo(snapshot.catalog.updated_at, ticker.now, (updatedTime) =>
+                  t.catalogue_last_update({ updatedTime }),
+                )}
               />
             </Part>{#if snapshot.catalog.fetched_at}<Part>
-                <RichText
-                  text={t.catalogue_fetched({
-                    fetchedTime: strong(relativeTime(snapshot.catalog.fetched_at, ticker.now)),
-                    minutes: strong(Math.round(snapshot.catalog.interval_seconds / 60)),
-                  })}
+                <LiveText
+                  live={liveAgo(snapshot.catalog.fetched_at, ticker.now, (fetchedTime) =>
+                    t.catalogue_fetched({
+                      fetchedTime,
+                      minutes: strong(Math.round(snapshot.catalog.interval_seconds / 60)),
+                    }),
+                  )}
                 />
               </Part>{/if}
           </Parts>

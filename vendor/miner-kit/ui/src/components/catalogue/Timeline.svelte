@@ -3,7 +3,6 @@
     getTimelineRange,
     getTimelineTicks,
     getTodayBand,
-    nextZoneMidnight,
     toRangePercent,
     type TimelineRowType,
   } from "../../lib/catalogue/timeline.utils";
@@ -35,7 +34,6 @@
   const range = $derived(getTimelineRange(zoom, now, zone));
   const ticks = $derived(getTimelineTicks(range, zone));
   const today = $derived(getTodayBand(range, now, zone));
-  const todayEnd = $derived(nextZoneMidnight(now, zone));
   const nowPercent = $derived(toRangePercent(range, now));
 </script>
 
@@ -60,7 +58,7 @@
         class="m-0 list-none"
       >
         {#snippet item(row)}
-          <TimelineRow {row} {range} {laneWidth} {now} {todayEnd} {onopen} {onopengroup} />
+          <TimelineRow {row} {range} {laneWidth} {now} {onopen} {onopengroup} />
         {/snippet}
       </VirtualList>
     </div>

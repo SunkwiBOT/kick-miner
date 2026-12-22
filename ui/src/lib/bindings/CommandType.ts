@@ -25,4 +25,5 @@ export type CommandType =
   | { command: "DISMISS_NOTICE"; account_id: string; notice: NoticeKey }
   | { command: "DISARM_KICK_LOGIN" }
   | { command: "CANCEL_ACCOUNT_SIGN_IN" }
-  | { command: "SIGN_OUT_ACCOUNT" };
+  | { command: "SIGN_OUT_ACCOUNT" }
+  | { command: "SET_MINER_NAME"; name: string | null };

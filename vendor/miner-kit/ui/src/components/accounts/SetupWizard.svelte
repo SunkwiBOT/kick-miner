@@ -35,7 +35,10 @@
   import SetupStepper from "./SetupStepper.svelte";
   import SetupStreamersStep from "./SetupStreamersStep.svelte";
   import SetupSummary from "./SetupSummary.svelte";
-  import StreamerChip from "./StreamerChip.svelte";
+  import { isLive } from "../../lib/channels/channels.svelte";
+  import ChannelLink from "../ui/ChannelLink.svelte";
+  import NameList from "../ui/NameList.svelte";
+  import { NameListKind } from "../ui/link.constants";
 
   // ! One account after a device-code login or several after a token
   // import's accounts all exist by the time this mounts: every step below
@@ -384,12 +387,20 @@
         streamers={listed}
       />
       {#if farmsPoints(switched) && listed.length > 0}
-        <div class="flex flex-wrap gap-1.5">
-          {#each listed as streamer (streamer.login)}<StreamerChip
-              login={streamer.login}
-              channel={channelFor(streamer.login)}
-            />{/each}
-        </div>
+        <NameList kind={NameListKind.WRAP} class="gap-x-4 gap-y-2 text-hint">
+          {#each listed as streamer (streamer.login)}
+            {@const channel = channelFor(streamer.login)}
+            <li class="min-w-0">
+              <ChannelLink
+                login={streamer.login}
+                name={channel?.display_name ?? streamer.login}
+                avatar={channel?.avatar_url}
+                size={AvatarSize.SM}
+                live={isLive(streamer.login)}
+              />
+            </li>
+          {/each}
+        </NameList>
       {/if}
     {/if}
   </div>

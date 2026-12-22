@@ -1,3 +1,4 @@
+import { streamerView } from "../accounts/streamer-view.utils";
 import { lookupChannels } from "../api/client";
 import type { AccountSnapshotType } from "../bindings/AccountSnapshotType";
 import type { ChannelType } from "../bindings/ChannelType";
@@ -42,8 +43,7 @@ export const rememberChannels = (channels: ChannelType[]): void => {
 export const accountChannel = (
   account: AccountSnapshotType,
   login: string,
-): ChannelType | undefined =>
-  account.streamers.find((s) => s.login === login)?.channel ?? knownChannels[login];
+): ChannelType | undefined => streamerView(account, login)?.channel ?? knownChannels[login];
 
 export const searchedChannel = (found: SearchChannelType): ChannelType => ({
   id: found.id,

@@ -8,12 +8,12 @@
   import { app } from "../../lib/state/app.svelte";
   import { connect, refresh, sessionEnded } from "../../lib/state/session";
   import { toast } from "../../lib/state/toasts";
-  import AppLogo from "../ui/AppLogo.svelte";
   import ActionButton from "../ui/ActionButton.svelte";
   import FormField from "../ui/FormField.svelte";
   import SecretInput from "../ui/SecretInput.svelte";
   import { ButtonSize, ButtonType, ButtonVariant } from "../ui/button.constants";
   import { IconName } from "../../lib/icons.constants";
+  import GateScreen from "./GateScreen.svelte";
   import { LockKind } from "./layout.constants";
 
   type LockScreenPropsType = { kind: LockKind };
@@ -81,18 +81,11 @@
   };
 </script>
 
-<div class="grid h-full w-full place-items-center bg-background p-6">
-  <form
-    class="flex w-full max-w-100 flex-col gap-4 rounded-xl border bg-card p-7 shadow-lg"
-    onsubmit={submit}
-  >
-    <AppLogo class="size-16 self-center" />
-    <h1 class="text-center text-xl font-semibold">
-      {dashboard ? t.auth_title() : t.unlock_title()}
-    </h1>
-    <p class="text-center text-hint text-muted-foreground">
-      {dashboard ? t.auth_text() : t.unlock_text()}
-    </p>
+<GateScreen
+  title={dashboard ? t.auth_title() : t.unlock_title()}
+  text={dashboard ? t.auth_text() : t.unlock_text()}
+>
+  <form class="flex flex-col gap-4 text-left" onsubmit={submit}>
     <FormField
       id="lock-password"
       label={dashboard ? t.auth_password() : t.unlock_passphrase()}
@@ -117,4 +110,4 @@
       class="w-full"
     />
   </form>
-</div>
+</GateScreen>

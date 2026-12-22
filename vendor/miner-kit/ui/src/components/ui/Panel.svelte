@@ -46,7 +46,7 @@
   )}
 >
   <CardHeader class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-    <CardTitle class="flex items-center gap-2 text-base font-semibold">
+    <CardTitle class={cn("flex items-center gap-2 text-base font-semibold", actions && "min-h-7")}>
       {title}
       {#if count !== undefined}<Badge
           text={strong(number(count))}

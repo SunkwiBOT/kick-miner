@@ -122,7 +122,8 @@ pub fn command_permission(command: &Command) -> Permission {
         Command::ClaimDrop { .. } => Permission::DropsWrite,
         Command::SetGlobalSettings { .. }
         | Command::CancelAccountSignIn {}
-        | Command::SignOutAccount {} => Permission::SettingsWrite,
+        | Command::SignOutAccount {}
+        | Command::SetMinerName { .. } => Permission::SettingsWrite,
         // ! The vault guards every account's credentials: never less than admin.
         Command::SetPassphrase { .. } | Command::Unlock { .. } | Command::Lock {} => {
             Permission::Admin

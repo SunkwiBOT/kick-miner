@@ -1,0 +1,379 @@
+/* ! The dashboard's shared stylesheet, imported by each app's `theme.css` right after Tailwind: its
+   variants, the classes its theme maps to the app's tokens (`--primary`, `--link`…), its animations
+   and its base layer. The app keeps its own tokens, its brand colour and its Tailwind sources. */
+
+@custom-variant dark (&:where([data-theme="DARK"], [data-theme="DARK"] *));
+
+@custom-variant data-open (&:where([data-state="open"], [data-open]:not([data-open="false"])));
+@custom-variant data-closed (&:where([data-state="closed"], [data-closed]:not([data-closed="false"])));
+@custom-variant data-checked (&:where([data-state="checked"], [data-checked]:not([data-checked="false"])));
+@custom-variant data-unchecked (&:where([data-state="unchecked"], [data-unchecked]:not([data-unchecked="false"])));
+@custom-variant data-active (&:where([data-state="active"], [data-active]:not([data-active="false"])));
+@custom-variant data-horizontal (&:where([data-orientation="horizontal"]));
+@custom-variant data-vertical (&:where([data-orientation="vertical"]));
+
+/* ! A text link's look while pointed at, focused, or while the picture beside it (`LinkTwin`) is. */
+@custom-variant link-active {
+  &:is(:where(.group\/link):focus-visible *, :where(.group\/link)[data-twin-hover] *) {
+    @slot;
+  }
+
+  @media (hover: hover) {
+    &:is(:where(.group\/link):hover *) {
+      @slot;
+    }
+  }
+}
+
+@theme inline {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace;
+  --color-brand-discord: var(--brand-discord);
+  --color-brand-telegram: var(--brand-telegram);
+  --color-brand-topgg: var(--brand-topgg);
+
+  --text-hint: 0.8125rem;
+  --text-hint--line-height: 1.25rem;
+  --text-tiny: 0.6875rem;
+  --text-tiny--line-height: 1rem;
+  --text-nav: 0.9375rem;
+  --text-nav-title: 0.92rem;
+  --text-initial-xs: 0.625rem;
+  --text-initial-sm: 0.6875rem;
+  --text-live-tag-sm: 0.625rem;
+  --text-live-tag: 0.6875rem;
+
+  /* ! svelte-sonner's TOAST_WIDTH: our own card fills that slot exactly. */
+  --container-toast: 356px;
+
+  /* ! Every corner is the one radius, as on the product sites: the whole `rounded-*` scale resolves to it. */
+  --radius-xs: var(--radius);
+  --radius-sm: var(--radius);
+  --radius-md: var(--radius);
+  --radius-lg: var(--radius);
+  --radius-xl: var(--radius);
+  --radius-2xl: var(--radius);
+  --radius-3xl: var(--radius);
+  --radius-4xl: var(--radius);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-success-emphasis: var(--success-emphasis);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-warning-emphasis: var(--warning-emphasis);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-info-emphasis: var(--info-emphasis);
+  --color-paused: var(--paused);
+  --color-paused-foreground: var(--paused-foreground);
+  --color-paused-emphasis: var(--paused-emphasis);
+  --color-beta: var(--beta);
+  --color-beta-foreground: var(--beta-foreground);
+  --color-beta-emphasis: var(--beta-emphasis);
+  --color-new: var(--new);
+  --color-new-foreground: var(--new-foreground);
+  --color-new-emphasis: var(--new-emphasis);
+  --color-drops: var(--drops);
+  --color-drops-foreground: var(--drops-foreground);
+  --color-drops-emphasis: var(--drops-emphasis);
+  --color-badges: var(--badges);
+  --color-badges-foreground: var(--badges-foreground);
+  --color-badges-emphasis: var(--badges-emphasis);
+  --color-points: var(--points);
+  --color-points-foreground: var(--points-foreground);
+  --color-points-emphasis: var(--points-emphasis);
+  --color-support: var(--support);
+  --color-support-foreground: var(--support-foreground);
+  --color-reward-kind: var(--reward-kind);
+  --color-reward-kind-foreground: var(--reward-kind-foreground);
+  --color-premium-from: var(--progress-premium-from);
+  --color-premium-to: var(--progress-premium-to);
+  --color-border-strong: var(--border-strong);
+  --color-live: var(--live);
+  --color-live-foreground: var(--live-foreground);
+  --color-live-emphasis: var(--live-emphasis);
+  --color-selected: var(--selected);
+  --color-selected-foreground: var(--selected-foreground);
+  --color-switch-unchecked: var(--switch-unchecked);
+  --color-link: var(--link);
+  --color-link-hover: var(--link-hover);
+  --color-unsaved: color-mix(in oklab, var(--primary) 16%, var(--popover));
+  --color-primary-soft: color-mix(in oklab, var(--primary) 12%, var(--card));
+  --color-sparkle: var(--sparkle);
+  --color-sparkle-gold: var(--sparkle-gold);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-chart-6: var(--chart-6);
+}
+
+/* ! A sparkle grows, turns 150° and shrinks back in `--sparkle-lifetime` (set by `Sparkles.svelte`); a burst's sparkle is already half grown on its first frame.
+   `inline`: the lifetime is read on the sparkle, not on `:root` where it is unset. */
+@theme inline {
+  --animate-sparkle-life: sparkle-life var(--sparkle-lifetime) ease-in-out forwards;
+  --animate-sparkle-spin: sparkle-spin var(--sparkle-lifetime) linear forwards;
+  --animate-sparkle-pop: sparkle-pop var(--sparkle-lifetime) ease-out forwards;
+
+  @keyframes sparkle-pop {
+    0% {
+      transform: scale(0.5);
+    }
+
+    15% {
+      transform: scale(1);
+    }
+
+    100% {
+      transform: scale(0);
+    }
+  }
+
+  @keyframes sparkle-life {
+    0% {
+      transform: scale(0);
+    }
+
+    45% {
+      transform: scale(1);
+    }
+
+    100% {
+      transform: scale(0);
+    }
+  }
+
+  @keyframes sparkle-spin {
+    to {
+      transform: rotate(150deg);
+    }
+  }
+}
+
+/* ! The sites' premium crown (`PremiumCrown`), the same on both themes: it floats 2.44 s, tilted −6° then
+   +6° low and level high, its balls lagging a little. */
+@theme {
+  --color-crown-gold: #ffc83d;
+  --color-crown-bright: #ffd75e;
+  --color-crown-shade: #f2a21c;
+  --color-crown-ink: #26180a;
+  --animate-crown-float: crown-float 2.44s ease-in-out infinite;
+  --animate-crown-lag: crown-lag 2.44s ease-in-out infinite;
+
+  @keyframes crown-float {
+    0%,
+    100% {
+      transform: translateY(3px) rotate(-6deg);
+    }
+
+    25%,
+    75% {
+      transform: translateY(-3.5px) rotate(0deg);
+    }
+
+    50% {
+      transform: translateY(3px) rotate(6deg);
+    }
+  }
+
+  @keyframes crown-lag {
+    0%,
+    25%,
+    50%,
+    75%,
+    100% {
+      transform: translateY(0);
+    }
+
+    12.5%,
+    62.5% {
+      transform: translateY(1.1px);
+    }
+
+    37.5%,
+    87.5% {
+      transform: translateY(-1.1px);
+    }
+  }
+}
+
+/* ! An overflowing badge label (`Badge.svelte` sets the shift and the lap) rests at each end, then scrolls back.
+   WCAG 2.2.2: it holds still while its badge, card or row is hovered or focused. */
+@keyframes badge-marquee {
+  0%,
+  20% {
+    transform: translateX(0);
+  }
+
+  80%,
+  100% {
+    transform: translateX(calc(-1 * var(--marquee-shift)));
+  }
+}
+
+[data-marquee] {
+  animation: badge-marquee var(--marquee-duration) ease-in-out infinite alternate;
+}
+
+:is([data-slot="badge"], [data-slot="tooltip-trigger"], [data-slot="card"], article, li):is(
+    :hover,
+    :focus-within
+  )
+  [data-marquee] {
+  animation-play-state: paused;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html,
+  body,
+  #app {
+    @apply h-full w-full;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased overflow-hidden text-sm;
+  }
+
+  /* ! viewport-fit=cover (index.html): installed on a notched phone, the app would draw under the notch. */
+  #app {
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+      env(safe-area-inset-left);
+  }
+
+  /* ! The demo banner (`DemoBanner.svelte`, `main.ts`) is fixed above everything: reserve its height. */
+  .demo-mode #app {
+    padding-top: calc(env(safe-area-inset-top) + 2.25rem);
+  }
+
+  :where(
+    button,
+    summary,
+    label:has(input, button, [role="checkbox"], [role="radio"], [role="switch"]),
+    [role="button"],
+    [role="link"],
+    [role="option"],
+    [role="tab"],
+    [role="radio"],
+    [role="switch"],
+    [role="checkbox"],
+    [role="menuitem"],
+    [role="combobox"]
+  ) {
+    &:not(input) {
+      user-select: none;
+    }
+
+    &:not(:disabled, [aria-disabled="true"], [data-disabled]) {
+      cursor: pointer;
+    }
+
+    /* ! role="link" needs this too: Button's `href` variant drops its `href` and gains this role once disabled. */
+    &:is(:disabled, [aria-disabled="true"], [data-disabled]) {
+      cursor: not-allowed;
+    }
+
+    /* ! Busy wins over disabled: in progress, not forbidden. Not global on `[aria-busy="true"]`: a loading field keeps its own cursor. */
+    &[aria-busy="true"] {
+      cursor: progress;
+    }
+  }
+
+  :where(:not([data-slot])):focus-visible {
+    @apply rounded-sm outline-2 outline-offset-2 outline-ring;
+  }
+
+  /* ! An open sheet sets `pointer-events: none` on the body: a toast's action stays clickable over it. */
+  [data-sonner-toast] {
+    pointer-events: auto;
+  }
+
+  input[type="search"]::-webkit-search-cancel-button,
+  input[type="search"]::-webkit-search-decoration {
+    appearance: none;
+    display: none;
+  }
+
+  ::selection {
+    @apply bg-primary text-primary-foreground;
+  }
+
+  /* ! Deliberate: animations ignore "reduce motion", sonner's values put back; a layered !important beats its rule. */
+  @media (prefers-reduced-motion: reduce) {
+    [data-sonner-toast] {
+      transition:
+        transform 400ms,
+        opacity 400ms,
+        height 400ms,
+        box-shadow 200ms !important;
+    }
+
+    [data-sonner-toast] > * {
+      transition: opacity 400ms !important;
+    }
+
+    [data-sonner-toast][data-removed="true"][data-front="false"][data-swipe-out="false"][data-expanded="false"] {
+      transition:
+        transform 500ms,
+        opacity 200ms !important;
+    }
+
+    [data-sonner-toast][data-swiping="true"] {
+      transition: none !important;
+    }
+
+    [data-sonner-toast][data-swipe-out="true"] {
+      animation-duration: 200ms !important;
+      animation-timing-function: ease-out !important;
+      animation-fill-mode: forwards !important;
+    }
+
+    [data-sonner-toast][data-swipe-out="true"][data-swipe-direction="left"] {
+      animation-name: swipe-out-left !important;
+    }
+
+    [data-sonner-toast][data-swipe-out="true"][data-swipe-direction="right"] {
+      animation-name: swipe-out-right !important;
+    }
+
+    [data-sonner-toast][data-swipe-out="true"][data-swipe-direction="up"] {
+      animation-name: swipe-out-up !important;
+    }
+
+    [data-sonner-toast][data-swipe-out="true"][data-swipe-direction="down"] {
+      animation-name: swipe-out-down !important;
+    }
+  }
+}

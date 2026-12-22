@@ -45,10 +45,10 @@ from .const import (
     LOCAL_API_DISABLED,
     LOGGER,
     RECONCILE_INTERVAL,
-    SILENT_EVENT_KINDS,
     STREAM_BACKOFF_MAX,
     STREAM_BACKOFF_MIN,
     account_event_signal,
+    event_type,
 )
 
 type KickMinerConfigEntry = ConfigEntry[KickMinerCoordinator]
@@ -100,20 +100,27 @@ class KickMinerCoordinator(DataUpdateCoordinator[Snapshot]):
             (DOMAIN, account["id"]) for account in self.exposed_accounts()
         }
 
-    def claimable_drops(self, account: AccountSnapshot) -> list[str]:
+    def claimable_drops(self, account: AccountSnapshot) -> list[dict[str, Any]]:
         # ! The miner already requires progress to reach a Drop's required
         # minutes before calling it claimable (Kick gives every Drop its
         # claim id from the start, so `instance_id` alone was no proof).
         # A campaign whose game is not linked still waits for the link, as
         # on the dashboard.
-        claimable: list[str] = []
+        campaigns = self.campaigns or {}
+        claimable: list[dict[str, Any]] = []
 
         for progress in account["progress"]:
             if progress.get("linked") is False:
                 continue
 
+            campaign = campaigns.get(progress["id"])
             claimable.extend(
-                drop["instance_id"]
+                {
+                    "drop_id": drop["id"],
+                    "instance_id": drop["instance_id"],
+                    "name": campaign["drop_names"].get(drop["id"]) if campaign else None,
+                    "campaign": campaign["name"] if campaign else None,
+                }
                 for drop in progress["drops"]
                 if drop["claimable"] and "instance_id" in drop
             )
@@ -336,15 +343,18 @@ class KickMinerCoordinator(DataUpdateCoordinator[Snapshot]):
         if kind == EVENT_DROP_CLAIMED and self.drops_today is not None:
             self._refresh_drops([account_id])
 
-        if kind in SILENT_EVENT_KINDS or account_id in self.excluded_accounts:
+        fired_type = event_type(kind, event["context"])
+
+        if fired_type is None or account_id in self.excluded_accounts:
             return
 
         data: dict[str, Any] = {
             **event["context"],
-            ATTR_TYPE: kind.lower(),
+            ATTR_TYPE: fired_type,
             ATTR_ACCOUNT_ID: account_id,
             ATTR_ACCOUNT: event["account_login"],
             "title": event["title"],
+            "at": event["at"],
         }
 
         if "detail" in event:
@@ -361,7 +371,7 @@ class KickMinerCoordinator(DataUpdateCoordinator[Snapshot]):
         async_dispatcher_send(
             self.hass,
             account_event_signal(self.config_entry.entry_id, account_id),
-            kind.lower(),
+            fired_type,
             {
                 key: value
                 for key, value in data.items()
@@ -442,15 +452,21 @@ class KickMinerCoordinator(DataUpdateCoordinator[Snapshot]):
         self.account(account_id)
         await self.async_command("REFRESH_ACCOUNT", account_id=account_id)
 
-    async def async_claim_drops(self, account_id: str) -> int:
-        instances = self.claimable_drops(self.account(account_id))
+    async def async_claim_drops(self, account_id: str, drop_id: str | None = None) -> int:
+        waiting = [
+            drop
+            for drop in self.claimable_drops(self.account(account_id))
+            if drop_id is None or drop["drop_id"] == drop_id
+        ]
 
-        if not instances:
+        if not waiting:
             raise ServiceValidationError(
                 translation_domain=DOMAIN, translation_key="nothing_to_claim"
             )
 
-        for instance in instances:
-            await self.async_command("CLAIM_DROP", account_id=account_id, drop_instance_id=instance)
+        for drop in waiting:
+            await self.async_command(
+                "CLAIM_DROP", account_id=account_id, drop_instance_id=drop["instance_id"]
+            )
 
-        return len(instances)
+        return len(waiting)

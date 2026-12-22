@@ -15,15 +15,17 @@
     name: string;
     size: AvatarSize;
     live: boolean;
+    // ! A frame's colour, drawn on the picture's own corners (`AvatarImage`).
+    ring?: string;
   };
 
-  let { url, name, size, live }: ChannelAvatarPropsType = $props();
+  let { url, name, size, live, ring }: ChannelAvatarPropsType = $props();
 
   const tagged = $derived(live && LIVE_TAG_CLASSES[size] !== undefined);
 </script>
 
 <span class="relative inline-flex shrink-0">
-  <AvatarImage {url} {name} kind={PictureKind.CHANNEL} class={AVATAR_CLASSES[size]} />
+  <AvatarImage {url} {name} kind={PictureKind.CHANNEL} class={AVATAR_CLASSES[size]} {ring} />
   {#if tagged}
     <span
       class={cn(

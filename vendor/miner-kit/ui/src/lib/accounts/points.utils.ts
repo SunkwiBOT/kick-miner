@@ -29,9 +29,12 @@ export const setStreamerEnabled = (
   }
 };
 
-export const removeStreamer = (settings: AccountSettingsType, login: string): void => {
+export const removeStreamers = (
+  settings: AccountSettingsType,
+  logins: ReadonlySet<string>,
+): void => {
   settings.channel_points.streamers = settings.channel_points.streamers.filter(
-    (item) => item.login !== login,
+    (item) => !logins.has(item.login),
   );
 };
 

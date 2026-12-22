@@ -49,6 +49,7 @@
       : (STATUS_LABELS[line.status]?.() ?? ""),
   );
   const note = $derived(line.check ? tokenCheckNote(line.check) : null);
+  const shown = $derived(line.check?.display_name ?? (line.token ? maskToken(line.token) : ""));
 </script>
 
 <li
@@ -78,13 +79,14 @@
       />
     {/if}
     <span class="min-w-0 flex-1 truncate font-medium">
-      {line.check?.display_name ?? (line.token ? maskToken(line.token) : "")}
+      {shown}
     </span>
     <span class="min-w-0 shrink truncate text-muted-foreground">{label}</span>
     {#if onremove}
+      <!-- ! It takes the line out of this import, never deletes an account: « Remove <line> ». -->
       <IconButton
         icon={IconName.X}
-        label={t.common_remove()}
+        label={`${t.confirm_remove()} ${shown}`.trim()}
         busy={false}
         disabled={false}
         variant={ButtonVariant.DANGER_GHOST}

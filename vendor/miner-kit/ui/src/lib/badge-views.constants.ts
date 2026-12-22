@@ -1,3 +1,4 @@
+import { number } from "./format.utils";
 import { t } from "./i18n/i18n.svelte";
 import { IconName } from "./icons.constants";
 import { strong } from "./text.utils";
@@ -37,6 +38,20 @@ export const MINING_VIEW = {
   meaning: BadgeMeaning.ACTIVE,
   icon: IconName.PLAY,
   hint: () => t.badge_hint_queue_mining(),
+} satisfies BadgeViewType;
+
+// ! A campaign's reward, its minutes all watched.
+export const REWARD_DONE_VIEW = {
+  text: () => t.progress_done(),
+  meaning: BadgeMeaning.DONE,
+  icon: IconName.CHECK,
+} satisfies BadgeViewType;
+
+// ! A campaign's reward neither done nor farmed right now.
+export const REWARD_WAITING_VIEW = {
+  text: () => t.reward_state_waiting(),
+  meaning: BadgeMeaning.PENDING,
+  icon: IconName.CLOCK,
 } satisfies BadgeViewType;
 
 // ! Its hint names the retry time, so each place builds it.
@@ -101,12 +116,18 @@ export const LINK_UNKNOWN_VIEW = {
   hint: () => t.badge_hint_link_unknown(),
 } satisfies BadgeViewType;
 
-export const SUB_REQUIRED_VIEW = {
-  text: () => t.campaign_progress_sub_required(),
+// ! How many subscriptions, once it takes more than one.
+export const subRequiredText = (count: number): string =>
+  count > 1
+    ? t.campaign_progress_subs_required({ count, formattedCount: strong(number(count)) })
+    : t.campaign_progress_sub_required();
+
+export const subRequiredView = (count: number): BadgeViewType => ({
+  text: () => subRequiredText(count),
   meaning: BadgeMeaning.ATTENTION,
   icon: IconName.ALERT,
   hint: () => t.badge_hint_sub_only(),
-} satisfies BadgeViewType;
+});
 
 export const NEW_VIEW = {
   text: () => t.catalogue_new(),

@@ -4,7 +4,7 @@
 
 import type { ClockFormat } from "../bindings/ClockFormat";
 import { locale } from "../i18n/i18n.svelte";
-import { hour12 } from "./time.utils";
+import { dateFormat, hour12 } from "./time.utils";
 import { timePreferences } from "./time.svelte";
 
 export const minutesToClockInputValue = (minutes: number): string =>
@@ -27,7 +27,7 @@ export const minutesToClock = (
   minutes: number,
   format: ClockFormat = timePreferences.clockFormat,
 ): string =>
-  new Intl.DateTimeFormat(locale.current, {
+  dateFormat(locale.current, {
     timeZone: "UTC",
     hour: "2-digit",
     minute: "2-digit",

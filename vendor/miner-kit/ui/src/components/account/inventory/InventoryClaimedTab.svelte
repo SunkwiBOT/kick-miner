@@ -15,6 +15,7 @@
   import { ticker } from "../../../lib/state/ticker.svelte";
   import { nameText, strong } from "../../../lib/text.utils";
   import { formatDate } from "../../../lib/time/time.utils";
+  import { campaignDates } from "../../../lib/accounts/why.utils";
   import { dropClaimedAt } from "../../../platform/drops";
   import BadgeTile from "../../ui/BadgeTile.svelte";
   import EmptyState from "../../ui/EmptyState.svelte";
@@ -128,6 +129,7 @@
             title={group.campaign.name}
             details={[
               nameText(group.campaign.category.name),
+              campaignDates(group.campaign.starts_at, group.campaign.ends_at),
               campaignEnd(group.campaign.ends_at, ticker.now),
             ]}
             onopen={() => onopen(group.campaign)}

@@ -11,6 +11,8 @@ export type CoreLimitsType = {
   max_watched_channels: number;
   report_lines_max: number;
   proxy_schemes: Array<ProxyScheme>;
+  interface_scales: Array<number>;
+  interface_scale_default: number;
   notify_template_max_chars: number;
   drop_milestones_max: number;
   notify_preview_samples_max: number;

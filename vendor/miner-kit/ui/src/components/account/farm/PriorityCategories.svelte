@@ -17,7 +17,8 @@
   import { number } from "../../../lib/format.utils";
   import { openCampaignSheet } from "../../../lib/state/sheets";
   import { strong } from "../../../lib/text.utils";
-  import { dropDone, dropNeedsSub, dropOwned } from "../../../platform/drops";
+  import { subsRequiredOf } from "../../../lib/accounts/drops.utils";
+  import { dropDone, dropOwned } from "../../../platform/drops";
   import Badge from "../../ui/Badge.svelte";
   import LinkText from "../../ui/LinkText.svelte";
   import Thumb from "../../ui/Thumb.svelte";
@@ -70,7 +71,7 @@
       campaigns,
       open,
       unlinked: campaigns.some((c) => linkFacet(c) === LinkFacet.NOT_LINKED),
-      sub: open.some(dropNeedsSub),
+      subs: subsRequiredOf(open),
     };
   };
 
@@ -162,7 +163,7 @@
               />
             {/if}
             {#if offer.unlinked}<LinkBadge link={LinkFacet.NOT_LINKED} />{/if}
-            {#if offer.sub}<SubRequiredBadge />{/if}
+            {#if offer.subs > 0}<SubRequiredBadge count={offer.subs} />{/if}
           </span>
         </span>
       </span>

@@ -4,7 +4,7 @@ from homeassistant.components.update import UpdateEntity, UpdateEntityFeature
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import INSTALL_KIND_HOME_ASSISTANT, RELEASES_URL
+from .const import INSTALL_KIND_HOME_ASSISTANT, MINER_MODEL, RELEASES_URL
 from .coordinator import KickMinerConfigEntry, KickMinerCoordinator
 from .entity import KickMinerEntity
 
@@ -33,6 +33,7 @@ class MinerUpdate(KickMinerEntity, UpdateEntity):
     # image, never through its API.
     _attr_supported_features = UpdateEntityFeature.RELEASE_NOTES
     _attr_name = None
+    _attr_title = MINER_MODEL
 
     def __init__(self, coordinator: KickMinerCoordinator) -> None:
         super().__init__(coordinator, "update")

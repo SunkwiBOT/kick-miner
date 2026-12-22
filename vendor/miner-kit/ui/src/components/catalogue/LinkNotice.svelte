@@ -1,50 +1,40 @@
 <script lang="ts">
   import { linkNotice } from "../../lib/accounts/campaign-states.utils";
-  import { refreshWhenBack } from "../../lib/accounts/refresh.utils";
   import type { AccountSnapshotType } from "../../lib/bindings/AccountSnapshotType";
   import type { CampaignType } from "../../lib/bindings/CampaignType";
+  import { NoticeKey } from "../../lib/bindings/NoticeKey";
   import { t } from "../../lib/i18n/i18n.svelte";
-  import { IconName } from "../../lib/icons.constants";
-  import { followCampaignLink } from "../../lib/links/links.utils";
-  import { campaignLinkUrl } from "../../platform/campaigns";
-  import ExternalButton from "../ui/ExternalButton.svelte";
-  import Notice from "../ui/Notice.svelte";
-  import TextButton from "../ui/TextButton.svelte";
-  import { ButtonSize, ButtonType, ButtonVariant } from "../ui/button.constants";
+  import { noticeDismissed } from "../../lib/notices/notices.svelte";
+  import DismissibleNotice from "../ui/DismissibleNotice.svelte";
   import { NoticeTone } from "../ui/ui.constants";
+  import LinkGameButton from "./LinkGameButton.svelte";
 
+  // ! Told inside the campaign's own sheet: its reward is named, never a link back to that sheet.
+  // Closed (for its account, as every closable notice), it leaves its « ? » where it stood.
   type LinkNoticePropsType = { account: AccountSnapshotType; campaign: CampaignType };
 
   let { account, campaign }: LinkNoticePropsType = $props();
 
-  const notice = $derived(linkNotice(account, campaign));
-  const linkUrl = $derived(campaignLinkUrl(campaign));
+  const notice = $derived(linkNotice(account, campaign, true));
 </script>
 
-{#if notice}
-  <Notice tone={NoticeTone.WARNING} text={notice.text} links={notice.links}>
-    {#snippet actions()}
-      {#if linkUrl}
-        <ExternalButton
-          url={linkUrl}
-          follow={(event, url) => followCampaignLink(event, account.id, campaign.id, url)}
-          label={t.campaign_link_game()}
-          variant={ButtonVariant.OUTLINE}
-          size={ButtonSize.SM}
-          icon={IconName.LINK}
-          onfollow={() => refreshWhenBack(account.id)}
-        />
-      {:else}
-        <TextButton
-          label={t.campaign_link_game()}
-          icon={IconName.LINK}
-          variant={ButtonVariant.OUTLINE}
-          size={ButtonSize.SM}
-          type={ButtonType.BUTTON}
-          disabled={true}
-          reason={t.campaign_link_none()}
-        />
-      {/if}
-    {/snippet}
-  </Notice>
+{#snippet actions()}<LinkGameButton {account} {campaign} />{/snippet}
+
+{#snippet told(help: boolean)}
+  {#if notice}<DismissibleNotice
+      accounts={[account]}
+      notice={NoticeKey.CAMPAIGN_LINK}
+      tone={NoticeTone.WARNING}
+      label={notice.dropId === null ? t.overview_why_campaign() : t.overview_why_reward()}
+      text={notice.text}
+      links={notice.links}
+      {actions}
+      {help}
+    />{/if}
+{/snippet}
+
+{#if notice && noticeDismissed(account, NoticeKey.CAMPAIGN_LINK)}
+  <span class="flex" data-link-notice-help>{@render told(true)}</span>
+{:else}
+  {@render told(false)}
 {/if}

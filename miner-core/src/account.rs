@@ -4,11 +4,13 @@
 
 use std::sync::{Arc, OnceLock};
 
+use jiff::Timestamp;
 use miner_kit::account::link::{Link, LinkApp};
+use miner_kit::account::sheet::AccountSheet;
 use miner_kit::account::site;
 use miner_kit::account::stats::SqliteStatsQueue;
 use miner_kit::account::status::{
-    AccountState, AccountStatus as LiveAccount, DropsStatus, PointsStatus,
+    AccountStatus as LiveAccount, DropsStatus, PointsStatus, StateCode, StateDetail,
 };
 use miner_kit::account::{Config, Error as KitError};
 use miner_kit::vault::SharedVault;
@@ -17,7 +19,8 @@ use url::Url;
 
 pub use miner_kit::account::stats::{ClaimEntry, Platform, StatsEntry, StatsKind};
 
-use crate::api::{InstallKind, SlotView};
+use crate::api::{AccountStatus, InstallKind, SlotView};
+use crate::config::AccountSettings;
 use crate::error::{Error, ErrorCode, Result};
 use crate::scheduler::SlotPurpose;
 use crate::store::Store;
@@ -126,15 +129,42 @@ pub fn link(
     ))
 }
 
+// ! What the live status reads of one account: its record, the status the app shows, its task's
+// slots and sheet (none without a task).
+pub struct LiveRead<'a> {
+    pub id: &'a str,
+    pub login: &'a str,
+    pub settings: &'a AccountSettings,
+    pub status: AccountStatus,
+    pub problem: Option<ErrorCode>,
+    // ! The end of the quiet hours under way, `None` outside them.
+    pub quiet_until: Option<Timestamp>,
+    pub now: Timestamp,
+    pub slots: &'a [SlotView],
+    // ! A claim of this account Kick refused (`KickRejected`) is a problem of its sheet, not
+    // Kick out of reach.
+    pub claim_refused: bool,
+    pub sheet: Option<AccountSheet>,
+}
+
 // ! One account of the live status: its first Drops slot and its first
-// points slot, only when it syncs (miner-kit leaves them out otherwise).
-pub fn live_account(
-    id: &str,
-    login: &str,
-    sync: bool,
-    state: AccountState,
-    slots: &[SlotView],
-) -> LiveAccount {
+// points slot, why it is in its state, and its sheet, only when it syncs
+// (miner-kit leaves them out otherwise).
+pub fn live_account(read: LiveRead<'_>) -> LiveAccount {
+    let LiveRead {
+        id,
+        login,
+        settings,
+        status,
+        problem,
+        quiet_until,
+        now,
+        slots,
+        claim_refused,
+        sheet,
+    } = read;
+    let sync = settings.sync_account;
+    let state = status.state(problem);
     let channel_id = |slot: &SlotView| slot.channel_id.to_string();
     let drops = slots
         .iter()
@@ -168,6 +198,34 @@ pub fn live_account(
         state,
         drops,
         points,
+        detail: sync
+            .then(|| match (status, problem) {
+                (_, Some(code)) => Some(StateDetail::new(problem_state(code, claim_refused))),
+                (AccountStatus::LoginRequired, None) => {
+                    Some(StateDetail::new(StateCode::SessionExpired))
+                }
+                (AccountStatus::Paused, None) => StateDetail::pause(
+                    !settings.enabled,
+                    settings.paused_until.filter(|until| *until > now),
+                    quiet_until,
+                ),
+                _ => None,
+            })
+            .flatten(),
+        sheet: sheet.filter(|_| sync),
+    }
+}
+
+// ! The problem that decides the state, as the site words it.
+fn problem_state(code: ErrorCode, claim_refused: bool) -> StateCode {
+    match code {
+        ErrorCode::SessionExpired | ErrorCode::InvalidToken => StateCode::SessionExpired,
+        ErrorCode::InvalidProxy | ErrorCode::ProxyUnreadable => StateCode::ProxyUnusable,
+        ErrorCode::WatchSocketBlocked | ErrorCode::RequestBlocked => StateCode::WatchBlocked,
+        ErrorCode::KickRejected if claim_refused => StateCode::Other,
+        ErrorCode::KickUnavailable | ErrorCode::KickRejected => StateCode::PlatformUnavailable,
+        ErrorCode::NetworkError | ErrorCode::WatchSocketUnreachable => StateCode::NetworkError,
+        _ => StateCode::Other,
     }
 }
 

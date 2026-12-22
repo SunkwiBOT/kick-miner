@@ -135,9 +135,10 @@ point the miner at your local network from its own position. On a server with
 with `notifications.webhook.allow_local` on; otherwise saving or testing it
 answers `WEBHOOK_LOCAL_ADDRESS`.
 
-An account's `settings.sync_account` (“Send stats to Kick Alerts”) decides
-whether it sends its hourly stats and its live status (the channel and
-campaign farmed for Drops, the drop's progress, the points channel) to
+An account's `settings.sync_account` (“Sync with Kick Alerts”) decides
+whether it sends its hourly stats and its live status (its state, every
+channel it watches, the campaign farmed for Drops with each drop's progress,
+its problems and the next campaigns in its queue) to
 kick-alerts.com, every 15 minutes, while the app is signed in; signed out,
 nothing is sent. It is on by default for new accounts; an account
 switched off before stays off. Changing it is an account settings change
@@ -418,8 +419,8 @@ curl -s -H "Authorization: Bearer $TOKEN" http://127.0.0.1:8080/api/snapshot | j
 
 ### The Miner Connect extension's route
 
-The Miner Connect browser extension and its userscript (`miner-connect/userscript/`,
-[MINER-CONNECT.md](MINER-CONNECT.md)) send a kick.com session to the miner through this route.
+The Miner Connect browser extension ([MINER-CONNECT.md](MINER-CONNECT.md)) sends a kick.com
+session to the miner through this route.
 It sits outside the API's sign-in: the one-time nonce of
 `POST /api/login-flow/kick-login/arm`, handed to the kick.com tab the dashboard opens, is its
 credential. It lets one request in, for 10 minutes, then the session is over whatever Kick
@@ -751,6 +752,7 @@ the bindings.
 | `DISARM_KICK_LOGIN` | — | `accounts:write` | Close the one-time session opened by `POST /api/login-flow/kick-login/arm` |
 | `CANCEL_ACCOUNT_SIGN_IN` | — | `settings:write` | Cancel the pending kick-alerts.com sign-in |
 | `SIGN_OUT_ACCOUNT` | — | `settings:write` | Sign out of kick-alerts.com, revoking the sign-in there too |
+| `SET_MINER_NAME` | `name` (`string` or `null`) | `settings:write` | This installation's name on kick-alerts.com: 1 to 40 characters once trimmed, no control character; `null` or blank goes back to the default kick-alerts.com gives it. Sent with the next live status |
 
 ### The local API itself (app only)
 
@@ -1011,6 +1013,7 @@ auto-lock off or lengthen it (shortening it or turning it on needs only
 | `notifications` | `NotificationSettingsType` | (below) | Discord, Telegram, webhook and system notifications |
 | `close_action` | `CloseAction` | desktop window | What closing the window does |
 | `start_minimized` | `boolean` | desktop window | Start hidden in the tray |
+| `interface_scale` | `number` | desktop window | The window's interface size, in percent: `80`, `90`, `100`, `110`, `125` or `150` |
 | `update_interval` | `UpdateInterval` | `settings:write` | How often the app looks for a new version, on the desktop and on a server alike |
 | `auto_lock` | `AutoLock` | `settings:write` to shorten or turn on, `admin` to lengthen or turn off | The idle time after which a dashboard session signed in with the password ends. A header or token sign-in has no idle limit, and the desktop app never locks by itself: its app password locks it at start and from the window's own lock button |
 | `time_zone` | `string` | `settings:write` | The zone times are shown in: an IANA zone, or `AUTO` for the viewer's |
@@ -1158,9 +1161,9 @@ only: Drops off).
 | `proxy` | `string` | `admin` | This account's own proxy, empty for `default_proxy` |
 | `watch_idle_for_xp` | `boolean` | `accounts:write` | With nothing to farm, watch a live channel so the level and Daily Reward keep progressing |
 | `auto_open_cases` | `boolean` | `accounts:write` | Open the Daily Reward and every eligible event case as soon as it is ready |
-| `sync_account` | `boolean` | `accounts:write` | “Send stats to Kick Alerts” (above), on by default for new accounts |
+| `sync_account` | `boolean` | `accounts:write` | “Sync with Kick Alerts” (above), on by default for new accounts |
 | `paused_until` | `string` | read only | The end of a timed pause (RFC 3339), absent when none: set by `PAUSE_ACCOUNT`, never by this command (leave it out) |
-| `dismissed_notices` | `Array<NoticeKey>` | read only | The dashboard's tips closed for this account (`FREE_PLACES`, `PREDICTION_HISTORY`), absent when none: added by `DISMISS_NOTICE`, never by this command (leave it out) |
+| `dismissed_notices` | `Array<NoticeKey>` | read only | The dashboard's tips closed for this account (`FREE_PLACES`, `PREDICTION_HISTORY`, `CAMPAIGN_LINK`), absent when none: added by `DISMISS_NOTICE`, never by this command (leave it out) |
 
 #### `FarmSettingsType`
 
@@ -1340,7 +1343,7 @@ A Kick category.
 | `MilestoneStep` | `EVERY5`, `EVERY25`, `CUSTOM` |
 | `SlotsMode` | `ONE_POINTS_CHANNEL`, `SINGLE_CHANNEL` |
 | `SlotPurposeKind` | `DROP`, `POINTS`, `IDLE` (`single_priority` only ever holds `DROP` and `POINTS`) |
-| `NoticeKey` | `FREE_PLACES`, `PREDICTION_HISTORY` |
+| `NoticeKey` | `FREE_PLACES`, `PREDICTION_HISTORY`, `CAMPAIGN_LINK` |
 | `FarmRowKind` | `PRIORITY_CATEGORIES`, `IN_GAME_ITEMS`, `EMOTES`, `LINKED`, `UNLINKED` |
 | `FarmSort` | `ENDING_SOONEST`, `LOWEST_REMAINING` |
 | `IgnoredKind` | `CAMPAIGN`, `DROP` |

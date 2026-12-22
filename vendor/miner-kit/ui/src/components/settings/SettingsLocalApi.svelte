@@ -305,11 +305,6 @@
     token.expires_at !== undefined && new Date(token.expires_at).getTime() <= ticker.now;
 
   const tokenDetails = (token: LocalApiTokenViewType): string[] => [
-    token.last_used_at
-      ? t.local_api_token_last_used({
-          lastUsedTime: strong(relativeTime(token.last_used_at, ticker.now)),
-        })
-      : t.local_api_token_never_used(),
     ...(token.expires_at && !expired(token)
       ? [
           t.local_api_token_expires({
@@ -320,6 +315,11 @@
     ...(token.allowlist.length > 0
       ? [t.local_api_token_allowed({ addresses: strong(token.allowlist.join(", ")) })]
       : []),
+    token.last_used_at
+      ? t.local_api_token_last_used({
+          lastUsedTime: strong(relativeTime(token.last_used_at, ticker.now)),
+        })
+      : t.local_api_token_never_used(),
   ];
 
   const tokenReady = $derived(

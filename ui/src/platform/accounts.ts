@@ -5,22 +5,25 @@ import { CommandName } from "../lib/bindings/CommandName";
 import type { SlotViewType } from "../lib/bindings/SlotViewType";
 import { peopleMarkers } from "../lib/format.utils";
 import { t } from "../lib/i18n/i18n.svelte";
-import { personMarker, strong } from "../lib/text.utils";
+import { type LiveTextType, personMarker, strong } from "../lib/text.utils";
 
 export const accountAlert: (account: AccountSnapshotType) => string | null = () => null;
 
 // ! Without a streak, the level alone, as the account overview says « No streak yet ».
-export const accountStats = (account: AccountSnapshotType): string[] => {
+export const accountStats = (account: AccountSnapshotType): LiveTextType[] => {
   const { level, streak_days: streakDays } = account.gamification;
 
   if (level === undefined) {
-    return [""];
+    return [];
   }
 
   return [
-    streakDays
-      ? t.gamification_summary({ level: strong(level), streakDays: strong(streakDays) })
-      : t.gamification_level({ level: strong(level) }),
+    {
+      text: streakDays
+        ? t.gamification_summary({ level: strong(level), streakDays: strong(streakDays) })
+        : t.gamification_level({ level: strong(level) }),
+      widest: [],
+    },
   ];
 };
 
@@ -37,9 +40,9 @@ export const accountRemoval: AccountRemovalType = {
 
 export const noAccountsText = (): string => t.dashboard_add_account_hint();
 
-export const slotLastMinute: (slot: SlotViewType) => string | null = () => null;
+export const slotLastMinute: (slot: SlotViewType) => LiveTextType | null = () => null;
 
 // ! Kick's watch asks for no video segment: nothing to count.
-export const slotSegments: (slot: SlotViewType) => string | null = () => null;
+export const slotSegments: (slot: SlotViewType) => LiveTextType | null = () => null;
 
 export const PLATFORM_SETUP_STREAMERS_SWITCH: SetupStreamersSwitchType | null = null;

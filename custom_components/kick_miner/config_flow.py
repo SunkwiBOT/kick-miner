@@ -36,12 +36,14 @@ from .api import (
     NotKickMinerError,
 )
 from .const import (
+    CONF_DISCOVERY_TOKEN,
     CONF_EXCLUDED_ACCOUNTS,
     CONF_POINTS_CHANNELS,
     DOMAIN,
     LOGGER,
-    MANUFACTURER,
+    MINER_MODEL,
     TOKEN_PREFIX,
+    uses_discovery_token,
 )
 from .coordinator import KickMinerConfigEntry
 
@@ -65,7 +67,7 @@ class InvalidUrl(Exception):
 
 
 def _title(url: str) -> str:
-    return f"{MANUFACTURER} ({URL(url).host})"
+    return f"{MINER_MODEL} ({URL(url).host})"
 
 
 def normalize_url(value: str) -> str:
@@ -148,11 +150,23 @@ class KickMinerConfigFlow(ConfigFlow, domain=DOMAIN):
 
         await self.async_set_unique_id(self._discovery_url, raise_on_progress=False)
 
-        # ! The entry for this address takes the token and reloads in place:
-        # the Supervisor discovery token the app just announced may be a
-        # fresh one, and a plain restart must never force a hand-typed
-        # reauthentication.
-        self._abort_if_unique_id_configured(updates={CONF_API_TOKEN: self._discovery_token})
+        # ! The entry still on its discovery's token takes the new one and
+        # reloads in place: the Supervisor discovery token the app just
+        # announced may be a fresh one, and a plain restart must never force a
+        # hand-typed reauthentication. A token the user typed (added by hand,
+        # or through reconfigure or reauthentication) is never replaced.
+        entry = self.hass.config_entries.async_entry_for_domain_unique_id(
+            DOMAIN, self._discovery_url
+        )
+        follows = entry is not None and uses_discovery_token(entry.data, entry.source)
+        self._abort_if_unique_id_configured(
+            updates={
+                CONF_API_TOKEN: self._discovery_token,
+                CONF_DISCOVERY_TOKEN: self._discovery_token,
+            }
+            if follows
+            else None
+        )
 
         # ! Only then: each app start posts a new discovery message, and while one for this
         # address still waits for the user, the new one aborts instead of showing a second card.
@@ -175,7 +189,10 @@ class KickMinerConfigFlow(ConfigFlow, domain=DOMAIN):
             if not errors:
                 self._async_abort_entries_match({CONF_URL: data[CONF_URL]})
 
-                return self.async_create_entry(title=_title(data[CONF_URL]), data=data)
+                return self.async_create_entry(
+                    title=_title(data[CONF_URL]),
+                    data={**data, CONF_DISCOVERY_TOKEN: self._discovery_token},
+                )
 
         return self.async_show_form(
             step_id="hassio_confirm",

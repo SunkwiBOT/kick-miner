@@ -246,6 +246,8 @@ pub enum SlotsMode {
 pub enum NoticeKey {
     FreePlaces,
     PredictionHistory,
+    // ! A campaign's link problem, told in its own sheet.
+    CampaignLink,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]

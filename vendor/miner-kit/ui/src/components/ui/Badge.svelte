@@ -2,6 +2,7 @@
   import { Badge as BadgeRoot } from "$lib/components/ui/badge";
   import { cn } from "$lib/utils";
   import Icon from "./Icon.svelte";
+  import LiveText from "./LiveText.svelte";
   import RichText from "./RichText.svelte";
   import Tip from "./Tip.svelte";
   import {
@@ -20,6 +21,7 @@
 
   type BadgePropsType = {
     text: string;
+    widest?: string[];
     // ! What it says, or one of the miners' own looks.
     meaning: BadgeMeaning | BadgeLook;
     icon?: IconName;
@@ -34,6 +36,7 @@
 
   let {
     text,
+    widest,
     meaning,
     icon,
     hint,
@@ -107,7 +110,9 @@
       style:--marquee-shift={`${overflow}px`}
       style:--marquee-duration={`${marqueeSeconds}s`}
     >
-      <RichText {text} />
+      {#if widest}<LiveText live={{ text, widest }} class="justify-items-center" />{:else}<RichText
+          {text}
+        />{/if}
     </span>
   </span>
 {/snippet}

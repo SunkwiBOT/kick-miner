@@ -1,11 +1,7 @@
 <script lang="ts">
   import { Button } from "$lib/components/ui/button";
   import { cn } from "$lib/utils";
-  import {
-    linkNotice,
-    queueReasonView,
-    queueStateView,
-  } from "../../../lib/accounts/campaign-states.utils";
+  import { queueReasonView, queueStateView } from "../../../lib/accounts/campaign-states.utils";
   import { miningOrder, reorderBy } from "../../../lib/accounts/changes.utils";
   import {
     reorderWithin,
@@ -13,7 +9,7 @@
     setIgnored,
     setPinned,
   } from "../../../lib/accounts/drops-edits.utils";
-  import { ignoredCampaign, queueProgress, queuedView } from "../../../lib/accounts/drops.utils";
+  import { ignoredCampaign, queuedView } from "../../../lib/accounts/drops.utils";
   import { UNKNOWN_CAMPAIGN_VIEW } from "../../../lib/badge-views.constants";
   import { badgeProps } from "../../../lib/badge-views.utils";
   import {
@@ -32,18 +28,17 @@
     campaignSubtitle,
   } from "../../../lib/catalogue/campaign.utils";
   import { BoxArtSize } from "../../../lib/format.constants";
-  import { boxArt, formatPercent } from "../../../lib/format.utils";
+  import { boxArt, liveCount } from "../../../lib/format.utils";
   import { shownName, t } from "../../../lib/i18n/i18n.svelte";
   import { changeAccounts, gamesChange } from "../../../lib/state/bulk.svelte";
   import { ticker } from "../../../lib/state/ticker.svelte";
-  import { accountEarning } from "../../../lib/accounts/account-state.utils";
-  import { minesCampaign } from "../../../lib/catalogue/campaign-progress.utils";
-  import { nameText, strong } from "../../../lib/text.utils";
-  import { queueWhy } from "../../../lib/accounts/why.utils";
+  import { linkMarker, nameText, strong } from "../../../lib/text.utils";
+  import { campaignDates, queueWhy } from "../../../lib/accounts/why.utils";
   import TextButton from "../../ui/TextButton.svelte";
   import WhyBadge from "../WhyBadge.svelte";
+  import CampaignRewardProgress from "../CampaignRewardProgress.svelte";
+  import { CampaignRewards } from "../campaign-rewards.constants";
   import LinkBadge from "../../catalogue/LinkBadge.svelte";
-  import LinkNotice from "../../catalogue/LinkNotice.svelte";
   import { LinkFacet } from "../../../lib/accounts/campaign-groups.constants";
   import { linkFacet } from "../../../lib/accounts/campaign-groups.utils";
   import Badge from "../../ui/Badge.svelte";
@@ -52,7 +47,6 @@
   import IconButton from "../../ui/IconButton.svelte";
   import LinkText from "../../ui/LinkText.svelte";
   import Panel from "../../ui/Panel.svelte";
-  import ProgressLine from "../../ui/ProgressLine.svelte";
   import SortableList from "../../ui/SortableList.svelte";
   import Spinner from "../../ui/Spinner.svelte";
   import Thumb from "../../ui/Thumb.svelte";
@@ -69,13 +63,7 @@
   import { IconName } from "../../../lib/icons.constants";
   import { PictureKind, ThumbSize } from "../../ui/picture.constants";
   import { MenuAlign } from "../../ui/menu.constants";
-  import { campaignFill } from "../../ui/progress-fill.utils";
-  import {
-    ProgressLayout,
-    RAISED_CLASSES,
-    STRETCHED_BUTTON_CLASSES,
-    dropLook,
-  } from "../../ui/ui.constants";
+  import { RAISED_CLASSES, STRETCHED_BUTTON_CLASSES } from "../../ui/ui.constants";
   import IgnoreMenu from "../../catalogue/IgnoreMenu.svelte";
   import PinButton from "../farm/PinButton.svelte";
   import { farmedForView } from "../../../platform/campaign-views";
@@ -86,6 +74,8 @@
   };
 
   let { account, onopen }: DropsOrderTabPropsType = $props();
+
+  const REMAINING_DIGITS = 4;
 
   const farm = $derived(account.settings.farm);
 
@@ -138,8 +128,8 @@
       {@const c = campaignOf(account, item.campaign_id)}
       {@const queued = queuedView(item)}
       {@const farmed = farmedForView(item)}
-      {@const done = queueProgress(account, item.campaign_id)}
       {@const why = queueWhy(item, queueStateView(account, item, ticker.now))}
+      {@const subtitle = c ? campaignSubtitle(c) : ""}
       <Thumb
         src={boxArt(c ? campaignArtUrl(c) : queued.art, BoxArtSize.ROW)}
         kind={PictureKind.BOX_ART}
@@ -174,29 +164,23 @@
               />{/if}
           </span>
         </span>
+        <!-- ! The campaign's name opens its sheet, as its heading does: a click on it lands on the
+             row's own button, so the line stays part of the row. -->
         <DetailLine
           parts={[
-            nameText(c ? campaignSubtitle(c) : queued.subtitle),
-            t.dashboard_remaining({ minutes: strong(item.remaining_minutes) }),
+            c ? (subtitle ? linkMarker(0) : "") : nameText(queued.subtitle),
+            liveCount(item.remaining_minutes, REMAINING_DIGITS, (minutes) =>
+              t.dashboard_remaining({ minutes }),
+            ),
+            c ? campaignDates(c.starts_at, c.ends_at) : "",
             campaignEnd(item.ends_at, ticker.now),
           ]}
+          links={c && subtitle ? [{ label: subtitle, open: () => onopen(c) }] : []}
           categories={[]}
         />
-        <span class="mt-1 block">
-          <ProgressLine
-            current={done}
-            required={100}
-            label={strong(formatPercent(done))}
-            layout={ProgressLayout.BESIDE}
-            look={dropLook(
-              accountEarning(account, ticker.now) && minesCampaign(account, item.campaign_id),
-            )}
-            fill={campaignFill(c)}
-          />
-        </span>
-        {#if c && linkNotice(account, c)}
-          <span class={cn(RAISED_CLASSES, "mt-2 block")}>
-            <LinkNotice {account} campaign={c} />
+        {#if c}
+          <span class="mt-1 block">
+            <CampaignRewardProgress {account} campaign={c} rewards={CampaignRewards.FOLDS} />
           </span>
         {/if}
       </span>

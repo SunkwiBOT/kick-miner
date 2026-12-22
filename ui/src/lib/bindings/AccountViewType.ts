@@ -2,10 +2,12 @@
 import type { AccountConnectionType } from "./AccountConnectionType";
 import type { AccountProfileType } from "./AccountProfileType";
 import type { AccountSignInType } from "./AccountSignInType";
+import type { MinerNameViewType } from "./MinerNameViewType";
 
 export type AccountViewType<P> = {
   connection: AccountConnectionType;
   sync_minutes: number;
   sign_in?: AccountSignInType<P>;
   profile?: AccountProfileType;
+  miner_name: MinerNameViewType;
 };

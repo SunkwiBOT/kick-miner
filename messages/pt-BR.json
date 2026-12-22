@@ -78,9 +78,8 @@
   ],
   "account_refresh": "Atualizar a conta agora",
   "account_remove": "Remover esta conta",
-  "account_sync_account": "Enviar as estatísticas ao Kick Alerts",
-  "account_sync_account_hint": "Servem apenas para as suas estatísticas, visíveis só para você na sua conta {domain} (tempo assistido, Drops, pontos do canal), e em breve para a sua retrospectiva de fim de ano, como {recap}. Enviadas a cada {minutes} minutos.",
-  "account_sync_recap": "a retrospectiva anual da Twitch",
+  "account_sync_account": "Sincronizar com o Kick Alerts",
+  "account_sync_account_hint": "Envia para a sua conta {domain}, a cada {minutes} minutos, o que esta conta está fazendo (seu estado, o que ela assiste, o progresso das suas campanhas e seus problemas) e as suas estatísticas (tempo assistido, Drops, pontos do canal). Visível só para você, em “**Meus mineradores**” e na {extension}extensão{extension}; nada pode ser controlado de lá.",
   "account_slots_title": "Canais assistidos ao mesmo tempo",
   "account_state_paused_hint": "A conta está pausada: não assiste a nada e não ganha nada. As configurações dela são mantidas.",
   "account_state_running_hint": "A conta farma com suas configurações. Pausar interrompe tudo: Drops, pontos do canal, e o nível e seus desafios.",
@@ -185,8 +184,22 @@
   "campaign_prioritize": "Farmar primeiro",
   "campaign_prioritizing": "Farmando primeiro…",
   "campaign_progress": "{current}/{required} min",
+  "reward_open_campaign": "Abrir o {campaign}",
+  "campaign_step": "Etapa {current} de {total}: {reward}",
+  "campaign_step_short": "Etapa {current}/{total}",
+  "reward_segment_after": "Vem depois de {reward}",
   "progress_done": "Concluído",
   "campaign_progress_sub_required": "Inscrição necessária",
+  "campaign_progress_subs_required": [
+    {
+      "declarations": ["input count", "input formattedCount", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{formattedCount} inscrição necessária",
+        "countPlural=*": "{formattedCount} inscrições necessárias"
+      }
+    }
+  ],
   "campaign_selecting": "Fixando…",
   "campaign_state_claim_failed": "Falha no resgate",
   "campaign_state_claimed_linked": "Vinculada e resgatada",
@@ -194,12 +207,22 @@
   "campaign_state_done_not_linked": "**100%** · não vinculada",
   "campaign_notice_unlinked_done": "{drop} foi concluído, mas não pode ser resgatado: vincule a conta do jogo.",
   "campaign_notice_unlinked_mining": "Conta do jogo não vinculada: os Drops não podem ser resgatados.",
+  "campaign_rewards_toggle": "Detalhes das recompensas",
   "campaign_state_filtered": "Excluída por uma regra",
   "campaign_state_lane_off": "Desativada na ordem de farm",
   "campaign_state_not_active": "Não está em andamento",
   "campaign_state_unfinishable": "Não dá para terminar a tempo",
   "campaign_state_waiting": "Próxima recompensa mais tarde",
-  "campaign_time_left": "faltam {remainingTime}",
+  "campaign_time_left": [
+    {
+      "declarations": ["input count", "input remainingTime", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "falta {remainingTime}",
+        "countPlural=*": "faltam {remainingTime}"
+      }
+    }
+  ],
   "campaign_unselecting": "Desafixando…",
   "campaign_view_category": "Ver a categoria",
   "campaign_view_details": "Ver detalhes",
@@ -319,6 +342,22 @@
       }
     }
   ],
+  "change_streamers_removed": "Canais removidos",
+  "change_streamers_removed_detail": [
+    {
+      "declarations": [
+        "input count",
+        "input streamerCount",
+        "input account",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{streamerCount} canal removido da lista de {account}.",
+        "countPlural=*": "{streamerCount} canais removidos da lista de {account}."
+      }
+    }
+  ],
   "change_streamers_imported": "Canais importados",
   "change_streamers_imported_detail": [
     {
@@ -395,9 +434,7 @@
   "common_saving": "Salvando…",
   "common_search": "Buscar",
   "common_select_all": "Selecionar tudo",
-  "common_select_all_count": "Selecionar tudo ({itemCount})",
   "common_select_none": "Desmarcar tudo",
-  "common_select_none_count": "Desmarcar tudo ({itemCount})",
   "common_selected_count": "Seleção: {selectedCount} / {total}",
   "common_testing": "Testando…",
   "common_up": "Mover para cima",
@@ -417,6 +454,17 @@
   "confirm_remove_category_title": "Remover esta categoria prioritária?",
   "confirm_remove_setup_streamer_text": "{streamer} sai da lista: esta conta não vai assistir a ele por pontos do canal.",
   "confirm_remove_streamer_text": "Esta conta deixará de assistir a {streamer} por pontos do canal, e as opções dele serão perdidas.",
+  "confirm_remove_streamers_title": "Remover estes canais?",
+  "confirm_remove_streamers_text": [
+    {
+      "declarations": ["input count", "input streamerCount", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Esta conta deixará de assistir a {streamerCount} canal por pontos do canal, e as opções dele serão perdidas.",
+        "countPlural=*": "Esta conta deixará de assistir a {streamerCount} canais por pontos do canal, e as opções deles serão perdidas."
+      }
+    }
+  ],
   "confirm_remove_milestone_title": "Remover esta meta?",
   "confirm_remove_milestone_text": "{streamer} perde esta meta: {milestone}.",
   "confirm_remove_streamer_title": "Remover este canal?",
@@ -426,13 +474,28 @@
   "login_connect_title": "Com o Miner Connect",
   "login_connect_intro": "Instale o Miner Connect e clique em “{button}”: o kick.com abre e o Miner Connect oferece enviar a conta em que você está conectado.",
   "login_connect_button": "Adicionar com o Miner Connect",
-  "login_connect_userscript": "Userscript",
-  "login_connect_userscript_hint": "O userscript funciona no Tampermonkey, ScriptCat, Violentmonkey ou em qualquer outro gerenciador de userscripts.",
-  "login_connect_cookie_hint": "Ou copie você mesmo: no kick.com, abra as ferramentas de desenvolvedor do navegador, depois “**Application**” › “**Cookies**” (“**Storage**” › “**Cookies**” no Firefox), e cole o valor do cookie {cookie} no campo do token. Este token dá acesso à sua conta Kick: entregue-o só ao seu próprio Kick Miner.",
   "login_connect_waiting": "O kick.com está aberto: envie a conta pelo Miner Connect.",
   "login_connect_https_only": "Esta página está aberta por HTTP simples na rede: a sessão poderia ser lida no caminho. Abra-a no endereço https:// dela ou neste computador, ou cole o token copiado com “{copy}” do Miner Connect.",
   "login_connect_plain_behind": "O Kick Miner está atrás desta página por HTTP simples (um proxy no meio não indica que a conexão é HTTPS): a sessão poderia ser lida no caminho. Cole o token copiado com “{copy}” do Miner Connect.",
-  "login_paste_title": "Ou cole o token",
+  "login_cookie_editor_title": "Com o Cookie-Editor",
+  "cookie_tutorial_intro": "Instale o Cookie-Editor e, conectado ao kick.com, copie com ele o valor do cookie {cookie} e cole-o aqui.",
+  "cookie_tutorial_step_toolbar": "Abra o {site} com login feito",
+  "cookie_tutorial_step_permission": "Conceda acesso ao Cookie-Editor",
+  "cookie_tutorial_step_cookie_row": "Encontre {cookie}",
+  "cookie_tutorial_step_copy": "Copie o valor dele",
+  "cookie_tutorial_step_paste": "Cole-o aqui",
+  "cookie_tutorial_guide_install_permissions_note": "Esta extensão pode: ler e alterar todos os seus dados em todos os sites.",
+  "cookie_tutorial_guide_access_permissions_note": "O Cookie-Editor pediu permissões adicionais. Ele poderia: acessar e alterar dados em {site}.",
+  "cookie_tutorial_guide_no_permission": "Você não tem a permissão necessária para ler os cookies desta página.",
+  "cookie_tutorial_guide_request_permission_for": "Pedir permissão para…",
+  "cookie_tutorial_guide_this_site": "Este site",
+  "cookie_tutorial_guide_all_sites": "Todos os sites",
+  "cookie_tutorial_guide_allow": "Permitir",
+  "cookie_tutorial_guide_decline": "Recusar",
+  "cookie_tutorial_guide_search_placeholder": "Pesquisar",
+  "cookie_tutorial_guide_value_label": "Valor",
+  "cookie_tutorial_guide_copied": "Copiado",
+  "cookie_tutorial_guide_note": "Uma recriação fiel da janela do Cookie-Editor; não uma gravação dela.",
   "login_ways_or": "ou",
   "login_extension_guide_steps_chrome": "Passos para o Chrome",
   "login_extension_guide_steps_firefox": "Passos para o Firefox",
@@ -1129,7 +1192,6 @@
   "lock_via_proxy": "O login é feito pelo seu proxy",
   "lock_warning_message": "Bloqueio em {lockTime}: mova o mouse ou clique para continuar desbloqueado",
   "lock_warning_message_a11y": "Um bloqueio vai acontecer em breve.",
-  "login_paste_intro": "Copie-o no kick.com com “{copy}” do Miner Connect.",
   "login_extension_guide_toggle": "Mostre como, passo a passo",
   "login_extension_guide_step_store": "Instale o {name} pela loja do seu navegador",
   "login_extension_guide_step_confirm": "Confirme a instalação",
@@ -1138,29 +1200,17 @@
   "login_extension_guide_permissions_note": "Ela pode: ler e alterar seus dados no kick.com",
   "login_extension_guide_note": "A janela real da extensão; o navegador ao redor é um desenho.",
   "extension_store_summary": "Adicione com um clique ao seu próprio Kick Miner a conta do kick.com em que você está conectado, ou copie o token de sessão dela.",
-  "extension_userscript_summary": "Adicione com um clique ao seu próprio Kick Miner a conta do kick.com em que você está conectado.",
   "extension_token_label": "Token de sessão do {platform}",
   "extension_token_hint": "Este token dá acesso à sua conta {platform}: entregue-o só ao seu próprio {miner}.",
   "extension_show": "Mostrar",
-  "extension_hide": "Ocultar",
-  "extension_full_address": "Mostrar o endereço completo",
-  "extension_short_address": "Encurtar o endereço",
   "extension_copy": "Copiar",
-  "extension_copied": "Copiado",
   "extension_send": "Enviar para o {miner}",
-  "extension_sending": "Enviando…",
   "extension_handoff_question": "Enviar esta conta {platform} para o {miner} em **{address}**?",
   "extension_handoff_check": "Envie só se você acabou de clicar em “**Adicionar com o Miner Connect**” no seu próprio {miner}.",
-  "extension_handoff_invalid": "Este link do Miner Connect não é válido: nada foi enviado.",
   "extension_handoff_expired": "Este link expirou ou já foi usado: no {miner}, clique de novo em “**Adicionar com o Miner Connect**”.",
-  "extension_handoff_update_required": "O {miner} enviou algo mais novo do que esta extensão entende: atualize a extensão e tente de novo.",
   "extension_https_only": "O {miner} só aceita uma conta com um clique por HTTPS ou neste mesmo computador: copie o token e cole-o no {miner}.",
-  "extension_reload": "Recarregar a página",
   "extension_result_unreachable": "O {miner} não responde em **{address}**: deixe “**Adicionar uma conta**” aberto no {miner} e tente de novo.",
   "extension_cancel": "Cancelar",
-  "extension_close": "Fechar",
-  "extension_userscript_unreadable": "Nenhuma sessão do {site} pode ser lida nesta página. Desconectado? Entre e recarregue a página. Já conectado? O {site} esconde aqui a sessão dos scripts: use a extensão Miner Connect.",
-  "extension_get_extension": "Instalar a extensão",
   "extension_permission_denied": "Sem a sua permissão para **{address}**, a extensão não alcança o {miner}: nada foi enviado.",
   "extension_result_added": "Conta enviada: ela aparece no {miner}.",
   "extension_result_invalid_token": "O {platform} recusou este token: entre de novo no {site} e clique de novo em “**Adicionar com o Miner Connect**” no {miner}.",
@@ -1341,8 +1391,19 @@
   "points_first_add": "Pesquise um canal pelo nome.",
   "points_first_import": "Os canais que esta conta segue, os de outra conta ou uma lista colada.",
   "channel_points_checking": "Verificando…",
-  "channel_points_edit_selected": "Editar ({selectedCount})",
   "channel_points_edit_none": "Marque primeiro os canais que quer editar.",
+  "channel_points_selected_count": [
+    {
+      "declarations": ["input count", "input formattedCount", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{formattedCount} canal selecionado",
+        "countPlural=*": "{formattedCount} canais selecionados"
+      }
+    }
+  ],
+  "channel_points_selected_none": "Nenhum canal selecionado",
+  "channel_points_remove_none": "Marque primeiro os canais que quer remover.",
   "channel_points_group_hint": "Só as opções que você mudar se aplicam a estes canais; uma opção marcada como “{mixed}” mantém o valor de cada um até você mudá-la.",
   "channel_points_group_title": "Editar a seleção",
   "channel_points_import": "Importar",
@@ -1472,6 +1533,7 @@
   "reward_kind_item": "Item no jogo",
   "reward_kind_item_hint": "Um item entregue dentro do próprio jogo da categoria.",
   "reward_state_claimed": "Resgatado",
+  "reward_state_waiting": "Aguardando",
   "reward_state_owned": "Obtido",
   "reward_state_ready": "Para resgatar",
   "reward_unignore": "Farmar este item de novo",
@@ -1570,8 +1632,16 @@
   "remote_access_load_failed": "Não foi possível ler o estado do acesso remoto.",
   "settings_remote_access_hint": "Acesse o painel deste app de fora da sua rede, pelo Cloudflare ou Tailscale.",
   "settings_account_sent_hint": "O nome e o ID de cada conta são sempre enviados; a chave “{setting}” de cada conta adiciona as estatísticas dela e o que ela está farmando. Esses dados são totalmente privados: só você pode acessá-los.",
+  "settings_miner_name": "Nome exibido no Kick Alerts",
+  "settings_miner_name_hint": "O nome mostrado em “**Meus mineradores**” no {domain} e nas notificações. Por padrão, o tipo de instalação: nunca o nome do computador.",
+  "settings_miner_name_default": "Vazio: {name}.",
   "settings_start_minimized": "Iniciar minimizado na bandeja",
   "settings_start_minimized_hint": "A janela fica oculta ao iniciar; abra pelo ícone na bandeja.",
+  "settings_interface_scale": "Tamanho da interface",
+  "settings_interface_scale_hint": "Aumenta ou diminui todo o conteúdo da janela.",
+  "interface_scale_bigger": "Maior",
+  "interface_scale_smaller": "Menor",
+  "interface_scale_reset": "Tamanho padrão",
   "settings_system_notifications": "Notificações da área de trabalho",
   "settings_telegram": "Bot do Telegram",
   "settings_telegram_chat": "ID do chat",
@@ -1674,11 +1744,8 @@
   "time_in_seconds": "em {secondsCount} s",
   "time_minutes_ago": "há {minutesCount} min",
   "time_seconds_ago": "há {secondsCount} s",
-  "timeline_ends_on": "termina {date} às {endTime}",
-  "timeline_ends_today": "termina hoje às {endTime}",
   "timeline_left": "faltam {remainingTime}",
   "timeline_now": "Agora {nowTime}",
-  "timeline_until": "até {date}",
   "timeline_zoom": "Zoom",
   "timeline_zoom_day": "24 horas",
   "timeline_zoom_three_days": "3 dias",
@@ -2153,6 +2220,8 @@
   "overview_idle_drops": "Nada para assistir por enquanto: nenhuma campanha de Drops tem um canal ao vivo.",
   "overview_idle_list_empty": "Nada para assistir: sua lista de canais está vazia.",
   "overview_idle_list_offline": "Nada para assistir por enquanto: nenhum canal da sua lista está ao vivo.",
+  "overview_points_none_empty": "Nenhum canal para os pontos do canal: sua lista de canais está vazia.",
+  "overview_points_none_offline": "Nenhum canal para os pontos do canal por enquanto: nenhum canal da sua lista está ao vivo.",
   "overview_manage_order": "Gerenciar a ordem",
   "overview_more_info": "Mais informações",
   "overview_next": "Em seguida",
@@ -2277,6 +2346,7 @@
   "overview_waiting": "Aguardando uma vaga",
   "overview_why": "Por quê?",
   "overview_why_campaign": "Por que esta campanha",
+  "overview_why_reward": "Por que esta recompensa",
   "overview_why_delays": "O que a atrasa",
   "overview_your_channels": "Seus canais",
   "pin_hint_not_pinned": "Uma linha que só pega as campanhas fixadas a deixa de fora: fixe-a para farmá-la",
@@ -2387,7 +2457,7 @@
   "home_import_skipped": "Não estão entre as contas escolhidas e ficaram de fora: {names}.",
   "home_import_title": "Importar configurações",
   "home_more_actions": "Mais ações",
-  "home_select": "Selecionar / Editar",
+  "selection_start": "Selecionar / Editar",
   "home_select_account": "Selecionar {account}",
   "home_selected_count": [
     {
@@ -2400,10 +2470,10 @@
     }
   ],
   "home_selected_none": "Nenhuma conta selecionada",
-  "home_selection_actions": "Ações na seleção",
-  "home_selection_done": "Concluído",
+  "selection_actions": "Ações na seleção",
+  "selection_done": "Concluído",
   "home_sync_count": "De {account}, {syncedCount} de {accountCount} já enviam.",
-  "home_sync_hint": "Uma conta sincronizada envia suas estatísticas para sua conta {domain} a cada {minutes} minutos: tempo assistido, Drops e pontos do canal, visíveis só para você.",
+  "home_sync_hint": "Uma conta sincronizada envia para a sua conta {domain}, a cada {minutes} minutos, o que está fazendo (seu estado, o que assiste, suas campanhas e seus problemas) e as suas estatísticas (tempo assistido, Drops, pontos do canal), visíveis só para você.",
   "home_sync_off": "Parar de sincronizar",
   "home_sync_on": "Sincronizar",
   "home_sync_title": "Sincronizar com o Kick Alerts",

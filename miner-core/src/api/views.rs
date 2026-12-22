@@ -392,6 +392,9 @@ pub struct CoreLimits {
     pub report_lines_max: u32,
     #[ts(as = "Vec<crate::config::ProxyScheme>")]
     pub proxy_schemes: [crate::config::ProxyScheme; 6],
+    #[ts(as = "Vec<u16>")]
+    pub interface_scales: [u16; miner_kit::interface_scale::INTERFACE_SCALES.len()],
+    pub interface_scale_default: u16,
     pub notify_template_max_chars: u32,
     pub drop_milestones_max: u32,
     pub notify_preview_samples_max: u32,
@@ -427,6 +430,8 @@ impl CoreLimits {
         max_watched_channels: crate::config::MAX_WATCHED_CHANNELS as u32,
         report_lines_max: miner_kit::requests::REPORT_MAX as u32,
         proxy_schemes: crate::config::ProxyScheme::ALL,
+        interface_scales: miner_kit::interface_scale::INTERFACE_SCALES,
+        interface_scale_default: miner_kit::interface_scale::DEFAULT_INTERFACE_SCALE,
         notify_template_max_chars: miner_kit::notifications::format::TEMPLATE_MAX_CHARS as u32,
         drop_milestones_max: miner_kit::notifications::format::MILESTONES_MAX as u32,
         notify_preview_samples_max: miner_kit::notifications::PREVIEW_SAMPLES_MAX as u32,

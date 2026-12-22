@@ -7,14 +7,12 @@
   import OverflowNames from "../../ui/OverflowNames.svelte";
   import PointsReasonBadge from "../../ui/PointsReasonBadge.svelte";
   import RichText from "../../ui/RichText.svelte";
-  import SupportBadge from "../../ui/SupportBadge.svelte";
   import { AvatarSize } from "../../ui/picture.constants";
 
   // ! One rule of the viewing order or of what is watched when no listed channel is live: its
-  // badges, its title, its text and the live channels it takes. `view` null: the support channel's
-  // row, under the one « Support » badge.
+  // badges, its title, its text and the live channels it takes.
   type ViewingRuleBodyPropsType = {
-    view: PointsRuleViewType | null;
+    view: PointsRuleViewType;
     text: string;
     on: boolean;
     logins: string[];
@@ -27,16 +25,12 @@
   // ! A long list of live channels shows its first ones, then « +X » opening a searchable list.
   const SHOWN_CHANNELS = 5;
 
-  const title = $derived(view?.title?.());
+  const title = $derived(view.title?.());
 </script>
 
 <div class={cn("flex min-w-0 flex-1 flex-col gap-1.5", !on && "opacity-60")} data-rule={kind}>
   <span class="flex flex-wrap items-center gap-1.5">
-    {#if view}
-      {#each view.reasons as reason (reason)}<PointsReasonBadge {reason} />{/each}
-    {:else}
-      <SupportBadge />
-    {/if}
+    {#each view.reasons as reason (reason)}<PointsReasonBadge {reason} />{/each}
   </span>
   {#if title}<span class="text-sm font-semibold">{title}</span>{/if}
   <span class={cn("leading-snug", title ? "text-hint text-muted-foreground" : "text-sm")}>

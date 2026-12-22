@@ -78,9 +78,8 @@
   ],
   "account_refresh": "Ανανέωση του λογαριασμού τώρα",
   "account_remove": "Αφαίρεση αυτού του λογαριασμού",
-  "account_sync_account": "Αποστολή των στατιστικών στο Kick Alerts",
-  "account_sync_account_hint": "Χρησιμοποιούνται μόνο για τα στατιστικά σας, ορατά μόνο σε εσάς στον λογαριασμό σας στο {domain} (χρόνος παρακολούθησης, Drops, πόντοι καναλιού), και σύντομα για τη σύνοψη της χρονιάς σας, όπως {recap}. Αποστέλλονται κάθε {minutes} λεπτά.",
-  "account_sync_recap": "η ετήσια σύνοψη του Twitch",
+  "account_sync_account": "Συγχρονισμός με Kick Alerts",
+  "account_sync_account_hint": "Στέλνει στον λογαριασμό σας στο {domain}, κάθε {minutes} λεπτά, τι κάνει αυτός ο λογαριασμός (την κατάστασή του, τι παρακολουθεί, την πρόοδο των καμπανιών του και τα προβλήματά του) και τα στατιστικά του (χρόνος παρακολούθησης, Drops, πόντοι καναλιού). Ορατό μόνο σε εσάς, στο «**Οι miners μου**» και στην {extension}επέκταση{extension}. Από εκεί δεν ελέγχεται τίποτα.",
   "account_slots_title": "Κανάλια σε ταυτόχρονη παρακολούθηση",
   "account_state_paused_hint": "Ο λογαριασμός είναι σε παύση: δεν παρακολουθεί τίποτα και δεν κερδίζει τίποτα. Οι ρυθμίσεις του διατηρούνται.",
   "account_state_running_hint": "Ο λογαριασμός μαζεύει με τις ρυθμίσεις του. Η παύση σταματά τα πάντα: Drop, πόντους καναλιού, καθώς και το επίπεδο και τις προκλήσεις του.",
@@ -185,8 +184,22 @@
   "campaign_prioritize": "Μάζεμα με προτεραιότητα",
   "campaign_prioritizing": "Μάζεμα με προτεραιότητα…",
   "campaign_progress": "{current}/{required} λεπτά",
+  "reward_open_campaign": "Άνοιγμα {campaign}",
+  "campaign_step": "Βήμα {current} από {total}: {reward}",
+  "campaign_step_short": "Βήμα {current}/{total}",
+  "reward_segment_after": "Έρχεται μετά από: {reward}",
   "progress_done": "Τέλος",
   "campaign_progress_sub_required": "Απαιτείται συνδρομή",
+  "campaign_progress_subs_required": [
+    {
+      "declarations": ["input count", "input formattedCount", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Απαιτείται {formattedCount} συνδρομή",
+        "countPlural=*": "Απαιτούνται {formattedCount} συνδρομές"
+      }
+    }
+  ],
   "campaign_selecting": "Καρφίτσωμα…",
   "campaign_state_claim_failed": "Αποτυχία παραλαβής",
   "campaign_state_claimed_linked": "Συνδεδεμένη και παραληφθείσα",
@@ -194,12 +207,22 @@
   "campaign_state_done_not_linked": "**100%** · μη συνδεδεμένη",
   "campaign_notice_unlinked_done": "Το {drop} ολοκληρώθηκε αλλά δεν μπορεί να παραληφθεί: συνδέστε τον λογαριασμό εκδότη.",
   "campaign_notice_unlinked_mining": "Ο λογαριασμός εκδότη δεν είναι συνδεδεμένος: τα Drop δεν μπορούν να παραληφθούν.",
+  "campaign_rewards_toggle": "Λεπτομέρειες ανταμοιβών",
   "campaign_state_filtered": "Εξαιρέθηκε από κανόνα",
   "campaign_state_lane_off": "Ανενεργή στη σειρά μαζέματος",
   "campaign_state_not_active": "Δεν τρέχει",
   "campaign_state_unfinishable": "Δεν προλαβαίνει να τελειώσει",
   "campaign_state_waiting": "Επόμενη ανταμοιβή αργότερα",
-  "campaign_time_left": "απομένουν {remainingTime}",
+  "campaign_time_left": [
+    {
+      "declarations": ["input count", "input remainingTime", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "απομένει {remainingTime}",
+        "countPlural=*": "απομένουν {remainingTime}"
+      }
+    }
+  ],
   "campaign_unselecting": "Ξεκαρφίτσωμα…",
   "campaign_view_category": "Προβολή κατηγορίας",
   "campaign_view_details": "Προβολή λεπτομερειών",
@@ -319,6 +342,22 @@
       }
     }
   ],
+  "change_streamers_removed": "Τα κανάλια αφαιρέθηκαν",
+  "change_streamers_removed_detail": [
+    {
+      "declarations": [
+        "input count",
+        "input streamerCount",
+        "input account",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{streamerCount} κανάλι αφαιρέθηκε από τη λίστα του {account}.",
+        "countPlural=*": "{streamerCount} κανάλια αφαιρέθηκαν από τη λίστα του {account}."
+      }
+    }
+  ],
   "change_streamers_imported": "Τα κανάλια εισήχθησαν",
   "change_streamers_imported_detail": [
     {
@@ -395,9 +434,7 @@
   "common_saving": "Αποθήκευση…",
   "common_search": "Αναζήτηση",
   "common_select_all": "Επιλογή όλων",
-  "common_select_all_count": "Επιλογή όλων ({itemCount})",
   "common_select_none": "Αποεπιλογή όλων",
-  "common_select_none_count": "Αποεπιλογή όλων ({itemCount})",
   "common_selected_count": "Επιλεγμένα: {selectedCount} / {total}",
   "common_testing": "Δοκιμή…",
   "common_up": "Μετακίνηση πάνω",
@@ -417,6 +454,17 @@
   "confirm_remove_category_title": "Αφαίρεση αυτής της κατηγορίας προτεραιότητας;",
   "confirm_remove_setup_streamer_text": "Το {streamer} βγαίνει από τη λίστα: αυτός ο λογαριασμός δεν θα το παρακολουθεί για πόντους καναλιού.",
   "confirm_remove_streamer_text": "Αυτός ο λογαριασμός δεν θα παρακολουθεί πλέον το {streamer} για πόντους καναλιού, και οι ρυθμίσεις του θα χαθούν.",
+  "confirm_remove_streamers_title": "Αφαίρεση αυτών των καναλιών;",
+  "confirm_remove_streamers_text": [
+    {
+      "declarations": ["input count", "input streamerCount", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Αυτός ο λογαριασμός δεν θα παρακολουθεί πλέον {streamerCount} κανάλι για πόντους καναλιού, και οι ρυθμίσεις του θα χαθούν.",
+        "countPlural=*": "Αυτός ο λογαριασμός δεν θα παρακολουθεί πλέον {streamerCount} κανάλια για πόντους καναλιού, και οι ρυθμίσεις τους θα χαθούν."
+      }
+    }
+  ],
   "confirm_remove_milestone_title": "Αφαίρεση αυτού του στόχου;",
   "confirm_remove_milestone_text": "Το {streamer} χάνει αυτόν τον στόχο: {milestone}.",
   "confirm_remove_streamer_title": "Αφαίρεση αυτού του καναλιού;",
@@ -426,13 +474,28 @@
   "login_connect_title": "Με το Miner Connect",
   "login_connect_intro": "Εγκαταστήστε το Miner Connect και κάντε κλικ στο «{button}»: ανοίγει το kick.com και το Miner Connect προτείνει να στείλει τον λογαριασμό στον οποίο είστε συνδεδεμένοι.",
   "login_connect_button": "Προσθήκη με το Miner Connect",
-  "login_connect_userscript": "Userscript",
-  "login_connect_userscript_hint": "Το userscript τρέχει στο Tampermonkey, στο ScriptCat, στο Violentmonkey ή σε οποιονδήποτε άλλον διαχειριστή userscript.",
-  "login_connect_cookie_hint": "Ή αντιγράψτε το μόνοι σας: στο kick.com ανοίξτε τα εργαλεία προγραμματιστή του προγράμματος περιήγησης, μετά «**Application**» › «**Cookies**» («**Storage**» › «**Cookies**» στο Firefox), και επικολλήστε την τιμή του cookie {cookie} στο πεδίο του token. Αυτό το token δίνει πρόσβαση στον λογαριασμό σας Kick: δώστε το μόνο στο δικό σας Kick Miner.",
   "login_connect_waiting": "Το kick.com είναι ανοιχτό: στείλτε τον λογαριασμό από το Miner Connect.",
   "login_connect_https_only": "Αυτή η σελίδα είναι ανοιχτή μέσω απλού HTTP στο δίκτυο: η συνεδρία θα μπορούσε να διαβαστεί στη διαδρομή. Ανοίξτε τη στη διεύθυνσή της με https:// ή σε αυτόν τον υπολογιστή, ή επικολλήστε το token που αντιγράψατε με το «{copy}» από το Miner Connect.",
   "login_connect_plain_behind": "Το Kick Miner βρίσκεται πίσω από αυτή τη σελίδα μέσω απλού HTTP (ένας ενδιάμεσος διακομιστής μεσολάβησης δεν δηλώνει ότι η σύνδεση είναι HTTPS): η συνεδρία θα μπορούσε να διαβαστεί στη διαδρομή. Επικολλήστε το token που αντιγράψατε με το «{copy}» από το Miner Connect.",
-  "login_paste_title": "Ή επικολλήστε το token",
+  "login_cookie_editor_title": "Με το Cookie-Editor",
+  "cookie_tutorial_intro": "Εγκαταστήστε το Cookie-Editor, μετά, συνδεδεμένοι στο kick.com, αντιγράψτε με αυτό την τιμή του cookie {cookie} και επικολλήστε την εδώ.",
+  "cookie_tutorial_step_toolbar": "Ανοίξτε το {site}, συνδεδεμένοι",
+  "cookie_tutorial_step_permission": "Παραχωρήστε πρόσβαση στο Cookie-Editor",
+  "cookie_tutorial_step_cookie_row": "Βρείτε το {cookie}",
+  "cookie_tutorial_step_copy": "Αντιγράψτε την τιμή του",
+  "cookie_tutorial_step_paste": "Επικολλήστε την εδώ",
+  "cookie_tutorial_guide_install_permissions_note": "Αυτή η επέκταση μπορεί να: Διαβάζει και να αλλάζει όλα τα δεδομένα σας σε όλους τους ιστότοπους.",
+  "cookie_tutorial_guide_access_permissions_note": "Το Cookie-Editor ζήτησε επιπλέον άδειες. Θα μπορούσε να: Έχει πρόσβαση και να αλλάζει δεδομένα στο {site}.",
+  "cookie_tutorial_guide_no_permission": "Δεν έχετε την απαιτούμενη άδεια για να διαβάσετε τα cookie αυτής της σελίδας.",
+  "cookie_tutorial_guide_request_permission_for": "Αίτημα άδειας για…",
+  "cookie_tutorial_guide_this_site": "Αυτός ο ιστότοπος",
+  "cookie_tutorial_guide_all_sites": "Όλοι οι ιστότοποι",
+  "cookie_tutorial_guide_allow": "Αποδοχή",
+  "cookie_tutorial_guide_decline": "Απόρριψη",
+  "cookie_tutorial_guide_search_placeholder": "Αναζήτηση",
+  "cookie_tutorial_guide_value_label": "Τιμή",
+  "cookie_tutorial_guide_copied": "Αντιγράφηκε",
+  "cookie_tutorial_guide_note": "Μια πιστή αναπαράσταση του παραθύρου του Cookie-Editor, όχι μια καταγραφή του.",
   "login_ways_or": "ή",
   "login_extension_guide_steps_chrome": "Βήματα για Chrome",
   "login_extension_guide_steps_firefox": "Βήματα για Firefox",
@@ -1129,7 +1192,6 @@
   "lock_via_proxy": "Η σύνδεση γίνεται από τον proxy σας",
   "lock_warning_message": "Κλείδωμα σε {lockTime}: μετακινήστε το ποντίκι ή κάντε κλικ για να μην κλειδώσει",
   "lock_warning_message_a11y": "Η εφαρμογή θα κλειδώσει σύντομα.",
-  "login_paste_intro": "Αντιγράψτε το στο kick.com με το «{copy}» από το Miner Connect.",
   "login_extension_guide_toggle": "Δείξτε μου πώς, βήμα βήμα",
   "login_extension_guide_step_store": "Εγκαταστήστε το {name} από το κατάστημα του προγράμματος περιήγησης",
   "login_extension_guide_step_confirm": "Επιβεβαιώστε την εγκατάσταση",
@@ -1138,29 +1200,17 @@
   "login_extension_guide_permissions_note": "Μπορεί: να διαβάζει και να αλλάζει τα δεδομένα σας στο kick.com",
   "login_extension_guide_note": "Το πραγματικό παράθυρο της επέκτασης· το πρόγραμμα περιήγησης γύρω του είναι σχέδιο.",
   "extension_store_summary": "Προσθέστε με ένα κλικ τον λογαριασμό kick.com στον οποίο είστε συνδεδεμένοι στο δικό σας Kick Miner ή αντιγράψτε το token συνεδρίας του.",
-  "extension_userscript_summary": "Προσθέστε με ένα κλικ τον λογαριασμό kick.com στον οποίο είστε συνδεδεμένοι στο δικό σας Kick Miner.",
   "extension_token_label": "Token συνεδρίας {platform}",
   "extension_token_hint": "Αυτό το token δίνει πρόσβαση στον λογαριασμό σας {platform}: δώστε το μόνο στο δικό σας {miner}.",
   "extension_show": "Εμφάνιση",
-  "extension_hide": "Απόκρυψη",
-  "extension_full_address": "Εμφάνιση ολόκληρης της διεύθυνσης",
-  "extension_short_address": "Συντόμευση της διεύθυνσης",
   "extension_copy": "Αντιγραφή",
-  "extension_copied": "Αντιγράφηκε",
   "extension_send": "Αποστολή στο {miner}",
-  "extension_sending": "Αποστολή…",
   "extension_handoff_question": "Αποστολή αυτού του λογαριασμού {platform} στο {miner} στη διεύθυνση **{address}**;",
   "extension_handoff_check": "Στείλτε τον μόνο αν μόλις κάνατε κλικ στο «**Προσθήκη με το Miner Connect**» στο δικό σας {miner}.",
-  "extension_handoff_invalid": "Αυτός ο σύνδεσμος Miner Connect δεν είναι έγκυρος: δεν στάλθηκε τίποτα.",
   "extension_handoff_expired": "Αυτός ο σύνδεσμος έληξε ή χρησιμοποιήθηκε ήδη: στο {miner}, κάντε ξανά κλικ στο «**Προσθήκη με το Miner Connect**».",
-  "extension_handoff_update_required": "Το {miner} έστειλε κάτι νεότερο από ό,τι καταλαβαίνει αυτή η επέκταση: ενημερώστε την επέκταση και δοκιμάστε ξανά.",
   "extension_https_only": "Το {miner} δέχεται λογαριασμό με ένα κλικ μόνο μέσω HTTPS ή στον ίδιο υπολογιστή: αντιγράψτε το token και επικολλήστε το στο {miner}.",
-  "extension_reload": "Ανανέωση σελίδας",
   "extension_result_unreachable": "Το {miner} δεν απαντά στη διεύθυνση **{address}**: κρατήστε ανοιχτό το «**Προσθήκη λογαριασμού**» στο {miner} και δοκιμάστε ξανά.",
   "extension_cancel": "Ακύρωση",
-  "extension_close": "Κλείσιμο",
-  "extension_userscript_unreadable": "Καμία συνεδρία {site} δεν μπορεί να διαβαστεί σε αυτή τη σελίδα. Αποσυνδεθήκατε; Συνδεθείτε και ανανεώστε τη σελίδα. Είστε ήδη συνδεδεμένοι; Το {site} κρύβει εδώ τη συνεδρία του από τα σενάρια: χρησιμοποιήστε την επέκταση Miner Connect.",
-  "extension_get_extension": "Εγκατάσταση επέκτασης",
   "extension_permission_denied": "Χωρίς την άδειά σας για το **{address}**, η επέκταση δεν φτάνει στο {miner}: δεν στάλθηκε τίποτα.",
   "extension_result_added": "Ο λογαριασμός στάλθηκε: εμφανίζεται στο {miner}.",
   "extension_result_invalid_token": "Το {platform} απέρριψε αυτό το token: συνδεθείτε ξανά στο {site} και κάντε ξανά κλικ στο «**Προσθήκη με το Miner Connect**» στο {miner}.",
@@ -1341,8 +1391,19 @@
   "points_first_add": "Αναζητήστε ένα κανάλι με το όνομά του.",
   "points_first_import": "Τα κανάλια που ακολουθεί αυτός ο λογαριασμός, εκείνα άλλου λογαριασμού ή μια λίστα που επικολλάτε.",
   "channel_points_checking": "Έλεγχος…",
-  "channel_points_edit_selected": "Επεξεργασία ({selectedCount})",
   "channel_points_edit_none": "Επιλέξτε πρώτα τα κανάλια που θέλετε να επεξεργαστείτε.",
+  "channel_points_selected_count": [
+    {
+      "declarations": ["input count", "input formattedCount", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Επιλέχθηκε {formattedCount} κανάλι",
+        "countPlural=*": "Επιλέχθηκαν {formattedCount} κανάλια"
+      }
+    }
+  ],
+  "channel_points_selected_none": "Δεν επιλέχθηκε κανάλι",
+  "channel_points_remove_none": "Επιλέξτε πρώτα τα κανάλια που θέλετε να αφαιρέσετε.",
   "channel_points_group_hint": "Σε αυτά τα κανάλια εφαρμόζονται μόνο οι επιλογές που αλλάζετε. Μια επιλογή με την ένδειξη «{mixed}» κρατά την τιμή του καθενός μέχρι να την αλλάξετε.",
   "channel_points_group_title": "Επεξεργασία επιλογής",
   "channel_points_import": "Εισαγωγή",
@@ -1472,6 +1533,7 @@
   "reward_kind_item": "Αντικείμενο παιχνιδιού",
   "reward_kind_item_hint": "Ένα αντικείμενο που παραδίδεται μέσα στον ίδιο τον τίτλο της κατηγορίας.",
   "reward_state_claimed": "Παραλήφθηκε",
+  "reward_state_waiting": "Σε αναμονή",
   "reward_state_owned": "Αποκτήθηκε",
   "reward_state_ready": "Προς παραλαβή",
   "reward_unignore": "Εκ νέου μάζεμα αυτού του αντικειμένου",
@@ -1570,8 +1632,16 @@
   "remote_access_load_failed": "Δεν ήταν δυνατή η ανάγνωση της κατάστασης της απομακρυσμένης πρόσβασης.",
   "settings_remote_access_hint": "Πρόσβαση στον πίνακα ελέγχου αυτής της εφαρμογής εκτός του δικτύου σας, μέσω Cloudflare ή Tailscale.",
   "settings_account_sent_hint": "Το όνομα και το αναγνωριστικό κάθε λογαριασμού αποστέλλονται πάντα· ο διακόπτης «{setting}» κάθε λογαριασμού προσθέτει τα στατιστικά του και ό,τι κάνει farm. Αυτά τα δεδομένα είναι εντελώς ιδιωτικά: μόνο εσείς έχετε πρόσβαση σε αυτά.",
+  "settings_miner_name": "Όνομα που εμφανίζεται στο Kick Alerts",
+  "settings_miner_name_hint": "Το όνομα που εμφανίζεται στο «**Οι miners μου**» στο {domain} και στις ειδοποιήσεις. Από προεπιλογή, ο τύπος εγκατάστασης: ποτέ το όνομα του υπολογιστή.",
+  "settings_miner_name_default": "Κενό: {name}.",
   "settings_start_minimized": "Εκκίνηση ελαχιστοποιημένη στη γραμμή συστήματος",
   "settings_start_minimized_hint": "Το παράθυρο μένει κρυφό κατά την εκκίνηση. Ανοίξτε το από το εικονίδιο στη γραμμή συστήματος.",
+  "settings_interface_scale": "Μέγεθος διεπαφής",
+  "settings_interface_scale_hint": "Μεγεθύνει ή σμικρύνει όλο το περιεχόμενο του παραθύρου.",
+  "interface_scale_bigger": "Μεγαλύτερο",
+  "interface_scale_smaller": "Μικρότερο",
+  "interface_scale_reset": "Προεπιλεγμένο μέγεθος",
   "settings_system_notifications": "Ειδοποιήσεις επιφάνειας εργασίας",
   "settings_telegram": "Bot Telegram",
   "settings_telegram_chat": "ID συνομιλίας",
@@ -1674,11 +1744,8 @@
   "time_in_seconds": "σε {secondsCount} δευτ.",
   "time_minutes_ago": "πριν {minutesCount} λεπ.",
   "time_seconds_ago": "πριν {secondsCount} δευτ.",
-  "timeline_ends_on": "λήγει {date} στις {endTime}",
-  "timeline_ends_today": "λήγει σήμερα στις {endTime}",
   "timeline_left": "απομένουν {remainingTime}",
   "timeline_now": "Τώρα {nowTime}",
-  "timeline_until": "έως {date}",
   "timeline_zoom": "Ζουμ",
   "timeline_zoom_day": "24 ώρες",
   "timeline_zoom_three_days": "3 ημέρες",
@@ -2153,6 +2220,8 @@
   "overview_idle_drops": "Τίποτα για παρακολούθηση προς το παρόν: καμία καμπάνια Drop δεν έχει ζωντανό κανάλι.",
   "overview_idle_list_empty": "Τίποτα για παρακολούθηση: η λίστα καναλιών σας είναι κενή.",
   "overview_idle_list_offline": "Τίποτα για παρακολούθηση προς το παρόν: κανένα κανάλι της λίστας σας δεν είναι ζωντανό.",
+  "overview_points_none_empty": "Κανένα κανάλι για πόντους καναλιού: η λίστα καναλιών σας είναι κενή.",
+  "overview_points_none_offline": "Κανένα κανάλι για πόντους καναλιού προς το παρόν: κανένα κανάλι της λίστας σας δεν είναι ζωντανό.",
   "overview_manage_order": "Διαχείριση σειράς",
   "overview_more_info": "Περισσότερα",
   "overview_next": "Μετά",
@@ -2277,6 +2346,7 @@
   "overview_waiting": "Περιμένουν θέση",
   "overview_why": "Γιατί;",
   "overview_why_campaign": "Γιατί αυτή η καμπάνια",
+  "overview_why_reward": "Γιατί αυτή η ανταμοιβή",
   "overview_why_delays": "Τι την καθυστερεί",
   "overview_your_channels": "Τα κανάλια σας",
   "pin_hint_not_pinned": "Μια γραμμή που παίρνει μόνο καρφιτσωμένες καμπάνιες την αφήνει έξω: καρφίτσωσέ την για να τη μαζεύεις",
@@ -2387,7 +2457,7 @@
   "home_import_skipped": "Δεν είναι στους επιλεγμένους λογαριασμούς, παραλείφθηκαν: {names}.",
   "home_import_title": "Εισαγωγή ρυθμίσεων",
   "home_more_actions": "Περισσότερες ενέργειες",
-  "home_select": "Επιλογή / Επεξεργασία",
+  "selection_start": "Επιλογή / Επεξεργασία",
   "home_select_account": "Επιλογή {account}",
   "home_selected_count": [
     {
@@ -2400,10 +2470,10 @@
     }
   ],
   "home_selected_none": "Δεν επιλέχθηκε λογαριασμός",
-  "home_selection_actions": "Ενέργειες για την επιλογή",
-  "home_selection_done": "Τέλος",
+  "selection_actions": "Ενέργειες για την επιλογή",
+  "selection_done": "Τέλος",
   "home_sync_count": "Από τους {account}, τα στέλνουν ήδη {syncedCount} από {accountCount}.",
-  "home_sync_hint": "Ένας συγχρονισμένος λογαριασμός στέλνει τα στατιστικά του στον λογαριασμό σας {domain} κάθε {minutes} λεπτά: χρόνο παρακολούθησης, Drops και πόντους καναλιού, ορατά μόνο σε εσάς.",
+  "home_sync_hint": "Ένας συγχρονισμένος λογαριασμός στέλνει στον λογαριασμό σας στο {domain}, κάθε {minutes} λεπτά, τι κάνει (την κατάστασή του, τι παρακολουθεί, τις καμπάνιες και τα προβλήματά του) και τα στατιστικά του (χρόνος παρακολούθησης, Drops, πόντοι καναλιού), ορατά μόνο σε εσάς.",
   "home_sync_off": "Διακοπή συγχρονισμού",
   "home_sync_on": "Συγχρονισμός",
   "home_sync_title": "Συγχρονισμός με Kick Alerts",

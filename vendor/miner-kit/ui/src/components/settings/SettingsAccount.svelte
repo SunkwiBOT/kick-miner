@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Input } from "$lib/components/ui/input";
   import { AccountConnectionKind } from "../../lib/bindings/AccountConnectionKind";
   import { CommandName } from "../../lib/bindings/CommandName";
   import type { AccountConnectionType } from "../../lib/bindings/AccountConnectionType";
@@ -15,6 +16,7 @@
   import Badge from "../ui/Badge.svelte";
   import ConfirmDialog from "../ui/ConfirmDialog.svelte";
   import ExternalButton from "../ui/ExternalButton.svelte";
+  import FormField from "../ui/FormField.svelte";
   import Panel from "../ui/Panel.svelte";
   import RichText from "../ui/RichText.svelte";
   import TextButton from "../ui/TextButton.svelte";
@@ -24,9 +26,11 @@
   import { AvatarSize } from "../ui/picture.constants";
   import CatalogueCadence from "../site-account/CatalogueCadence.svelte";
 
-  type SettingsAccountPropsType = { snapshot: SnapshotType };
+  // ! `nameDraft`: the miner's name being typed, `null` while the field shows the stored one (a
+  // rename from the site then shows at once); the page saves it with its bar.
+  type SettingsAccountPropsType = { snapshot: SnapshotType; nameDraft: string | null };
 
-  let { snapshot }: SettingsAccountPropsType = $props();
+  let { snapshot, nameDraft = $bindable() }: SettingsAccountPropsType = $props();
 
   type ConnectionBadgeType = { text: string; meaning: BadgeMeaning; icon: IconName };
 
@@ -69,6 +73,14 @@
 
   let confirmingSignOut = $state(false);
   let signingOut = $state(false);
+
+  const storedName = $derived(view.miner_name.name ?? "");
+  const defaultName = $derived(view.miner_name.default_name ?? "");
+  const nameHint = $derived(
+    defaultName
+      ? `${t.settings_miner_name_hint({ domain })} ${t.settings_miner_name_default({ name: strong(defaultName) })}`
+      : t.settings_miner_name_hint({ domain }),
+  );
 
   const signOut = async (): Promise<void> => {
     signingOut = true;
@@ -135,6 +147,17 @@
     </div>
   {/if}
   {#if signedIn}<p class="text-hint text-muted-foreground"><CatalogueCadence /></p>{/if}
+  <div class="border-t pt-4" data-miner-name>
+    <FormField id="miner-name" label={t.settings_miner_name()} hint={nameHint}>
+      <Input
+        id="miner-name"
+        autocomplete="off"
+        maxlength={view.miner_name.max_length}
+        placeholder={defaultName}
+        bind:value={() => nameDraft ?? storedName, (value) => (nameDraft = value)}
+      />
+    </FormField>
+  </div>
   <p class="border-t pt-4 text-hint text-muted-foreground" data-account-sent>
     <RichText text={t.settings_account_sent_hint({ setting: strong(t.account_sync_account()) })} />
   </p>

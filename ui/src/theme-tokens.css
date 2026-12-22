@@ -25,7 +25,9 @@
      lifted to 4.5:1 on #23272b. */
   --destructive: #ff4d6d;
   --border: rgb(255 255 255 / 15%);
-  --input: rgb(255 255 255 / 45%);
+  /* ! A field and an outline button wear the strong border, as in Twitch Miner: one look for both
+     miners, only the brand colours differing. */
+  --input: var(--border-strong);
   --ring: #ffffff;
   --sidebar: #090b0f;
   --sidebar-foreground: #ffffff;
@@ -67,7 +69,8 @@
      reads on it at 4.9:1 (white on #53fc18 is 1.4:1). */
   --reward-kind: #238302;
   --reward-kind-foreground: #ffffff;
-  --border-strong: rgb(255 255 255 / 22%);
+  /* ! A field's border reaches 3:1 against what surrounds it (WCAG 1.4.11). */
+  --border-strong: rgb(255 255 255 / 34%);
   --info: rgb(43 155 255 / 15%);
   --info-foreground: #8cc8ff;
   --info-emphasis: #2b9bff;

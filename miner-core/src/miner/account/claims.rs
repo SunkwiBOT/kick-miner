@@ -80,13 +80,21 @@ impl<T: KickApi> AccountMiner<T> {
                 Ok(ClaimOutcome::Refused(status)) => {
                     let linked = self.campaigns.get(&campaign_id).and_then(|c| c.linked);
 
-                    if self.claims.refuse(&drop_id, linked, now) {
+                    if self
+                        .claims
+                        .refuse(&drop_id, linked, RefusalKind::Refused, now)
+                    {
                         self.tell_refused(&campaign_id, &drop_id, &status);
                     }
                 }
                 Err(error) => {
                     self.claims
                         .claim_failed(&drop_id, tokio::time::Instant::now());
+
+                    if error.code() == ErrorCode::KickRejected {
+                        self.claims.claim_rejected(&drop_id);
+                    }
+
                     self.handle_error(error).await;
                 }
             }
@@ -169,7 +177,8 @@ impl<T: KickApi> AccountMiner<T> {
             campaign_id.to_owned(),
             (false, Some(connect_url.to_owned())),
         );
-        self.claims.refuse(drop_id, linked, Timestamp::now());
+        self.claims
+            .refuse(drop_id, linked, RefusalKind::NeedsLink, Timestamp::now());
 
         if self.claims.tell_unlinked(drop_id) && !self.told_unlinked_before(drop_id) {
             self.tell_unlinked(campaign_id, campaign_name, drop_id, drop_name, connect_url);
@@ -217,7 +226,10 @@ impl<T: KickApi> AccountMiner<T> {
     fn claim_unconfirmed(&mut self, campaign_id: &str, drop_id: &str) {
         let linked = self.campaigns.get(campaign_id).and_then(|c| c.linked);
 
-        if self.claims.refuse(drop_id, linked, Timestamp::now()) {
+        if self
+            .claims
+            .refuse(drop_id, linked, RefusalKind::Unconfirmed, Timestamp::now())
+        {
             self.tell_refused(campaign_id, drop_id, UNCONFIRMED_CLAIM);
         }
     }

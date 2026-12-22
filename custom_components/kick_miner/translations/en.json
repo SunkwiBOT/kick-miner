@@ -255,6 +255,10 @@
         "device_id": {
           "name": "Accounts",
           "description": "The Kick Miner accounts whose Drops to claim."
+        },
+        "drop_id": {
+          "name": "Drop",
+          "description": "Only this Drop (an id listed by the “Drops to claim” sensor); without it, every Drop to claim."
         }
       }
     }
@@ -265,6 +269,8 @@
       "campaign_finished": "Drop campaign finished",
       "reward_claimed": "Challenge reward claimed",
       "level_up": "Level reached",
+      "prediction_won": "Prediction won",
+      "prediction_lost": "Prediction lost",
       "session_expired": "Account signed out",
       "stream_online": "Followed channel went live"
     }

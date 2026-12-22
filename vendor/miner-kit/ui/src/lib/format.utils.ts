@@ -6,12 +6,21 @@ import {
   DurationUnit,
   NOUN_CAPITAL_LANGUAGES,
 } from "./format.constants";
+import { listFormat, numberFormat } from "./intl.utils";
 import { span } from "./time/span.utils";
 import { HOUR_MS, MINUTE_MS, SECOND_MS } from "./time/time.constants";
-import { personMarker, strong } from "./text.utils";
+import { type LiveTextType, personMarker, strong } from "./text.utils";
 
-export const number = (value: number): string =>
-  new Intl.NumberFormat(locale.current).format(value);
+export const number = (value: number): string => numberFormat(locale.current, {}).format(value);
+
+export const liveCount = (
+  count: number,
+  digits: number,
+  sentence: (count: string) => string,
+): LiveTextType => ({
+  text: sentence(strong(number(count))),
+  widest: [sentence(strong(number(10 ** Math.max(digits, String(Math.trunc(count)).length) - 1)))],
+});
 
 const NUMBER_PARTS = new Set<Intl.NumberFormatPartTypes>([
   "integer",
@@ -24,7 +33,7 @@ const NUMBER_PARTS = new Set<Intl.NumberFormatPartTypes>([
 export const byteSize = (bytes: number): string => {
   const { unit, bytes: step } =
     BYTE_UNITS.findLast((entry) => bytes >= entry.bytes) ?? BYTE_UNITS[0];
-  const parts = new Intl.NumberFormat(locale.current, {
+  const parts = numberFormat(locale.current, {
     style: "unit",
     unit,
     unitDisplay: "short",
@@ -49,14 +58,14 @@ export const percent = (current: number, required: number): number =>
   required <= 0 ? 0 : Math.min(100, Math.round((current / required) * 100));
 
 const unit = (value: number, name: DurationUnit): string =>
-  new Intl.NumberFormat(locale.current, {
+  numberFormat(locale.current, {
     style: "unit",
     unit: name,
     unitDisplay: "short",
   }).format(value);
 
 export const minutes = (count: number): string =>
-  new Intl.NumberFormat(locale.current, {
+  numberFormat(locale.current, {
     style: "unit",
     unit: DurationUnit.MINUTE,
     unitDisplay: "long",
@@ -64,7 +73,7 @@ export const minutes = (count: number): string =>
 
 export const longDuration = (count: number): string =>
   count % 60 === 0
-    ? new Intl.NumberFormat(locale.current, {
+    ? numberFormat(locale.current, {
         style: "unit",
         unit: DurationUnit.HOUR,
         unitDisplay: "long",
@@ -72,7 +81,7 @@ export const longDuration = (count: number): string =>
     : minutes(count);
 
 export const listAll = (items: string[]): string =>
-  new Intl.ListFormat(locale.current, { type: "conjunction" }).format(items);
+  listFormat(locale.current, { type: "conjunction" }).format(items);
 
 const ACRONYM_START = /^\p{Lu}{2,}(?!\p{Ll})/u;
 
@@ -99,28 +108,35 @@ export const peopleMarkers = (from: number, count: number): string =>
   listAll(Array.from({ length: count }, (_, index) => personMarker(from + index)));
 
 export const list = (items: string[]): string =>
-  new Intl.ListFormat(locale.current, { type: "disjunction" }).format(items);
+  listFormat(locale.current, { type: "disjunction" }).format(items);
 
 export const formatPercent = (value: number): string =>
-  new Intl.NumberFormat(locale.current, { style: "percent", maximumFractionDigits: 0 }).format(
-    value / 100,
-  );
+  numberFormat(locale.current, { style: "percent", maximumFractionDigits: 0 }).format(value / 100);
 
-export const shortDuration = (ms: number): string => {
+// ! A short duration and the count it leads with, which picks a sentence's plural around it.
+const shortSpan = (ms: number): { text: string; count: number } => {
   const { minutes, hours, days } = span(Math.max(0, ms));
 
   if (minutes < 60) {
-    return unit(minutes, DurationUnit.MINUTE);
+    return { text: unit(minutes, DurationUnit.MINUTE), count: minutes };
   }
 
   if (hours < 48) {
-    return minutes % 60
-      ? `${unit(hours, DurationUnit.HOUR)} ${unit(minutes % 60, DurationUnit.MINUTE)}`
-      : unit(hours, DurationUnit.HOUR);
+    return {
+      text:
+        minutes % 60
+          ? `${unit(hours, DurationUnit.HOUR)} ${unit(minutes % 60, DurationUnit.MINUTE)}`
+          : unit(hours, DurationUnit.HOUR),
+      count: hours,
+    };
   }
 
-  return unit(days, DurationUnit.DAY);
+  return { text: unit(days, DurationUnit.DAY), count: days };
 };
+
+export const shortDuration = (ms: number): string => shortSpan(ms).text;
+
+export const shortDurationCount = (ms: number): number => shortSpan(ms).count;
 
 export const elapsed = (ms: number): string => {
   if (ms < SECOND_MS) {
@@ -131,7 +147,7 @@ export const elapsed = (ms: number): string => {
     return shortDuration(ms);
   }
 
-  return new Intl.NumberFormat(locale.current, {
+  return numberFormat(locale.current, {
     style: "unit",
     unit: DurationUnit.SECOND,
     unitDisplay: "short",

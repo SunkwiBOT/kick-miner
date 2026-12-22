@@ -12,7 +12,9 @@
   import { NEW_MS, URGENT_MS } from "./catalogue.constants";
   import { NEW_VIEW } from "../../lib/badge-views.constants";
   import { badgeProps } from "../../lib/badge-views.utils";
+  import { campaignDates } from "../../lib/accounts/why.utils";
   import Badge from "../ui/Badge.svelte";
+  import RichText from "../ui/RichText.svelte";
   import { BadgeMeaning } from "../../lib/badge-meanings.constants";
   import { CARD_LIFT_CLASSES } from "../ui/ui.constants";
   import { PictureKind, ThumbSize } from "../ui/picture.constants";
@@ -92,6 +94,9 @@
       art={categoryArt(campaign.category.name, campaign.category.box_art_url)}
       size={ThumbSize.XS}
     />
+  </span>
+  <span class="text-xs text-muted-foreground" data-campaign-dates>
+    <RichText text={campaignDates(campaign.starts_at, campaign.ends_at)} />
   </span>
   <span class="flex flex-wrap gap-1">
     <Badge

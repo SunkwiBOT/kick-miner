@@ -7,6 +7,7 @@ pub mod fs;
 pub mod http;
 pub mod ids;
 pub mod install;
+pub mod interface_scale;
 pub mod local_api;
 pub mod logs;
 pub mod notifications;

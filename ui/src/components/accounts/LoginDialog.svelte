@@ -206,11 +206,12 @@
     />
   {:else}
     <!-- ! The two ways in side by side when there is room, as the sites' sign-in page: Miner
-    Connect, then the token pasted by hand. Past the first paste step, the paste flow alone. -->
+    Connect, then the token Cookie-Editor copies, pasted. Past the first paste step, the paste
+    flow alone. -->
     <div class="@container">
       <div
         class={pasting
-          ? "grid gap-6 @2xl:grid-cols-[1fr_auto_1fr] @2xl:gap-5"
+          ? "grid gap-6 @2xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] @2xl:gap-5"
           : "flex flex-col gap-4"}
       >
         {#if pasting}
@@ -237,9 +238,9 @@
             <span class="h-px flex-1 bg-border @2xl:h-auto @2xl:w-px"></span>
           </div>
         {/if}
-        <section class="flex flex-col gap-3" aria-label={t.login_paste_title()}>
+        <section class="flex flex-col gap-3" aria-label={t.login_cookie_editor_title()}>
           {#if pasting}
-            <h3 class="text-sm font-semibold">{t.login_paste_title()}</h3>
+            <h3 class="text-sm font-semibold">{t.login_cookie_editor_title()}</h3>
           {/if}
           <ImportTokensDialog
             onclose={close}

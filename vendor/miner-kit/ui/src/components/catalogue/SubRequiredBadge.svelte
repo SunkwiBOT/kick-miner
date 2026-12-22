@@ -1,11 +1,12 @@
 <script lang="ts">
-  import { SUB_REQUIRED_VIEW } from "../../lib/badge-views.constants";
+  import { subRequiredView } from "../../lib/badge-views.constants";
   import { badgeProps } from "../../lib/badge-views.utils";
   import Badge from "../ui/Badge.svelte";
 
-  type SubRequiredBadgePropsType = { class?: string };
+  // ! `count`: the subscriptions it takes, bought or gifted.
+  type SubRequiredBadgePropsType = { count: number; class?: string };
 
-  let { class: className }: SubRequiredBadgePropsType = $props();
+  let { count, class: className }: SubRequiredBadgePropsType = $props();
 </script>
 
-<Badge class={className} {...badgeProps(SUB_REQUIRED_VIEW)} />
+<Badge class={className} {...badgeProps(subRequiredView(count))} />

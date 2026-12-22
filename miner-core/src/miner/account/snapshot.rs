@@ -113,6 +113,7 @@ impl<T: KickApi> AccountMiner<T> {
         };
 
         publish_changed(&self.snapshot, snapshot);
+        self.push_sheet();
     }
 
     fn slot_view(&self, slot: &ActiveSlot) -> SlotView {

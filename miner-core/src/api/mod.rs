@@ -319,7 +319,7 @@ api_routes! { ApiRoute as "RoutesApi" {
     LocalApiEvents => "/api/local-api/events" [Get],
 } }
 
-// ! The route Miner Connect and its userscript post a one-time session's Kick sign-in to,
+// ! The route Miner Connect posts a one-time session's Kick sign-in to,
 // outside the API's sign-in (`miner-server`'s `kick_login`).
 api_routes! { KickLoginRoute as "KickLoginRoute" {
     Submit => "/kick-login" [Post],

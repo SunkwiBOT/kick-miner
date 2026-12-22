@@ -11,6 +11,9 @@ import { Page } from "./state.constants";
 // Each opening stores a new record, so a dialog ties its own state to the record, never to the live item.
 export type SheetType = { key: string; accountId: string | null };
 
+// ! `dropId`: the reward the sheet was opened from, highlighted there.
+export type CampaignSheetType = SheetType & { dropId: string | null };
+
 type AuthStateType = AuthStatusType & { checked: boolean };
 
 type AppStateType = PlatformAppStateType & {
@@ -27,7 +30,7 @@ type AppStateType = PlatformAppStateType & {
   signedInToast: boolean;
   closeDialog: boolean;
   feedbackDialog: boolean;
-  campaignSheet: SheetType | null;
+  campaignSheet: CampaignSheetType | null;
   navDrawer: boolean;
   liveEvents: MinerEventType[];
   statsCurveTarget: { accountId: string; channel: string; period: number } | null;

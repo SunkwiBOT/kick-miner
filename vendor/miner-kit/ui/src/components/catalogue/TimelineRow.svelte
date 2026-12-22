@@ -12,13 +12,11 @@
     range: TimelineRangeType;
     laneWidth: number;
     now: number;
-    todayEnd: number;
     onopen: (value: T) => void;
     onopengroup: (values: T[]) => void;
   };
 
-  let { row, range, laneWidth, now, todayEnd, onopen, onopengroup }: TimelineRowPropsType =
-    $props();
+  let { row, range, laneWidth, now, onopen, onopengroup }: TimelineRowPropsType = $props();
 
   const layout = $derived(getLaneLayout(row.items.length));
   const values = $derived(row.items.map((item) => item.value));
@@ -91,7 +89,6 @@
           stacked={layout.isStacked}
           {laneWidth}
           {now}
-          {todayEnd}
           {onopen}
         />
       {/each}
@@ -117,7 +114,7 @@
     flex-direction: column;
     width: 100%;
   }
-  .row:has(> .head:hover) .track > :global(:first-child) {
+  .head:hover + .lane > .track > :global(:first-child) {
     background-color: var(--accent);
   }
 </style>

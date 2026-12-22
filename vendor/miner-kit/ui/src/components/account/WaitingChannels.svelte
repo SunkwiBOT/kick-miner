@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { streamerView } from "../../lib/accounts/streamer-view.utils";
   import type { AccountSnapshotType } from "../../lib/bindings/AccountSnapshotType";
   import List from "../ui/List.svelte";
   import ListRow from "../ui/ListRow.svelte";
@@ -21,7 +22,7 @@
 
   const waiting = $derived(
     account.settings.channel_points.streamers.flatMap((entry) => {
-      const view = account.streamers.find((streamer) => streamer.login === entry.login);
+      const view = streamerView(account, entry.login);
       const channel = view?.channel;
 
       return entry.enabled && view && channel?.live && !view.watching ? [channel] : [];

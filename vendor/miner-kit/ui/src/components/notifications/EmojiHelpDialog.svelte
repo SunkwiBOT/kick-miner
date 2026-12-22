@@ -1,22 +1,14 @@
 <script lang="ts">
   import { t } from "../../lib/i18n/i18n.svelte";
-  import { code, escapeEmphasis } from "../../lib/text.utils";
+  import { code } from "../../lib/text.utils";
   import Dialog from "../ui/Dialog.svelte";
-  import Icon from "../ui/Icon.svelte";
+  import KeyCombo from "../ui/KeyCombo.svelte";
   import RichText from "../ui/RichText.svelte";
-  import Tip from "../ui/Tip.svelte";
-  import {
-    EMOJI_KEY_CLASSES,
-    EMOJI_SHORTCUTS,
-    EmojiShortcutNote,
-    SPACE_KEY,
-  } from "./notifications.constants";
+  import { EMOJI_SHORTCUTS, EmojiShortcutNote } from "./notifications.constants";
 
   type EmojiHelpDialogPropsType = { open: boolean; onclose: () => void };
 
   let { open, onclose }: EmojiHelpDialogPropsType = $props();
-
-  const keyName = (key: string): string => (key === SPACE_KEY ? t.notify_key_space() : key);
 
   const NOTES: Record<EmojiShortcutNote, () => string> = {
     [EmojiShortcutNote.GNOME]: () =>
@@ -45,24 +37,7 @@
           <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
             {#each shortcut.keys as combination, index (index)}
               {#if index > 0}<span class="text-muted-foreground">{t.notify_emoji_or()}</span>{/if}
-              <span class="inline-flex items-center gap-1">
-                {#each combination as key, at (at)}
-                  {#if at > 0}<span aria-hidden="true" class="text-muted-foreground">+</span>{/if}
-                  {#if key.icon}
-                    {@const icon = key.icon}
-                    <Tip text={escapeEmphasis(key.name)}>
-                      {#snippet children(props)}
-                        <kbd {...props} class={EMOJI_KEY_CLASSES}>
-                          <Icon name={icon} size={12} class="my-0.5" />
-                          <span class="sr-only">{key.name}</span>
-                        </kbd>
-                      {/snippet}
-                    </Tip>
-                  {:else}
-                    <kbd class={EMOJI_KEY_CLASSES}>{keyName(key.name)}</kbd>
-                  {/if}
-                {/each}
-              </span>
+              <KeyCombo keys={combination} />
             {/each}
           </span>
           {#if shortcut.note}

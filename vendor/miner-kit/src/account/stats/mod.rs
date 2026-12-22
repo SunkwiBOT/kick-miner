@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize, Serializer};
 use tokio_util::sync::CancellationToken;
 
 use super::error::retry_after_within;
-use super::status::{StatusSource, MAX_BACKOFF};
+use super::status::{Detail, StatusSource, MAX_BACKOFF};
 use super::{Error, Session, SYNC_INTERVAL};
 use crate::sync::{read_locked, write_locked};
 
@@ -362,7 +362,11 @@ impl Stats {
             .map_err(Error::StatsQueue)?;
 
         let owner = self.owner.current().ok_or(Error::SignedOut)?;
-        let accounts = self.accounts.accounts().await.map_err(Error::Accounts)?;
+        let accounts = self
+            .accounts
+            .accounts(Detail::Status)
+            .await
+            .map_err(Error::Accounts)?;
         let synced: Vec<(Platform, &str)> = accounts
             .iter()
             .filter(|account| account.sync)

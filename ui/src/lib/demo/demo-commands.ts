@@ -86,21 +86,25 @@ export const handleCommand = (command: CommandType): void => {
     }
 
     case "CLAIM_DROP": {
-      for (const account of demo.accounts) {
-        for (const campaign of demo.catalogCampaigns) {
-          const drop = campaign.drops.find(
-            (candidate) => candidate.instance_id === command.drop_instance_id,
-          );
+      const account = demo.accounts.find((candidate) => candidate.id === command.account_id);
 
-          if (drop) {
-            drop.claimed = true;
-            account.dropsClaimed += 1;
-            emit(account, EventKind.DROP_CLAIMED, EventCategory.DROPS, drop.name, {
-              campaign_id: campaign.id,
-              campaign_name: campaign.name,
-              drop_id: drop.id,
-            });
-          }
+      if (!account) {
+        break;
+      }
+
+      for (const campaign of demo.catalogCampaigns) {
+        const drop = campaign.drops.find(
+          (candidate) => candidate.instance_id === command.drop_instance_id,
+        );
+
+        if (drop && !drop.claimed) {
+          drop.claimed = true;
+          account.dropsClaimed += 1;
+          emit(account, EventKind.DROP_CLAIMED, EventCategory.DROPS, drop.name, {
+            campaign_id: campaign.id,
+            campaign_name: campaign.name,
+            drop_id: drop.id,
+          });
         }
       }
 
@@ -173,6 +177,7 @@ export const handleCommand = (command: CommandType): void => {
       demo.site_account = {
         connection: { type: "SIGNED_OUT" },
         sync_minutes: demo.site_account.sync_minutes,
+        miner_name: demo.site_account.miner_name,
       };
       break;
     }
@@ -181,6 +186,18 @@ export const handleCommand = (command: CommandType): void => {
       demo.site_account = {
         connection: { type: "SIGNED_OUT" },
         sync_minutes: demo.site_account.sync_minutes,
+        miner_name: demo.site_account.miner_name,
+      };
+      break;
+    }
+
+    case "SET_MINER_NAME": {
+      demo.site_account = {
+        ...demo.site_account,
+        miner_name: {
+          ...demo.site_account.miner_name,
+          name: command.name?.trim() || undefined,
+        },
       };
       break;
     }

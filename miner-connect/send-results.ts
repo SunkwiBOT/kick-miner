@@ -1,4 +1,3 @@
-import { HandoffRejection } from "./protocol/handoff";
 import { SPENT_RESULTS, SendResult } from "./protocol/miner-client";
 import { ExtensionText } from "./texts";
 
@@ -7,7 +6,7 @@ export enum Tone {
   ERROR = "ERROR",
 }
 
-// ! What a send answers, in words, for the userscript and the guide's drawing of the popup, and
+// ! What a send answers, in words, for the guide's drawing of the popup, and
 // whether the session is spent by it (`SPENT_RESULTS`).
 const sendResult = (text: ExtensionText, tone: Tone, result: SendResult) => ({
   text,
@@ -43,14 +42,3 @@ export const SEND_RESULTS: Record<SendResult, { text: ExtensionText; tone: Tone;
     ),
     [SendResult.ERROR]: sendResult(ExtensionText.RESULT_ERROR, Tone.ERROR, SendResult.ERROR),
   };
-
-// ! A session the userscript will not send, in words: one that could not come from a miner, or
-// one whose time or single use is over.
-export const HANDOFF_REJECTIONS: Record<HandoffRejection, ExtensionText> = {
-  [HandoffRejection.MALFORMED]: ExtensionText.HANDOFF_INVALID,
-  [HandoffRejection.ORIGIN]: ExtensionText.HANDOFF_INVALID,
-  [HandoffRejection.INSECURE]: ExtensionText.HTTPS_ONLY,
-  [HandoffRejection.EXPIRED]: ExtensionText.HANDOFF_EXPIRED,
-  [HandoffRejection.USED]: ExtensionText.HANDOFF_EXPIRED,
-  [HandoffRejection.UPDATE_REQUIRED]: ExtensionText.HANDOFF_UPDATE_REQUIRED,
-};

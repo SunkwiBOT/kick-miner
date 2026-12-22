@@ -5,6 +5,8 @@ import { QUOTE_MARKS } from "./i18n/quotes.constants";
 
 export type LinkTargetType = { url: string } | { open: () => void };
 
+export type LiveTextType = { text: string; widest: string[] };
+
 // ! A picture shown inside a link, before its label (a campaign's own image, a reward's).
 export type TextPictureType = { url: string | undefined; kind: PictureKind };
 

@@ -5,6 +5,8 @@
   import { noteActivity, noteReturn, watchSession } from "../../lib/state/autolock";
   import { loadCatalog, unbackedProgress } from "../../lib/catalogue/catalogue.svelte";
   import { closeBulk } from "../../lib/state/bulk.svelte";
+  import { scaleAfter, scaleShortcut } from "../../lib/state/interface-scale";
+  import { setPreference } from "../../lib/state/preferences.svelte";
   import { Page } from "../../lib/state/state.constants";
   import { account, app } from "../../lib/state/app.svelte";
   import { sidebar } from "../../lib/state/sidebar.svelte";
@@ -134,6 +136,26 @@
     }
   });
 
+  // ! The desktop app's own zoom keys step its interface size setting, which a browser leaves to
+  // its own zoom.
+  const changeScale = (event: KeyboardEvent): void => {
+    const snapshot = app.snapshot;
+    const shortcut = isTauri() ? scaleShortcut(event) : null;
+
+    if (!shortcut || !snapshot) {
+      return;
+    }
+
+    event.preventDefault();
+
+    const current = snapshot.settings.interface_scale;
+    const next = scaleAfter(shortcut, current, snapshot.limits);
+
+    if (next !== current) {
+      void setPreference({ interface_scale: next });
+    }
+  };
+
   $effect(() => {
     // ! The server applies no idle limit to a header session either
     // (routes/auth.rs): nothing here would ever lock it, only flash a
@@ -150,6 +172,7 @@
   onpointerdowncapture={noteActivity}
   onpointermovecapture={noteActivity}
   onkeydowncapture={noteActivity}
+  onkeydown={changeScale}
   onwheelcapture={noteActivity}
   ontouchstartcapture={noteActivity}
 />

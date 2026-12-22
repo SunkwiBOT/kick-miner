@@ -16,6 +16,7 @@ export type GlobalSettingsType = {
   notifications: NotificationSettingsType;
   close_action: CloseAction;
   start_minimized: boolean;
+  interface_scale: number;
   update_interval: UpdateInterval;
   auto_lock: AutoLock;
   time_zone: string;

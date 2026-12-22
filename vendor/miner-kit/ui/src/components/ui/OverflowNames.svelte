@@ -22,7 +22,7 @@
   import { NameListKind, ROW_LINK_SELECTOR } from "./link.constants";
   import { MENU_EDGE_GAP } from "./menu.constants";
   import { edgeFade, overscrollWhenScrollable } from "./edge-fade.utils";
-  import { ROW_HOVER_CLASSES, ROW_SURFACE_CLASSES } from "./ui.constants";
+  import { ROW_LINK_HOVER_CLASSES, ROW_SURFACE_CLASSES } from "./ui.constants";
 
   // ! The names past `shown` open in a searchable list whose rows are the entities themselves
   // (their own links), never options to pick: the arrow keys move between them, Enter follows the
@@ -188,13 +188,13 @@
               {@attach overscrollWhenScrollable}
             >
               <!-- ! Rows of links, not a menu's options: each as tall as the name it holds, its link
-              clickable across the whole row. -->
+              clickable across the whole row; a row holding no link never lights up. -->
               {#each matching as entry (key(entry))}<li
                   class={cn(
                     "flex min-w-0 items-center px-2 py-1",
                     itemClass,
                     ROW_SURFACE_CLASSES,
-                    ROW_HOVER_CLASSES,
+                    ROW_LINK_HOVER_CLASSES,
                     "rounded-md",
                   )}
                   data-row-link

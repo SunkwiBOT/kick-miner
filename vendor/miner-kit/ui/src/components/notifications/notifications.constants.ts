@@ -1,4 +1,11 @@
 import { IconName } from "../../lib/icons.constants";
+import {
+  CONTROL_KEY,
+  COMMAND_KEY,
+  SPACE_KEY,
+  namedKey,
+  type ShortcutKeyType,
+} from "../ui/keys.constants";
 
 // ! Discord's own tag beside a webhook's name, the same word in every client language.
 export const DISCORD_APP_TAG = "APP";
@@ -19,15 +26,6 @@ export enum EmojiShortcutNote {
   KDE = "KDE",
 }
 
-// ! Key names are the same words on every keyboard, the space bar aside.
-export const SPACE_KEY = "Space";
-
-// ! A key drawn as the glyph printed on it, its name still read out: the Windows logo for the
-// key Windows, GNOME (Super) and KDE (Meta) share, Apple's ⌃ and ⌘.
-export type ShortcutKeyType = { name: string; icon: IconName | null };
-
-const named = (name: string): ShortcutKeyType => ({ name, icon: null });
-
 const WINDOWS_KEY: ShortcutKeyType = { name: "Windows", icon: IconName.WINDOWS_KEY };
 
 // ! Each system's own emoji panel, as its makers document it: Microsoft (« Windows logo key +
@@ -38,29 +36,22 @@ export const EMOJI_SHORTCUTS: {
   keys: ShortcutKeyType[][];
   note?: EmojiShortcutNote;
 }[] = [
-  { system: "Windows", keys: [[WINDOWS_KEY, named(".")]] },
+  { system: "Windows", keys: [[WINDOWS_KEY, namedKey(".")]] },
   {
     system: "macOS",
     keys: [
-      [
-        { name: "Control", icon: IconName.CONTROL_KEY },
-        { name: "Command", icon: IconName.COMMAND_KEY },
-        named(SPACE_KEY),
-      ],
-      [named("Fn"), named("E")],
+      [CONTROL_KEY, COMMAND_KEY, namedKey(SPACE_KEY)],
+      [namedKey("Fn"), namedKey("E")],
     ],
   },
   {
     system: "Linux · GNOME",
-    keys: [[{ ...WINDOWS_KEY, name: "Super" }, named(".")]],
+    keys: [[{ ...WINDOWS_KEY, name: "Super" }, namedKey(".")]],
     note: EmojiShortcutNote.GNOME,
   },
   {
     system: "Linux · KDE Plasma",
-    keys: [[{ ...WINDOWS_KEY, name: "Meta" }, named(".")]],
+    keys: [[{ ...WINDOWS_KEY, name: "Meta" }, namedKey(".")]],
     note: EmojiShortcutNote.KDE,
   },
 ];
-
-export const EMOJI_KEY_CLASSES =
-  "inline-flex items-center rounded-md border border-b-2 bg-muted px-1.5 py-0.5 font-mono text-xs font-medium";

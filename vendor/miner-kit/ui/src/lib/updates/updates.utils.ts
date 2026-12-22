@@ -1,6 +1,7 @@
 import { REPO_URL } from "../../platform/platform.constants";
 import type { BinaryAssetType } from "../bindings/BinaryAssetType";
 import { locale } from "../i18n/i18n.svelte";
+import { numberFormat } from "../intl.utils";
 import {
   BINARY_PATH,
   BINARY_SERVICE,
@@ -26,7 +27,7 @@ export const updateBannerShown = ({
   !desktop && enabled && !dismissed && permission === BrowserPermission.DEFAULT;
 
 export const megabytes = (bytes: number): string =>
-  new Intl.NumberFormat(locale.current, {
+  numberFormat(locale.current, {
     style: "unit",
     unit: MEGABYTE_UNIT,
     maximumFractionDigits: 1,

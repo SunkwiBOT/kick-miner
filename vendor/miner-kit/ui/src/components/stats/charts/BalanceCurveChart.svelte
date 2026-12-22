@@ -6,7 +6,7 @@
   import { strong } from "../../../lib/text.utils";
   import { DAY_MS, MINUTE_MS } from "../../../lib/time/time.constants";
   import { formatClock, formatDayMonth, formatShortDateTime } from "../../../lib/time/time.utils";
-  import { curveMarker } from "../../../platform/stats";
+  import { curveMarker } from "../curve-markers";
   import Icon from "../../ui/Icon.svelte";
   import Part from "../../ui/Part.svelte";
   import Parts from "../../ui/Parts.svelte";

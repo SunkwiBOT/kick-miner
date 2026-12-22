@@ -2,6 +2,7 @@
   import type { CampaignType } from "../../lib/bindings/CampaignType";
   import { campaignArtUrl, campaignEnd } from "../../lib/catalogue/campaign.utils";
   import { campaignChannelsText } from "../../lib/catalogue/campaign-text.utils";
+  import { campaignDates } from "../../lib/accounts/why.utils";
   import { categoryArt } from "../../lib/catalogue/categories.utils";
   import { BoxArtSize } from "../../lib/format.constants";
   import { boxArt, number } from "../../lib/format.utils";
@@ -55,7 +56,11 @@
       {#each campaigns as campaign (campaign.id)}
         <ListRow
           title={campaign.name}
-          details={[campaignEnd(campaign.ends_at, ticker.now), campaignChannelsText(campaign)]}
+          details={[
+            campaignDates(campaign.starts_at, campaign.ends_at),
+            campaignEnd(campaign.ends_at, ticker.now),
+            campaignChannelsText(campaign),
+          ]}
           onopen={() => onopen(campaign)}
           muted={false}
         >

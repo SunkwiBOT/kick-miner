@@ -586,42 +586,63 @@ impl Manager {
     // error, never an installation without accounts.
     async fn live_accounts(
         &self,
+        detail: miner_kit::account::status::Detail,
     ) -> std::result::Result<
         Vec<miner_kit::account::status::AccountStatus>,
         miner_kit::account::status::SourceError,
     > {
         let records = self.store.accounts()?;
         let unlocked = self.vault_status().await.unlocked;
-        let shown = self.shown_status(&*self.settings.read().await, unlocked, Timestamp::now());
+        let now = Timestamp::now();
+        let (shown, quiet_until) = {
+            let settings = self.settings.read().await;
+
+            (
+                self.shown_status(&settings, unlocked, now),
+                settings.quiet_window.ends_after(now),
+            )
+        };
         let handles = self.accounts.lock().await;
 
         Ok(records
             .iter()
             .map(|record| {
-                let snapshot = handles
-                    .get(&record.id)
-                    .map(|handle| handle.snapshot.borrow());
-                let (state, slots) = match &snapshot {
+                let handle = handles.get(&record.id);
+                let snapshot = handle.map(|handle| handle.snapshot.borrow());
+                let sheet = handle.map(|handle| handle.sheet.borrow());
+                let (status, problem, slots) = match &snapshot {
                     Some(account) => (
-                        shown
-                            .task_status(account.status, &record.settings)
-                            .state(account.problem),
+                        shown.task_status(account.status, &record.settings),
+                        account.problem,
                         &account.slots[..],
                     ),
                     None => {
                         let (status, problem) = shown.taskless(&record.id);
 
-                        (status.state(problem), &[][..])
+                        (status, problem, &[][..])
                     }
                 };
+                let claim_refused = sheet.as_ref().is_some_and(|sheet| {
+                    sheet.problems.iter().any(|problem| {
+                        problem.code == miner_kit::account::sheet::ProblemCode::ClaimRefused
+                    })
+                });
+                let sheet = (detail == miner_kit::account::status::Detail::Sheets
+                    && record.settings.sync_account)
+                    .then(|| sheet.as_deref().cloned().unwrap_or_default());
 
-                crate::account::live_account(
-                    &record.id,
-                    &record.login,
-                    record.settings.sync_account,
-                    state,
+                crate::account::live_account(crate::account::LiveRead {
+                    id: &record.id,
+                    login: &record.login,
+                    settings: &record.settings,
+                    status,
+                    problem,
+                    quiet_until,
+                    now,
                     slots,
-                )
+                    claim_refused,
+                    sheet,
+                })
             })
             .collect())
     }
@@ -1019,10 +1040,13 @@ async fn stop_task(handle: AccountHandle) {
 struct LiveAccounts(std::sync::Weak<Manager>);
 
 impl miner_kit::account::status::StatusSource for LiveAccounts {
-    fn accounts(&self) -> miner_kit::account::status::StatusFuture<'_> {
+    fn accounts(
+        &self,
+        detail: miner_kit::account::status::Detail,
+    ) -> miner_kit::account::status::StatusFuture<'_> {
         Box::pin(async move {
             match self.0.upgrade() {
-                Some(manager) => manager.live_accounts().await,
+                Some(manager) => manager.live_accounts(detail).await,
                 None => Err("the miner has stopped".into()),
             }
         })

@@ -13,7 +13,7 @@ import {
   SET_ASIDE_VIEW,
 } from "../badge-views.constants";
 import {
-  farmedWithoutDrops,
+  dropsKeptOutUnlinked,
   PLATFORM_FACET_TITLES,
   PLATFORM_STATE_VIEWS,
   platformFacetLabel,
@@ -27,6 +27,7 @@ import { IconName } from "../icons.constants";
 import type { TimelineTagType } from "../catalogue/timeline.utils";
 import { relativeTime } from "../time/time.utils";
 import { linkMarker, strong, type TextLinkType } from "../text.utils";
+import { openCampaignSheet } from "../state/sheets";
 import { openFarmRow } from "./farm-switches";
 import { excludedByHint } from "./exclusions.utils";
 import { PLATFORM_FARM_ROWS } from "../../platform/farm";
@@ -62,10 +63,12 @@ export type CampaignStateViewType = {
   meaning: BadgeMeaning;
   icon: IconName;
   hint: string;
+  links?: TextLinkType[];
 };
 
+// ! `text` names the state; given the campaign, it may say more about it (how many subscriptions).
 export type StateViewType = {
-  text: () => string;
+  text: (entry?: AccountCampaignType) => string;
   meaning: BadgeMeaning;
   icon: IconName;
   hint: (entry: AccountCampaignType, now: number) => string;
@@ -188,7 +191,12 @@ export const campaignStateView = (
 ): CampaignStateViewType => {
   const view = STATE_VIEWS[entry.state];
 
-  return { text: view.text(), meaning: view.meaning, icon: view.icon, hint: view.hint(entry, now) };
+  return {
+    text: view.text(entry),
+    meaning: view.meaning,
+    icon: view.icon,
+    hint: view.hint(entry, now),
+  };
 };
 
 // ! The queue's own wording (the set-aside retry time), with the icon and meaning of the same campaign state.
@@ -322,43 +330,22 @@ export const filterOptions = (
     ...facetLabel(option),
   }));
 
-export type LinkNoticeType = { text: string; links: TextLinkType[] };
+// ! `dropId`: the reward it is about, one finished that cannot be claimed; null for the campaign.
+export type LinkNoticeType = { text: string; links: TextLinkType[]; dropId: string | null };
 
 // ! A campaign whose game account is not linked: its drops are only given once it is, and while
 // « Unlinked categories » is off it is not farmed at all (unless placed by hand), or only for the
-// other side it gives. Told until the user links it, the row's name opening that row.
+// other side it gives. Told until the user links it, the row's name opening that row and the
+// reward's name its campaign's sheet, unless told inside that sheet (`inSheet`).
 export const linkNotice = (
   account: AccountSnapshotType,
   campaign: CampaignType,
+  inSheet: boolean,
 ): LinkNoticeType | null => {
   if (campaign.linked !== false || !campaignNeedsLink(campaign)) {
     return null;
   }
 
-  const off = account.left_out.some(
-    (item) => item.campaign_id === campaign.id && item.reason === LeftOutReason.NOT_LINKED,
-  );
-  const queued = account.queue.find((item) => item.campaign_id === campaign.id);
-  const dropsOff =
-    !off &&
-    queued !== undefined &&
-    queued.reason !== QueueReason.ORDERED &&
-    farmedWithoutDrops(queued) &&
-    account.settings.farm.rows.some((row) => row.kind === FarmRowKind.UNLINKED && !row.enabled);
-  const offArgs = { row: linkMarker(0), setting: strong(t.farm_order_title()) };
-  const offText = off
-    ? t.campaign_notice_unlinked_off(offArgs)
-    : dropsOff
-      ? t.campaign_notice_unlinked_off_drops(offArgs)
-      : null;
-  const links: TextLinkType[] = offText
-    ? [
-        {
-          label: PLATFORM_FARM_ROWS[FarmRowKind.UNLINKED].label(),
-          open: () => openFarmRow(account.id, FarmRowKind.UNLINKED),
-        },
-      ]
-    : [];
   const excluded = excludedDropIds(account);
   const waiting = campaign.drops.find(
     (drop) =>
@@ -368,18 +355,58 @@ export const linkNotice = (
       !dropNeedsSub(drop) &&
       (drop.instance_id !== undefined || dropWatched(drop)),
   );
+  const dropLinks: TextLinkType[] =
+    waiting && !inSheet
+      ? [{ label: waiting.name, open: () => openCampaignSheet(campaign, account.id) }]
+      : [];
+  const off = account.left_out.some(
+    (item) => item.campaign_id === campaign.id && item.reason === LeftOutReason.NOT_LINKED,
+  );
+  const queued = account.queue.find((item) => item.campaign_id === campaign.id);
+  const dropsOff =
+    !off &&
+    queued !== undefined &&
+    queued.reason !== QueueReason.ORDERED &&
+    dropsKeptOutUnlinked(queued) &&
+    account.settings.farm.rows.some((row) => row.kind === FarmRowKind.UNLINKED && !row.enabled);
+  const offArgs = { row: linkMarker(dropLinks.length), setting: strong(t.farm_order_title()) };
+  const offText = off
+    ? t.campaign_notice_unlinked_off(offArgs)
+    : dropsOff
+      ? t.campaign_notice_unlinked_off_drops(offArgs)
+      : null;
+  const links: TextLinkType[] = offText
+    ? [
+        ...dropLinks,
+        {
+          label: PLATFORM_FARM_ROWS[FarmRowKind.UNLINKED].label(),
+          open: () => openFarmRow(account.id, FarmRowKind.UNLINKED),
+        },
+      ]
+    : dropLinks;
 
   if (waiting) {
-    const done = t.campaign_notice_unlinked_done({ drop: strong(waiting.name) });
+    const done = t.campaign_notice_unlinked_done({
+      drop: inSheet ? strong(waiting.name) : linkMarker(0),
+    });
 
-    return { text: offText ? `${done} ${offText}` : done, links };
+    return { text: offText ? `${done} ${offText}` : done, links, dropId: waiting.id };
   }
 
   if (offText) {
-    return { text: offText, links };
+    return { text: offText, links, dropId: null };
   }
 
   return minesCampaign(account, campaign.id)
-    ? { text: t.campaign_notice_unlinked_mining(), links }
+    ? { text: t.campaign_notice_unlinked_mining(), links, dropId: null }
     : null;
 };
+
+// ! The notice as a « Why? » line: the badge the row already shows, then what it means here.
+export const linkNoticeView = (notice: LinkNoticeType): CampaignStateViewType => ({
+  text: NOT_LINKED_VIEW.text(),
+  meaning: NOT_LINKED_VIEW.meaning,
+  icon: NOT_LINKED_VIEW.icon,
+  hint: notice.text,
+  links: notice.links,
+});

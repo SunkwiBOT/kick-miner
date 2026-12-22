@@ -14,7 +14,7 @@ export const queueWhy = (item: QueueItemType, block: CampaignStateViewType | nul
   delays: item.blocked && block ? [block] : [],
 });
 
-export const campaignDates = (startsAt: string, endsAt: string): string =>
+export const campaignDates = (startsAt: string | number, endsAt: string | number): string =>
   t.overview_dates({
     start: strong(formatDate(startsAt, true)),
     end: strong(formatDate(endsAt, true)),

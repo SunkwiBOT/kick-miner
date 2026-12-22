@@ -2,17 +2,14 @@
   import { Card } from "$lib/components/ui/card";
   import { accountAlert } from "../../platform/accounts";
   import { PLATFORM_ACCOUNT_PANELS, PLATFORM_PLACES } from "../../platform/page-views";
-  import PanelColumns from "../ui/PanelColumns.svelte";
   import { AccountStatus } from "../../lib/bindings/AccountStatus";
   import type { AccountSnapshotType } from "../../lib/bindings/AccountSnapshotType";
-  import type { CampaignType } from "../../lib/bindings/CampaignType";
   import { SlotPurposeKind } from "../../lib/bindings/SlotPurposeKind";
   import type { SlotViewType } from "../../lib/bindings/SlotViewType";
   import type { SnapshotType } from "../../lib/bindings/SnapshotType";
   import { accountProblemText } from "../../lib/accounts/account-problem.utils";
   import { AccountState } from "../../lib/bindings/AccountState";
   import { accountState, userPaused } from "../../lib/accounts/account-state.utils";
-  import { queueStateView } from "../../lib/accounts/campaign-states.utils";
   import {
     DropPlace,
     PlaceKind,
@@ -26,7 +23,6 @@
   import { NoticeKey } from "../../lib/bindings/NoticeKey";
   import { noticeDismissed } from "../../lib/notices/notices.svelte";
   import { number } from "../../lib/format.utils";
-  import { campaignDates, queueWhy } from "../../lib/accounts/why.utils";
   import { recentEvents } from "../../lib/events/events.utils";
   import { t } from "../../lib/i18n/i18n.svelte";
   import { IconName } from "../../lib/icons.constants";
@@ -43,10 +39,14 @@
   import { ticker } from "../../lib/state/ticker.svelte";
   import { strong } from "../../lib/text.utils";
   import AccountActivity from "../AccountActivity.svelte";
+  import { CampaignRewards } from "./campaign-rewards.constants";
   import AccountSlotsNotice from "../AccountSlotsNotice.svelte";
   import SupportOfferButtons from "../SupportOfferButtons.svelte";
   import { supportOffer } from "../../platform/support";
-  import ActivityFeed from "../ActivityFeed.svelte";
+  import JournalTable from "../journal/JournalTable.svelte";
+  import EmptyState from "../ui/EmptyState.svelte";
+  import { eventEntry } from "../../lib/journal/journal.utils";
+  import { shownEvent } from "../../lib/events/shown.svelte";
   import FaqDialog from "../layout/FaqDialog.svelte";
   import DismissibleNotice from "../ui/DismissibleNotice.svelte";
   import FeatureOff from "../ui/FeatureOff.svelte";
@@ -58,11 +58,10 @@
   import TextLink from "../ui/TextLink.svelte";
   import { ButtonSize, ButtonType, ButtonVariant } from "../ui/button.constants";
   import { LinkSize } from "../ui/link.constants";
-  import { NoticeTone, PanelWidth } from "../ui/ui.constants";
+  import { NoticeTone } from "../ui/ui.constants";
   import { RECENT_MAX } from "./account.constants";
   import UpcomingCampaigns from "./UpcomingCampaigns.svelte";
   import WaitingChannels from "./WaitingChannels.svelte";
-  import WhyBadge from "./WhyBadge.svelte";
 
   type AccountOverviewPropsType = { account: AccountSnapshotType; snapshot: SnapshotType };
 
@@ -225,21 +224,6 @@
 
 <!-- ! Under the farmed campaign's name and its game link (shown once, in `AccountActivity`
      itself): the campaign's « Why? » and its dates, like the next ones. -->
-{#snippet nowDetails(campaign: CampaignType)}
-  {@const item = account.queue.find((entry) => entry.campaign_id === campaign.id)}
-  <span class="flex min-w-0 flex-col gap-1.5" data-now-why>
-    <span class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-      {#if item}
-        {@const why = queueWhy(item, queueStateView(account, item, ticker.now))}
-        <WhyBadge title={t.overview_why_campaign()} reasons={why.reasons} delays={why.delays} />
-      {/if}
-      <span class="text-xs text-muted-foreground" data-campaign-dates>
-        <RichText text={campaignDates(campaign.starts_at, campaign.ends_at)} />
-      </span>
-    </span>
-  </span>
-{/snippet}
-
 {#snippet placeOff(module: ModuleType, off: PlaceOffType)}
   <FeatureOff
     icon={ICONS[module.kind]}
@@ -341,8 +325,7 @@
               {account}
               slots={[module.slot]}
               notice={false}
-              details={nowDetails}
-              allRewards={true}
+              rewards={CampaignRewards.LIST}
             />
           </div>
         {:else}
@@ -410,6 +393,11 @@
       {#if first}{@render placeModule(first)}{/if}
       <div class="flex min-w-0 flex-col gap-5">
         {#each stacked as module, position (position)}{@render placeModule(module)}{/each}
+        <!-- ! A platform's own panels under the places, above the activity that grows long: in view
+             without scrolling past it. -->
+        {#each PLATFORM_ACCOUNT_PANELS as AccountPanel, index (index)}<AccountPanel
+            {account}
+          />{/each}
         <Panel title={t.overview_recent()} class="min-w-0">
           {#snippet actions()}
             <TextButton
@@ -422,19 +410,21 @@
               onclick={() => navigate(Page.ACCOUNT_HISTORY)}
             />
           {/snippet}
-          <ActivityFeed {events} showAccount={false} wide={false} empty={t.history_empty()} />
+          {#if events.length === 0}
+            <EmptyState text={t.history_empty()} />
+          {:else}
+            <JournalTable
+              entries={events.map((e) => eventEntry(shownEvent(e)))}
+              showAccount={false}
+              technical={false}
+              loading={false}
+              loadingMore={false}
+            />
+          {/if}
         </Panel>
       </div>
     </div>
   </div>
-
-  {#if PLATFORM_ACCOUNT_PANELS.length > 0}
-    <PanelColumns width={PanelWidth.XL}>
-      {#each PLATFORM_ACCOUNT_PANELS as AccountPanel, index (index)}<AccountPanel
-          {account}
-        />{/each}
-    </PanelColumns>
-  {/if}
 </PageBody>
 
 <FaqDialog open={faqOpen} entries={faqEntries} onclose={() => (faqOpen = false)} />

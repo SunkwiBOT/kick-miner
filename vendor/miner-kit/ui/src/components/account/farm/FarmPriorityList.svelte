@@ -123,8 +123,9 @@
           <span class="flex flex-wrap items-center gap-1.5 font-semibold">
             {view.label()}
             {#if view.beta}<BetaBadge />{/if}
+            <!-- ! Why the row is off, a sentence read whole: it wraps, never cut. -->
             {#if unavailable}
-              <Badge text={unavailable} meaning={BadgeMeaning.OFF} icon={view.icon} />
+              <Badge text={unavailable} meaning={BadgeMeaning.OFF} icon={view.icon} wraps={true} />
             {/if}
           </span>
           <span class="text-hint text-muted-foreground"><RichText text={view.hint()} /></span>

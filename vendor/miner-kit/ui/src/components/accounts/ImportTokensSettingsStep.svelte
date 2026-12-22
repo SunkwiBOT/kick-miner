@@ -9,6 +9,8 @@
   import { app } from "../../lib/state/app.svelte";
   import ActionButton from "../ui/ActionButton.svelte";
   import AvatarImage from "../ui/AvatarImage.svelte";
+  import NameList from "../ui/NameList.svelte";
+  import { NameListKind } from "../ui/link.constants";
   import { PictureKind } from "../ui/picture.constants";
   import ProxyField from "../ui/ProxyField.svelte";
   import RichText from "../ui/RichText.svelte";
@@ -56,9 +58,9 @@
     {t.import_tokens_settings_step_hint({ count: importable.length })}
   </p>
 </div>
-<div class="flex flex-wrap gap-1.5">
+<NameList kind={NameListKind.WRAP} class="gap-x-4 gap-y-2 text-hint">
   {#each importable as line, index (index)}
-    <span class="inline-flex items-center gap-1.5 rounded-full border bg-card px-2 py-1 text-hint">
+    <li class="inline-flex min-w-0 items-center gap-1.5 font-semibold">
       <AvatarImage
         url={line.check?.avatar_url}
         name={line.check?.display_name ?? maskToken(line.token)}
@@ -66,9 +68,9 @@
         class="size-5 text-initial-xs"
       />
       {line.check?.display_name ?? maskToken(line.token)}
-    </span>
+    </li>
   {/each}
-</div>
+</NameList>
 <ProxyField
   id="import-tokens-proxy"
   label={t.account_proxy({ count: importable.length })}

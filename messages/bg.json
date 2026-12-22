@@ -78,9 +78,8 @@
   ],
   "account_refresh": "Обнови акаунта сега",
   "account_remove": "Премахни този акаунт",
-  "account_sync_account": "Изпращай статистиките към Kick Alerts",
-  "account_sync_account_hint": "Използват се само за вашите статистики, видими единствено за вас във вашия акаунт в {domain} (време за гледане, Drops, точки на канала), а скоро и за вашето обобщение в края на годината, като {recap}. Изпращат се на всеки {minutes} минути.",
-  "account_sync_recap": "годишното обобщение на Twitch",
+  "account_sync_account": "Синхронизиране с Kick Alerts",
+  "account_sync_account_hint": "Изпраща към акаунта ви в {domain} на всеки {minutes} минути какво прави този акаунт (състоянието му, какво гледа, напредъка на кампаниите му и проблемите му) и статистиките му (време за гледане, Drops, точки на канала). Видимо само за вас, в „**Моите минери**“ и в {extension}разширението{extension}; оттам нищо не може да се управлява.",
   "account_slots_title": "Едновременно гледани канали",
   "account_state_paused_hint": "Акаунтът е на пауза: не гледа нищо и не печели нищо. Настройките му се запазват.",
   "account_state_running_hint": "Акаунтът събира със своите настройки. Паузата спира всичко: Drops, точки на канала, нивото и неговите предизвикателства.",
@@ -185,8 +184,22 @@
   "campaign_prioritize": "Събирай с приоритет",
   "campaign_prioritizing": "Събиране с приоритет…",
   "campaign_progress": "{current}/{required} мин",
+  "reward_open_campaign": "Отвори {campaign}",
+  "campaign_step": "Стъпка {current} от {total}: {reward}",
+  "campaign_step_short": "Стъпка {current}/{total}",
+  "reward_segment_after": "Идва след {reward}",
   "progress_done": "Готово",
   "campaign_progress_sub_required": "Нужен абонамент",
+  "campaign_progress_subs_required": [
+    {
+      "declarations": ["input count", "input formattedCount", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Нужен {formattedCount} абонамент",
+        "countPlural=*": "Нужни {formattedCount} абонамента"
+      }
+    }
+  ],
   "campaign_selecting": "Закачане…",
   "campaign_state_claim_failed": "Неуспешно вземане",
   "campaign_state_claimed_linked": "Свързана и взета",
@@ -194,12 +207,22 @@
   "campaign_state_done_not_linked": "**100 %** · несвързана",
   "campaign_notice_unlinked_done": "{drop} е готов, но не може да бъде взет: свържете акаунта на издателя.",
   "campaign_notice_unlinked_mining": "Акаунтът на издателя не е свързан: дроповете не могат да бъдат взети.",
+  "campaign_rewards_toggle": "Подробности за наградите",
   "campaign_state_filtered": "Изключена от правило",
   "campaign_state_lane_off": "Изключена в реда на събиране",
   "campaign_state_not_active": "Не се провежда",
   "campaign_state_unfinishable": "Няма да завърши навреме",
   "campaign_state_waiting": "Следваща награда по-късно",
-  "campaign_time_left": "остават {remainingTime}",
+  "campaign_time_left": [
+    {
+      "declarations": ["input count", "input remainingTime", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "остава {remainingTime}",
+        "countPlural=*": "остават {remainingTime}"
+      }
+    }
+  ],
   "campaign_unselecting": "Откачане…",
   "campaign_view_category": "Виж категорията",
   "campaign_view_details": "Виж подробностите",
@@ -319,6 +342,22 @@
       }
     }
   ],
+  "change_streamers_removed": "Каналите са премахнати",
+  "change_streamers_removed_detail": [
+    {
+      "declarations": [
+        "input count",
+        "input streamerCount",
+        "input account",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{streamerCount} канал е премахнат от списъка на {account}.",
+        "countPlural=*": "{streamerCount} канала са премахнати от списъка на {account}."
+      }
+    }
+  ],
   "change_streamers_imported": "Каналите са импортирани",
   "change_streamers_imported_detail": [
     {
@@ -395,9 +434,7 @@
   "common_saving": "Запазване…",
   "common_search": "Търсене",
   "common_select_all": "Избери всички",
-  "common_select_all_count": "Избери всички ({itemCount})",
   "common_select_none": "Отмени избора",
-  "common_select_none_count": "Отмени избора ({itemCount})",
   "common_selected_count": "Избрани: {selectedCount} / {total}",
   "common_testing": "Тестване…",
   "common_up": "Нагоре",
@@ -417,6 +454,17 @@
   "confirm_remove_category_title": "Да се премахне ли тази приоритетна категория?",
   "confirm_remove_setup_streamer_text": "{streamer} излиза от списъка: този акаунт няма да го гледа за точки на канала.",
   "confirm_remove_streamer_text": "Този акаунт вече няма да гледа {streamer} за точки на канала, а настройките му ще се изгубят.",
+  "confirm_remove_streamers_title": "Да се премахнат ли тези канали?",
+  "confirm_remove_streamers_text": [
+    {
+      "declarations": ["input count", "input streamerCount", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Този акаунт вече няма да гледа {streamerCount} канал за точки на канала, а настройките му ще се изгубят.",
+        "countPlural=*": "Този акаунт вече няма да гледа {streamerCount} канала за точки на канала, а настройките им ще се изгубят."
+      }
+    }
+  ],
   "confirm_remove_milestone_title": "Да се премахне ли тази цел?",
   "confirm_remove_milestone_text": "{streamer} губи тази цел: {milestone}.",
   "confirm_remove_streamer_title": "Да се премахне ли този канал?",
@@ -426,13 +474,28 @@
   "login_connect_title": "С Miner Connect",
   "login_connect_intro": "Инсталирай Miner Connect и щракни „{button}“: kick.com се отваря и Miner Connect предлага да изпрати профила, в който си влязъл.",
   "login_connect_button": "Добави с Miner Connect",
-  "login_connect_userscript": "Потребителски скрипт",
-  "login_connect_userscript_hint": "Потребителският скрипт работи в Tampermonkey, ScriptCat, Violentmonkey или всеки друг мениджър на потребителски скриптове.",
-  "login_connect_cookie_hint": "Или го копирай сам: на kick.com отвори инструментите за разработчици на браузъра, после „**Application**“ › „**Cookies**“ („**Storage**“ › „**Cookies**“ във Firefox), и постави стойността на бисквитката {cookie} в полето за токена. Този токен дава достъп до профила ти в Kick: давай го само на своя Kick Miner.",
   "login_connect_waiting": "kick.com е отворен: изпрати профила от Miner Connect.",
   "login_connect_https_only": "Тази страница е отворена през обикновен HTTP в мрежата: сесията може да бъде прочетена по пътя. Отвори я на адреса ѝ с https:// или на този компютър, или постави токена, копиран с „{copy}“ от Miner Connect.",
   "login_connect_plain_behind": "Kick Miner стои зад тази страница през обикновен HTTP (прокси между тях не съобщава, че връзката е HTTPS): сесията може да бъде прочетена по пътя. Постави токена, копиран с „{copy}“ от Miner Connect.",
-  "login_paste_title": "Или постави токена",
+  "login_cookie_editor_title": "С Cookie-Editor",
+  "cookie_tutorial_intro": "Инсталирай Cookie-Editor, после, влязъл в kick.com, копирай с него стойността на бисквитката {cookie} и я постави тук.",
+  "cookie_tutorial_step_toolbar": "Отворете {site}, като сте влезли в акаунта си",
+  "cookie_tutorial_step_permission": "Дайте достъп на Cookie-Editor",
+  "cookie_tutorial_step_cookie_row": "Намерете {cookie}",
+  "cookie_tutorial_step_copy": "Копирайте стойността му",
+  "cookie_tutorial_step_paste": "Поставете я тук",
+  "cookie_tutorial_guide_install_permissions_note": "Това разширение може: Да чете и променя всичките ви данни на всички уебсайтове.",
+  "cookie_tutorial_guide_access_permissions_note": "Cookie-Editor поиска допълнителни разрешения. Би могъл да: Осъществява достъп и променя данни на {site}.",
+  "cookie_tutorial_guide_no_permission": "Нямате необходимото разрешение за четене на бисквитките на тази страница.",
+  "cookie_tutorial_guide_request_permission_for": "Поискай разрешение за…",
+  "cookie_tutorial_guide_this_site": "Този сайт",
+  "cookie_tutorial_guide_all_sites": "Всички сайтове",
+  "cookie_tutorial_guide_allow": "Разреши",
+  "cookie_tutorial_guide_decline": "Отхвърли",
+  "cookie_tutorial_guide_search_placeholder": "Търсене",
+  "cookie_tutorial_guide_value_label": "Стойност",
+  "cookie_tutorial_guide_copied": "Копирано",
+  "cookie_tutorial_guide_note": "Вярно пресъздаване на прозореца на Cookie-Editor, а не негов запис.",
   "login_ways_or": "или",
   "login_extension_guide_steps_chrome": "Стъпки за Chrome",
   "login_extension_guide_steps_firefox": "Стъпки за Firefox",
@@ -1129,7 +1192,6 @@
   "lock_via_proxy": "Влизането се управлява от прокси сървъра ви",
   "lock_warning_message": "Заключване след {lockTime}: помръднете или щракнете, за да останете отключени",
   "lock_warning_message_a11y": "Приложението скоро ще се заключи.",
-  "login_paste_intro": "Копирай го в kick.com с „{copy}“ от Miner Connect.",
   "login_extension_guide_toggle": "Покажи ми как, стъпка по стъпка",
   "login_extension_guide_step_store": "Инсталирай {name} от магазина на браузъра си",
   "login_extension_guide_step_confirm": "Потвърди инсталирането",
@@ -1138,29 +1200,17 @@
   "login_extension_guide_permissions_note": "Може: да чете и променя данните ти в kick.com",
   "login_extension_guide_note": "Истинският прозорец на разширението; браузърът около него е рисунка.",
   "extension_store_summary": "Добави с едно щракване профила в kick.com, в който си влязъл, към своя Kick Miner или копирай сесийния му токен.",
-  "extension_userscript_summary": "Добави с едно щракване профила в kick.com, в който си влязъл, към своя Kick Miner.",
   "extension_token_label": "Токен за сесия в {platform}",
   "extension_token_hint": "Този токен дава достъп до профила ти в {platform}: давай го само на своя {miner}.",
   "extension_show": "Покажи",
-  "extension_hide": "Скрий",
-  "extension_full_address": "Покажи целия адрес",
-  "extension_short_address": "Съкрати адреса",
   "extension_copy": "Копирай",
-  "extension_copied": "Копирано",
   "extension_send": "Изпрати към {miner}",
-  "extension_sending": "Изпращане…",
   "extension_handoff_question": "Да изпратя ли този профил в {platform} към {miner} на **{address}**?",
   "extension_handoff_check": "Изпрати го само ако току-що си щракнал „**Добави с Miner Connect**“ в своя {miner}.",
-  "extension_handoff_invalid": "Тази връзка на Miner Connect не е валидна: нищо не е изпратено.",
   "extension_handoff_expired": "Тази връзка е изтекла или вече е използвана: в {miner} щракни отново „**Добави с Miner Connect**“.",
-  "extension_handoff_update_required": "{miner} изпрати нещо по-ново, отколкото това разширение разбира: обнови разширението и опитай отново.",
   "extension_https_only": "{miner} приема акаунт с едно щракване само през HTTPS или на същия компютър: копирай токена и го постави в {miner}.",
-  "extension_reload": "Презареди страницата",
   "extension_result_unreachable": "{miner} не отговаря на **{address}**: остави „**Добави акаунт**“ отворено в {miner} и опитай отново.",
   "extension_cancel": "Отказ",
-  "extension_close": "Затвори",
-  "extension_userscript_unreadable": "На тази страница не може да се прочете сесия на {site}. Излезли сте? Влезте и презаредете страницата. Вече сте влезли? {site} скрива тук сесията си от скриптове: използвайте разширението Miner Connect.",
-  "extension_get_extension": "Инсталиране на разширението",
   "extension_permission_denied": "Без твоето разрешение за **{address}** разширението не достига {miner}: нищо не е изпратено.",
   "extension_result_added": "Профилът е изпратен: появява се в {miner}.",
   "extension_result_invalid_token": "{platform} отхвърли този токен: влез отново в {site} и после щракни отново „**Добави с Miner Connect**“ в {miner}.",
@@ -1341,8 +1391,19 @@
   "points_first_add": "Потърсете канал по името му.",
   "points_first_import": "Каналите, които този акаунт следва, тези на друг акаунт или поставен списък.",
   "channel_points_checking": "Проверка…",
-  "channel_points_edit_selected": "Редактирай ({selectedCount})",
   "channel_points_edit_none": "Първо отметнете каналите, които искате да промените.",
+  "channel_points_selected_count": [
+    {
+      "declarations": ["input count", "input formattedCount", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Избран е {formattedCount} канал",
+        "countPlural=*": "Избрани са {formattedCount} канала"
+      }
+    }
+  ],
+  "channel_points_selected_none": "Няма избран канал",
+  "channel_points_remove_none": "Първо отметнете каналите, които искате да премахнете.",
   "channel_points_group_hint": "Прилагат се само опциите, които промените; опция, отбелязана като „{mixed}“, запазва стойността на всеки канал, докато не я промените.",
   "channel_points_group_title": "Редактиране на избраните",
   "channel_points_import": "Импортирай",
@@ -1472,6 +1533,7 @@
   "reward_kind_item": "Игрови предмет",
   "reward_kind_item_hint": "Предмет, доставен директно в играта на категорията.",
   "reward_state_claimed": "Взета",
+  "reward_state_waiting": "Изчаква",
   "reward_state_owned": "Получена",
   "reward_state_ready": "За вземане",
   "reward_unignore": "Събирай отново този предмет",
@@ -1570,8 +1632,16 @@
   "remote_access_load_failed": "Състоянието на отдалечения достъп не можа да бъде прочетено.",
   "settings_remote_access_hint": "Отваряйте таблото на това приложение извън мрежата си чрез Cloudflare или Tailscale.",
   "settings_account_sent_hint": "Името и идентификаторът на всеки акаунт се изпращат винаги; превключвателят „{setting}“ на всеки акаунт добавя статистиките му и какво фарми. Тези данни са напълно лични: само вие имате достъп до тях.",
+  "settings_miner_name": "Име, показвано в Kick Alerts",
+  "settings_miner_name_hint": "Името, което се показва в „**Моите минери**“ в {domain} и в известията. По подразбиране типът на инсталацията: никога името на компютъра.",
+  "settings_miner_name_default": "Празно: {name}.",
   "settings_start_minimized": "Стартирай минимизиран в системната област",
   "settings_start_minimized_hint": "Прозорецът остава скрит при стартиране; отворете го от иконата в системната област.",
+  "settings_interface_scale": "Размер на интерфейса",
+  "settings_interface_scale_hint": "Увеличава или намалява цялото съдържание на прозореца.",
+  "interface_scale_bigger": "По-голям",
+  "interface_scale_smaller": "По-малък",
+  "interface_scale_reset": "Размер по подразбиране",
   "settings_system_notifications": "Известия на работния плот",
   "settings_telegram": "Telegram бот",
   "settings_telegram_chat": "ID на чата",
@@ -1674,11 +1744,8 @@
   "time_in_seconds": "след {secondsCount} с",
   "time_minutes_ago": "преди {minutesCount} мин",
   "time_seconds_ago": "преди {secondsCount} с",
-  "timeline_ends_on": "приключва {date} в {endTime}",
-  "timeline_ends_today": "приключва днес в {endTime}",
   "timeline_left": "остават {remainingTime}",
   "timeline_now": "Сега {nowTime}",
-  "timeline_until": "до {date}",
   "timeline_zoom": "Мащаб",
   "timeline_zoom_day": "24 часа",
   "timeline_zoom_three_days": "3 дни",
@@ -2153,6 +2220,8 @@
   "overview_idle_drops": "Засега няма какво да се гледа: никоя кампания с Drops няма канал на живо.",
   "overview_idle_list_empty": "Няма какво да се гледа: списъкът ви с канали е празен.",
   "overview_idle_list_offline": "Засега няма какво да се гледа: нито един канал от списъка ви не е на живо.",
+  "overview_points_none_empty": "Няма канал за точките на канала: списъкът ви с канали е празен.",
+  "overview_points_none_offline": "Засега няма канал за точките на канала: нито един канал от списъка ви не е на живо.",
   "overview_manage_order": "Управление на реда",
   "overview_more_info": "Повече информация",
   "overview_next": "След това",
@@ -2277,6 +2346,7 @@
   "overview_waiting": "Чакат място",
   "overview_why": "Защо?",
   "overview_why_campaign": "Защо тази кампания",
+  "overview_why_reward": "Защо тази награда",
   "overview_why_delays": "Какво я забавя",
   "overview_your_channels": "Вашите канали",
   "pin_hint_not_pinned": "Ред, който взима само закачени кампании, я оставя извън: закачи я, за да я събираш",
@@ -2387,7 +2457,7 @@
   "home_import_skipped": "Не са сред избраните акаунти, пропуснати: {names}.",
   "home_import_title": "Импорт на настройки",
   "home_more_actions": "Още действия",
-  "home_select": "Избор / Редакция",
+  "selection_start": "Избор / Редакция",
   "home_select_account": "Избиране на {account}",
   "home_selected_count": [
     {
@@ -2400,10 +2470,10 @@
     }
   ],
   "home_selected_none": "Няма избран акаунт",
-  "home_selection_actions": "Действия с избраното",
-  "home_selection_done": "Готово",
+  "selection_actions": "Действия с избраното",
+  "selection_done": "Готово",
   "home_sync_count": "От {account} вече ги изпращат {syncedCount} от {accountCount}.",
-  "home_sync_hint": "Синхронизиран акаунт изпраща статистиката си към акаунта ви в {domain} на всеки {minutes} минути: време за гледане, Drops и точки на канала, видими само за вас.",
+  "home_sync_hint": "Синхронизираният акаунт изпраща към акаунта ви в {domain} на всеки {minutes} минути какво прави (състоянието си, какво гледа, кампаниите и проблемите си) и статистиките си (време за гледане, Drops, точки на канала), видими само за вас.",
   "home_sync_off": "Спиране на синхронизирането",
   "home_sync_on": "Синхронизиране",
   "home_sync_title": "Синхронизиране с Kick Alerts",

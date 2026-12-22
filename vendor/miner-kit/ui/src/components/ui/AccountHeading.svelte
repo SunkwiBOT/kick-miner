@@ -25,9 +25,11 @@
 
 <div class="flex flex-wrap items-center gap-x-3 gap-y-2.5">
   <Avatar url={account.avatar_url} name={account.display_name} size={AvatarSize.LG} />
+  <!-- ! The name alone on its line, its badges always on the next: never beside the name on some
+       rows and under it on others. -->
   <div class="flex min-w-0 flex-[1_1_12rem] flex-col gap-1">
-    <span class="flex min-w-0 flex-wrap items-center gap-2">
-      <span class="truncate text-base font-semibold">{account.display_name}</span>
+    <span class="truncate text-base font-semibold" data-account-name>{account.display_name}</span>
+    <span class="flex min-w-0 flex-wrap items-center gap-2" data-account-badges>
       <AccountStatusBadges {account} />
       {@render help?.()}
     </span>

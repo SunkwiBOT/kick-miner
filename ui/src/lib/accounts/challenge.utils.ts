@@ -1,4 +1,5 @@
 import type { ChallengeViewType } from "../bindings/ChallengeViewType";
+import { number } from "../format.utils";
 import { t } from "../i18n/i18n.svelte";
 import { strong } from "../text.utils";
 
@@ -8,5 +9,11 @@ export const challengeProgressLabel = ({
   threshold,
 }: ChallengeViewType): string =>
   inMinutes
-    ? t.challenge_progress_minutes({ current: strong(progress), required: strong(threshold) })
-    : t.challenge_progress_count({ current: strong(progress), required: strong(threshold) });
+    ? t.challenge_progress_minutes({
+        current: strong(number(progress)),
+        required: strong(number(threshold)),
+      })
+    : t.challenge_progress_count({
+        current: strong(number(progress)),
+        required: strong(number(threshold)),
+      });

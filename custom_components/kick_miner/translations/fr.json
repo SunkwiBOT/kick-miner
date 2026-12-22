@@ -255,6 +255,10 @@
         "device_id": {
           "name": "Comptes",
           "description": "Les comptes Kick Miner dont récupérer les Drops."
+        },
+        "drop_id": {
+          "name": "Drop",
+          "description": "Seulement ce Drop (un identifiant listé par le capteur « Drops à récupérer ») ; sans lui, chaque Drop à récupérer."
         }
       }
     }
@@ -265,6 +269,8 @@
       "campaign_finished": "Campagne de Drops terminée",
       "reward_claimed": "Récompense de défi récupérée",
       "level_up": "Niveau atteint",
+      "prediction_won": "Prédiction gagnée",
+      "prediction_lost": "Prédiction perdue",
       "session_expired": "Compte déconnecté",
       "stream_online": "Une chaîne suivie est en direct"
     }

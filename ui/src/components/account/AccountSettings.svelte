@@ -12,14 +12,13 @@
   import { maskId } from "../../lib/format.utils";
   import { t } from "../../lib/i18n/i18n.svelte";
   import { IconName } from "../../lib/icons.constants";
-  import { TWITCH_ANNUAL_RECAP_URL } from "../../lib/partners.constants";
   import { app } from "../../lib/state/app.svelte";
   import { editsOf } from "../../lib/state/edits.svelte";
   import { navigate } from "../../lib/state/router";
   import { AccountSettingRow, AccountSettingsSection } from "../../lib/state/routes.constants";
   import { run } from "../../lib/state/session";
   import { AccountField, Page } from "../../lib/state/state.constants";
-  import { linkMarker, strong } from "../../lib/text.utils";
+  import { EXTENSION_MARK, strong } from "../../lib/text.utils";
   import AccountHeading from "../ui/AccountHeading.svelte";
   import ConfirmDialog from "../ui/ConfirmDialog.svelte";
   import CopyButton from "../ui/CopyButton.svelte";
@@ -195,9 +194,8 @@
         description={t.account_sync_account_hint({
           domain: strong(siteHost()),
           minutes: strong(snapshot.site_account.sync_minutes),
-          recap: linkMarker(0),
+          extension: EXTENSION_MARK,
         })}
-        descriptionLinks={[{ label: t.account_sync_recap(), url: TWITCH_ANNUAL_RECAP_URL }]}
         checked={shown.sync_account}
         disabled={false}
         onchange={(value) =>

@@ -21,7 +21,7 @@
   import { strong } from "../../../lib/text.utils";
   import { Textarea } from "$lib/components/ui/textarea";
   import { cn } from "$lib/utils";
-  import ChannelAvatar from "../../ui/ChannelAvatar.svelte";
+  import ChannelLink from "../../ui/ChannelLink.svelte";
   import Icon from "../../ui/Icon.svelte";
   import RichText from "../../ui/RichText.svelte";
   import Spinner from "../../ui/Spinner.svelte";
@@ -208,7 +208,7 @@
       />
     {:else}
       <ul
-        class="m-0 flex max-h-56 min-h-[7.5rem] list-none flex-wrap content-start gap-1.5 overflow-y-auto rounded-lg border border-input bg-input/30 p-2"
+        class="m-0 flex max-h-56 min-h-[7.5rem] list-none flex-wrap content-start gap-x-4 gap-y-2 overflow-y-auto rounded-lg border border-input bg-input/30 p-2"
         {@attach edgeFade}
         aria-label={t.import_tab_paste()}
         aria-busy={checking}
@@ -219,28 +219,28 @@
             <li
               {...props}
               class={cn(
-                "inline-flex h-9 items-center gap-1.5 rounded-md border px-1.5 text-hint transition-colors duration-300",
+                "inline-flex min-w-0 items-center gap-1.5 text-hint transition-colors duration-300",
                 IMPORT_ENTRY_CLASSES[e.status],
               )}
             >
-              {#if e.status === ImportEntryStatus.PENDING}
-                <Spinner size={12} />
-              {:else if e.channel}
-                {@const live = isLive(e.channel.login)}
-                <span class={cn("inline-flex", live && "-translate-y-0.5")}>
-                  <ChannelAvatar
-                    url={e.channel.avatar_url}
-                    name={e.channel.display_name}
-                    size={AvatarSize.SM}
-                    {live}
-                  />
-                </span>
-              {:else if e.status === ImportEntryStatus.UNCHECKED}
-                <Icon name={IconName.ALERT} size={12} />
+              {#if e.status !== ImportEntryStatus.PENDING && e.channel}
+                <ChannelLink
+                  login={e.channel.login}
+                  name={e.channel.display_name}
+                  avatar={e.channel.avatar_url}
+                  size={AvatarSize.SM}
+                  live={isLive(e.channel.login)}
+                />
               {:else}
-                <Icon name={IconName.X} size={12} />
+                {#if e.status === ImportEntryStatus.PENDING}
+                  <Spinner size={12} />
+                {:else if e.status === ImportEntryStatus.UNCHECKED}
+                  <Icon name={IconName.ALERT} size={12} />
+                {:else}
+                  <Icon name={IconName.X} size={12} />
+                {/if}
+                <span class="font-medium">{e.entry}</span>
               {/if}
-              <span class="font-medium">{e.channel?.display_name ?? e.entry}</span>
             </li>
           {/snippet}
           {#if title}

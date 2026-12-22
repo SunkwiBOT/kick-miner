@@ -308,6 +308,7 @@ fn main() {
 
             if let Some(window) = app.get_webview_window("main") {
                 configure_window(&window);
+                miner_kit::desktop::apply_interface_scale(&window, settings.interface_scale);
 
                 if !hidden {
                     let _ = window.show();

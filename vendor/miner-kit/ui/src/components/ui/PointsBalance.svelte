@@ -19,16 +19,14 @@
 
   let { balance, earned, align, extra, children }: PointsBalancePropsType = $props();
 
-  const end = $derived(align === BalanceAlign.END);
+  const ALIGN_CLASSES: Record<BalanceAlign, string> = {
+    [BalanceAlign.START]: "items-start text-left",
+    [BalanceAlign.END]: "min-w-26 items-end text-right",
+    [BalanceAlign.WRAP]: "items-start text-left @sm:min-w-26 @sm:items-end @sm:text-right",
+  };
 </script>
 
-<span
-  data-slot="points-balance"
-  class={[
-    "flex shrink-0 flex-col gap-0.5",
-    end ? "min-w-22 items-end text-right" : "items-start text-left",
-  ]}
->
+<span data-slot="points-balance" class={["flex shrink-0 flex-col gap-0.5", ALIGN_CLASSES[align]]}>
   <span class="inline-flex items-center gap-1 font-semibold tabular-nums">
     <span class="text-link"><Icon name={IconName.CHANNEL_POINTS} size={14} /></span>{number(
       balance,
@@ -45,7 +43,10 @@
     </Parts>
   {/if}
   {#if children}<span
-      class={["flex flex-col text-xs text-muted-foreground", end ? "items-end" : "items-start"]}
+      class={[
+        "flex flex-col text-xs text-muted-foreground",
+        align === BalanceAlign.END ? "items-end" : "items-start",
+      ]}
     >
       {@render children()}
     </span>{/if}

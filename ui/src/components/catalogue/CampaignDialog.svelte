@@ -14,7 +14,8 @@
   import { ProgressState } from "../../lib/catalogue/progress.constants";
   import { setAsideLabel } from "../../lib/accounts/accounts.utils";
   import { refreshWhenBack } from "../../lib/accounts/refresh.utils";
-  import { boxArt, number, shortDuration } from "../../lib/format.utils";
+  import { campaignDates } from "../../lib/accounts/why.utils";
+  import { boxArt, number, shortDuration, shortDurationCount } from "../../lib/format.utils";
   import { BoxArtSize } from "../../lib/format.constants";
   import { followCampaignLink } from "../../lib/links/links.utils";
   import { t } from "../../lib/i18n/i18n.svelte";
@@ -22,7 +23,7 @@
   import { siteHost } from "../../lib/site-account/site.utils";
   import { KICK_CATEGORY_URL } from "../../platform/platform.constants";
   import { setDropIgnored } from "../../lib/state/bulk.svelte";
-  import { app, type SheetType } from "../../lib/state/app.svelte";
+  import { app, type CampaignSheetType } from "../../lib/state/app.svelte";
   import { run } from "../../lib/state/session";
   import { ticker } from "../../lib/state/ticker.svelte";
   import { accountEarning } from "../../lib/accounts/account-state.utils";
@@ -59,7 +60,7 @@
 
   type CampaignDialogPropsType = {
     campaign: CampaignType | null;
-    sheet: SheetType | null;
+    sheet: CampaignSheetType | null;
     onclose: () => void;
   };
 
@@ -174,7 +175,10 @@
           <div class="flex flex-wrap gap-1.5">
             <Badge
               text={left(view) > 0
-                ? t.campaign_time_left({ remainingTime: strong(shortDuration(left(view))) })
+                ? t.campaign_time_left({
+                    remainingTime: strong(shortDuration(left(view))),
+                    count: shortDurationCount(left(view)),
+                  })
                 : t.campaign_ended()}
               meaning={left(view) <= 0
                 ? BadgeMeaning.ENDED
@@ -206,8 +210,8 @@
           />
           <Parts class="text-hint text-muted-foreground">
             <Part><RichText text={campaignChannelsText(view)} /></Part><Part>
-              <RichText text={campaignEnd(view.ends_at, ticker.now)} />
-            </Part>
+              <RichText text={campaignDates(view.starts_at, view.ends_at)} />
+            </Part><Part><RichText text={campaignEnd(view.ends_at, ticker.now)} /></Part>
           </Parts>
           {#if view.allowed_channels.length}
             {@const liveByLogin = new Map(
@@ -358,6 +362,7 @@
     </div>
     <RewardTiles
       campaign={view}
+      highlight={sheet?.dropId ?? null}
       ignored={ignoredDrops}
       onignore={selected.length
         ? (drop, ignored) => setDropIgnored(selected, view, drop, ignored)

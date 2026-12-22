@@ -11,7 +11,7 @@ from homeassistant.core import HomeAssistant, ServiceCall, callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv, device_registry as dr
 
-from .const import ATTR_DURATION, DOMAIN
+from .const import ATTR_DROP_ID, ATTR_DURATION, DOMAIN
 from .coordinator import KickMinerCoordinator
 
 SERVICE_PAUSE = "pause"
@@ -25,6 +25,7 @@ DEVICES_SCHEMA = probatio.Schema(
 PAUSE_SCHEMA = DEVICES_SCHEMA.extend(
     {probatio.Optional(ATTR_DURATION): probatio.All(cv.time_period, cv.positive_timedelta)}
 )
+CLAIM_SCHEMA = DEVICES_SCHEMA.extend({probatio.Optional(ATTR_DROP_ID): cv.string})
 
 type AccountAction = Callable[[KickMinerCoordinator, str, ServiceCall], Awaitable[object]]
 
@@ -82,6 +83,8 @@ def async_setup_services(hass: HomeAssistant) -> None:
     _register(
         hass,
         SERVICE_CLAIM_DROPS,
-        DEVICES_SCHEMA,
-        lambda coordinator, account_id, _: coordinator.async_claim_drops(account_id),
+        CLAIM_SCHEMA,
+        lambda coordinator, account_id, call: coordinator.async_claim_drops(
+            account_id, call.data.get(ATTR_DROP_ID)
+        ),
     )

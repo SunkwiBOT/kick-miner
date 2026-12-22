@@ -8,13 +8,14 @@ import type { SnapshotType } from "../bindings/SnapshotType";
 import { applyLanguage, t } from "../i18n/i18n.svelte";
 import { applyTimePreferences } from "../time/time.svelte";
 import { app } from "./app.svelte";
+import { applyInterfaceScale } from "./interface-scale";
 import { reportFailure, run } from "./session";
 import { ToastKind } from "./state.constants";
 import { KEY_STORAGE_PREFERENCES } from "./storage.constants";
 import { recall, remember } from "./storage.utils";
 import { toast } from "./toasts";
 
-type PreferencesType = { language?: string };
+type PreferencesType = { language?: string; interface_scale?: number };
 
 type ViewerPreferencesType = Partial<
   Pick<GlobalSettingsType, "language" | "time_zone" | "date_format" | "clock_format">
@@ -67,7 +68,8 @@ const switchLanguage = (preference: string): void => {
   });
 };
 
-export const preferencesPending = (): boolean => pending.language !== undefined;
+export const preferencesPending = (): boolean =>
+  pending.language !== undefined || pending.interface_scale !== undefined;
 
 export const keepPendingPreferences = (snapshot: SnapshotType): void => {
   if (perViewer()) {
@@ -82,11 +84,20 @@ export const keepPendingPreferences = (snapshot: SnapshotType): void => {
       snapshot.settings.language = pending.language;
     }
   }
+
+  if (pending.interface_scale !== undefined) {
+    if (snapshot.settings.interface_scale === pending.interface_scale) {
+      delete pending.interface_scale;
+    } else {
+      snapshot.settings.interface_scale = pending.interface_scale;
+    }
+  }
 };
 
 export const showPreferences = (settings: GlobalSettingsType): void => {
   switchLanguage(settings.language);
   applyTimePreferences(settings);
+  applyInterfaceScale(settings.interface_scale);
 };
 
 export const saveGlobalSettings = (settings: GlobalSettingsType): Promise<boolean> => {
@@ -131,12 +142,18 @@ export const setPreference = async (change: PreferencesType): Promise<void> => {
     switchLanguage(change.language);
   }
 
+  if (change.interface_scale !== undefined) {
+    pending.interface_scale = change.interface_scale;
+    applyInterfaceScale(change.interface_scale);
+  }
+
   app.snapshot.settings = settings;
 
   try {
     await sendCommand({ command: CommandName.SET_GLOBAL_SETTINGS, settings });
   } catch (e: unknown) {
     delete pending.language;
+    delete pending.interface_scale;
     reportFailure(e);
   }
 };

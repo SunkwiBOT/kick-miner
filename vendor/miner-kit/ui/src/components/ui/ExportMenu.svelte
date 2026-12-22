@@ -2,13 +2,12 @@
   import { Button } from "$lib/components/ui/button";
   import { Command, CommandItem, CommandList } from "$lib/components/ui/command";
   import { Popover, PopoverContent, PopoverTrigger } from "$lib/components/ui/popover";
-  import { cn } from "$lib/utils";
   import { t } from "../../lib/i18n/i18n.svelte";
   import { IconName } from "../../lib/icons.constants";
   import { ExportFormat } from "../../lib/bindings/ExportFormat";
   import { overlay } from "../../lib/state/overlay.svelte";
+  import ButtonFaces from "./ButtonFaces.svelte";
   import Icon from "./Icon.svelte";
-  import Spinner from "./Spinner.svelte";
   import {
     BUTTON_ICON_SIZES,
     BUTTON_SIZES,
@@ -65,13 +64,14 @@
         disabled={busy}
         class="min-w-0"
       >
-        {#if busy}
-          <Spinner size={iconSize} />
-        {:else}
-          <Icon name={IconName.ARROW_DOWN_TO_LINE} size={iconSize} />
-        {/if}
-        <span class="truncate">{busy ? t.export_csv_downloading() : label()}</span>
-        <Icon name={IconName.DOWN} size={iconSize} class={cn("opacity-50", busy && "hidden")} />
+        <ButtonFaces
+          icon={IconName.ARROW_DOWN_TO_LINE}
+          size={iconSize}
+          label={label()}
+          busyLabel={t.export_csv_downloading()}
+          {busy}
+          menu
+        />
       </Button>
     {/snippet}
   </PopoverTrigger>

@@ -9,8 +9,13 @@
   import StreamerImport from "../account/StreamerImport.svelte";
   import ConfirmDialog from "../ui/ConfirmDialog.svelte";
   import RichText from "../ui/RichText.svelte";
+  import { isLive } from "../../lib/channels/channels.svelte";
+  import ChannelLink from "../ui/ChannelLink.svelte";
+  import ChipRemoveButton from "../ui/ChipRemoveButton.svelte";
+  import NameList from "../ui/NameList.svelte";
   import { ButtonVariant } from "../ui/button.constants";
-  import StreamerChip from "./StreamerChip.svelte";
+  import { NameListKind } from "../ui/link.constants";
+  import { AvatarSize } from "../ui/picture.constants";
 
   type SetupStreamersStepPropsType = {
     account: AccountSnapshotType;
@@ -45,13 +50,22 @@
 {#if streamers.length === 0}
   <p class="text-hint text-muted-foreground"><RichText text={t.login_setup_streamers_empty()} /></p>
 {:else}
-  <div class="flex flex-wrap gap-1.5">
-    {#each streamers as streamer (streamer.login)}<StreamerChip
-        login={streamer.login}
-        channel={channelFor(streamer.login)}
-        onremove={() => (removing = streamer.login)}
-      />{/each}
-  </div>
+  <NameList kind={NameListKind.WRAP} class="gap-x-4 gap-y-2 text-hint">
+    {#each streamers as streamer (streamer.login)}
+      {@const channel = channelFor(streamer.login)}
+      {@const name = channel?.display_name ?? streamer.login}
+      <li class="inline-flex min-w-0 items-center gap-1">
+        <ChannelLink
+          login={streamer.login}
+          {name}
+          avatar={channel?.avatar_url}
+          size={AvatarSize.SM}
+          live={isLive(streamer.login)}
+        />
+        <ChipRemoveButton {name} iconSize={11} onclick={() => (removing = streamer.login)} />
+      </li>
+    {/each}
+  </NameList>
 {/if}
 <StreamerImport
   bind:this={importer}

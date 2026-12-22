@@ -4,9 +4,8 @@ import { PartnerId } from "../lib/partner-ids.constants";
 import type { SubPointsMultipliersType } from "../lib/points/points.utils";
 import type { NamedToolType, OwnChannelType } from "../lib/brands/brands.constants";
 import chromeWebStoreLogo from "../lib/browsers/logos/chrome-web-store.svg";
-import scriptCatLogo from "../lib/browsers/logos/scriptcat.png";
-import tampermonkeyLogo from "../lib/browsers/logos/tampermonkey.svg";
-import violentmonkeyLogo from "../lib/browsers/logos/violentmonkey.svg";
+import cookieEditorLogo from "../lib/browsers/logos/cookie-editor.svg";
+import { COOKIE_EDITOR_NAME, COOKIE_EDITOR_URL } from "../lib/browsers/cookie-editor.constants";
 import minerConnectLogo from "../../../miner-connect/icon.svg";
 import {
   CHROME_WEB_STORE_URL,
@@ -25,8 +24,9 @@ export const PROXY_TARGET = ProxyTestTarget.KICK;
 export const PARTNER_IDS: readonly PartnerId[] = [PartnerId.KICK_ALERTS];
 // ! Our own streaming channels a text may name, drawn as brands.
 export const OWN_CHANNELS: readonly OwnChannelType[] = [];
-// ! Miner Connect, where it installs from and the userscript managers that run it, drawn as
-// brands wherever a text names them. The Chrome Web Store links Miner Connect's listing.
+// ! The two ways to add an account, Miner Connect and Cookie-Editor, and where Miner Connect
+// installs from, drawn as brands wherever a text names them. The Chrome Web Store links Miner
+// Connect's listing.
 export const NAMED_TOOLS: readonly NamedToolType[] = [
   {
     name: MINER_CONNECT_NAME,
@@ -41,16 +41,9 @@ export const NAMED_TOOLS: readonly NamedToolType[] = [
     pixelated: false,
   },
   {
-    name: "Tampermonkey",
-    url: "https://www.tampermonkey.net/",
-    logo: tampermonkeyLogo,
-    pixelated: false,
-  },
-  { name: "ScriptCat", url: "https://scriptcat.org/", logo: scriptCatLogo, pixelated: false },
-  {
-    name: "Violentmonkey",
-    url: "https://violentmonkey.github.io/",
-    logo: violentmonkeyLogo,
+    name: COOKIE_EDITOR_NAME,
+    url: COOKIE_EDITOR_URL,
+    logo: cookieEditorLogo,
     pixelated: false,
   },
 ];

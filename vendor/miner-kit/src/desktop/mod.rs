@@ -11,7 +11,7 @@ pub mod updates;
 use std::future::Future;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use tauri::{AppHandle, Manager, Runtime};
+use tauri::{AppHandle, Manager, Runtime, WebviewWindow};
 
 // ! The app's state, managed by Tauri: what a quit, an update or a crash
 // recovery stops.
@@ -32,6 +32,14 @@ pub async fn stop_miner<S: DesktopState, R: Runtime>(app: &AppHandle<R>) {
 
     state.stopped().store(true, Ordering::SeqCst);
     state.shut_down().await;
+}
+
+// ! Called before the window first shows, so the page never flashes at another size; the
+// dashboard sets it again on each change.
+pub fn apply_interface_scale<R: Runtime>(window: &WebviewWindow<R>, percent: u16) {
+    if let Err(error) = window.set_zoom(crate::interface_scale::zoom_factor(percent)) {
+        tracing::warn!("the interface size could not be applied: {error}");
+    }
 }
 
 pub fn miner_stopped<S: DesktopState, R: Runtime>(app: &AppHandle<R>) -> bool {

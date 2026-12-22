@@ -9,7 +9,7 @@
   import { maxWatchedChannelsParams } from "../../lib/accounts/slots.utils";
   import {
     moveStreamer,
-    removeStreamer,
+    removeStreamers,
     setStreamerEnabled,
     setStreamersOptions,
   } from "../../lib/accounts/points.utils";
@@ -19,6 +19,7 @@
   import type { StreamerSettingsType } from "../../lib/bindings/StreamerSettingsType";
   import { ImportSource } from "../../lib/accounts/accounts.constants";
   import { accountChannel, ensureChannels } from "../../lib/channels/channels.svelte";
+  import { number } from "../../lib/format.utils";
   import { t } from "../../lib/i18n/i18n.svelte";
   import { openTab, showTab } from "../../lib/state/router";
   import {
@@ -41,6 +42,7 @@
   import PageBody from "../ui/PageBody.svelte";
   import Panel from "../ui/Panel.svelte";
   import Segmented from "../ui/Segmented.svelte";
+  import SelectionBar from "../ui/SelectionBar.svelte";
   import Setting from "../ui/Setting.svelte";
   import StickyColumn from "../ui/StickyColumn.svelte";
   import { StickyFrom } from "../ui/sticky-column.constants";
@@ -51,7 +53,6 @@
   import ImportDialog from "./points/ImportDialog.svelte";
   import ExclusionModules from "./exclusions/ExclusionModules.svelte";
   import StreamerList from "./points/StreamerList.svelte";
-  import ViewingFallbacks from "./points/ViewingFallbacks.svelte";
   import ViewingOrder from "./points/ViewingOrder.svelte";
   import { CHANNEL_POINTS_PAGE_SIDES } from "../../platform/exclusions";
   import {
@@ -136,7 +137,32 @@
     picked = { members, logins };
   };
 
+  // ! The « select / edit » mode, as the Home's: the boxes show only in it, for this account only.
+  let choosingFor = $state<string | null>(null);
+  const choosing = $derived(choosingFor === account.id);
+
+  const stopChoosing = (): void => {
+    choosingFor = null;
+    select([]);
+  };
+
   let grouping = $state(false);
+  let removingSelected = $state(false);
+
+  // ! The app's support channel keeps its place: ticked with others, the others go alone.
+  const removable = $derived(
+    selected.filter((login) => reserved === null || login !== reserved.login),
+  );
+
+  const removeSelected = (): void => {
+    const logins = new Set(removable);
+
+    removingSelected = false;
+    select([]);
+    saveChange(streamersCounted(ChangeKind.STREAMERS_REMOVED, logins.size), (settings) =>
+      removeStreamers(settings, logins),
+    );
+  };
 
   const saveGroup = (values: StreamerSettingsType, changes: StreamerOption[]): void => {
     const logins = new Set(selected);
@@ -168,7 +194,7 @@
 
   const remove = (login: string): void => {
     saveChange(streamerChange(ChangeKind.STREAMER_REMOVED, subjectOf(login)), (settings) =>
-      removeStreamer(settings, login),
+      removeStreamers(settings, new Set([login])),
     );
   };
 
@@ -291,7 +317,6 @@
     their names, else under them. -->
       <div class="grid items-start gap-5 @7xl:grid-cols-[minmax(0,1fr)_25rem]">
         <div class="flex min-w-0 flex-col gap-5">
-          <ViewingFallbacks {account} {channelOf} {supportLogin} ontoggle={setEnabled} />
           <Panel
             title={t.account_points_streamers()}
             count={streamers.length}
@@ -320,9 +345,10 @@
             <StreamerList
               {account}
               {channelOf}
+              {choosing}
               {selected}
+              onchoose={() => (choosingFor = account.id)}
               onselect={select}
-              oneditselected={() => (grouping = true)}
               onreorder={reorder}
               ontoggle={setEnabled}
               onedit={(login) => (editing = login)}
@@ -332,9 +358,52 @@
           </Panel>
         </div>
         <StickyColumn from={StickyFrom.W7XL} fill={false}>
-          <ViewingOrder {account} {channelOf} {supportLogin} />
+          <ViewingOrder {account} {channelOf} {supportLogin} ontoggle={setEnabled} />
         </StickyColumn>
       </div>
+      {#if choosing}
+        <SelectionBar
+          chosen={selected.length}
+          total={streamers.length}
+          count={selected.length === 0
+            ? t.channel_points_selected_none()
+            : t.channel_points_selected_count({
+                count: selected.length,
+                formattedCount: strong(number(selected.length)),
+              })}
+          onall={(all) => select(all ? streamers.map((s) => s.login) : [])}
+          oncancel={stopChoosing}
+          ondone={stopChoosing}
+          data-channel-selection-bar
+        >
+          {#snippet actions()}
+            <TextButton
+              label={t.common_edit()}
+              icon={IconName.EDIT}
+              variant={ButtonVariant.OUTLINE}
+              size={ButtonSize.MD}
+              type={ButtonType.BUTTON}
+              disabled={false}
+              reason={selected.length > 0 ? undefined : t.channel_points_edit_none()}
+              onclick={() => (grouping = true)}
+            />
+            <TextButton
+              label={t.confirm_remove()}
+              icon={IconName.TRASH}
+              variant={ButtonVariant.DANGER_GHOST}
+              size={ButtonSize.MD}
+              type={ButtonType.BUTTON}
+              disabled={false}
+              reason={removable.length > 0
+                ? undefined
+                : selected.length > 0 && reserved
+                  ? reserved.keep
+                  : t.channel_points_remove_none()}
+              onclick={() => (removingSelected = true)}
+            />
+          {/snippet}
+        </SelectionBar>
+      {/if}
     {/if}
   {/if}
 </PageBody>
@@ -391,6 +460,23 @@
     removing = null;
   }}
   oncancel={() => (removing = null)}
+/>
+
+<ConfirmDialog
+  open={removingSelected}
+  title={t.confirm_remove_streamers_title()}
+  text={t.confirm_remove_streamers_text({
+    count: removable.length,
+    streamerCount: strong(number(removable.length)),
+  })}
+  people={[]}
+  confirmLabel={t.confirm_remove()}
+  busyLabel={t.confirm_removing()}
+  confirmIcon={IconName.TRASH}
+  confirmVariant={ButtonVariant.DANGER}
+  busy={false}
+  onconfirm={removeSelected}
+  oncancel={() => (removingSelected = false)}
 />
 
 <StreamerDialog

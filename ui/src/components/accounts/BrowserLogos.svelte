@@ -4,7 +4,7 @@
   import { PictureExemption } from "../ui/picture.constants";
   import Tip from "../ui/Tip.svelte";
 
-  // ! The logos of the browsers or userscript managers one way in serves, side by side; each
+  // ! The logos of the browsers one way in serves, side by side; each
   // names itself to a pointer, the label beside them names the way.
   // ! `named`: each logo names itself in its tip; off inside a control that names it already.
   type BrowserLogosPropsType = {

@@ -2,11 +2,11 @@
   import { isTauri } from "../../lib/api/tauri";
   import { DEMO_MODE } from "../../lib/demo/demo.constants";
   import { t } from "../../lib/i18n/i18n.svelte";
-  import { code, strong } from "../../lib/text.utils";
-  import { KICK_PROVIDER } from "../../../../miner-connect/protocol/providers/kick";
+  import { strong } from "../../lib/text.utils";
   import { secondClock } from "../../lib/time/clock.svelte";
   import { IconName } from "../../lib/icons.constants";
-  import { INSTALL_SOURCES } from "../../lib/browsers/browsers.constants";
+  import { installSources } from "../../lib/browsers/browsers.constants";
+  import { MINER_CONNECT_STORES } from "../../lib/guide/token-extension-guide.constants";
   import ActionButton from "../ui/ActionButton.svelte";
   import ExternalButton from "../ui/ExternalButton.svelte";
   import Notice from "../ui/Notice.svelte";
@@ -64,11 +64,7 @@
   });
 
   const button = t.login_connect_button();
-  // ! The last way in, by hand: the session cookie Miner Connect reads, copied from the browser.
-  const hints = [
-    ...INSTALL_SOURCES.flatMap((source) => (source.hint ? [source.hint] : [])),
-    () => t.login_connect_cookie_hint({ cookie: code(KICK_PROVIDER.sessionCookie) }),
-  ];
+  const sources = installSources(MINER_CONNECT_STORES);
 </script>
 
 <div class="flex flex-col gap-3" aria-live="polite" data-one-click={oneClick}>
@@ -78,7 +74,7 @@
   </p>
 
   <div class="flex flex-col items-start gap-2">
-    {#each INSTALL_SOURCES as source (source.url)}
+    {#each sources as source (source.url)}
       <ExternalButton
         url={source.url}
         label={source.label()}
@@ -87,11 +83,6 @@
       >
         {#snippet lead()}<BrowserLogos logos={source.logos} />{/snippet}
       </ExternalButton>
-    {/each}
-    {#each hints as hint (hint)}
-      <p class="text-hint text-muted-foreground">
-        <RichText text={hint()} />
-      </p>
     {/each}
   </div>
 

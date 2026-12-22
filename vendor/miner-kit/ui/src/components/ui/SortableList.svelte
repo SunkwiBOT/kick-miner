@@ -122,6 +122,7 @@
             aria-label={name(item)}
             aria-posinset={index + 1}
             aria-setsize={sortable.entries.length}
+            data-picture-ground={background ? "" : undefined}
             animate:sortableSlide={{ sortable, id: entry.id }}
           >
             {#if background}{@render background(item)}{/if}

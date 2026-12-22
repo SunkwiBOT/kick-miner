@@ -28,9 +28,8 @@
   import { ChangeKind } from "../../lib/state/state.constants";
   import { strong } from "../../lib/text.utils";
   import ActionButton from "../ui/ActionButton.svelte";
-  import Icon from "../ui/Icon.svelte";
+  import ButtonFaces from "../ui/ButtonFaces.svelte";
   import MultiSelect from "../ui/MultiSelect.svelte";
-  import Spinner from "../ui/Spinner.svelte";
   import {
     BUTTON_ICON_SIZES,
     BUTTON_SIZES,
@@ -79,6 +78,15 @@
 
   const allIgnore = $derived(allOf((a) => ignoredCampaignIds(a.settings.exclusions)));
   const allSelected = $derived(allOf((a) => a.settings.farm.pinned_campaign_ids));
+  // ! The accounts' settings change before the request ends: until then each button keeps the
+  // action clicked, never the one its new state offers next.
+  const restores = $derived(
+    busy === CampaignAction.RESTORE ||
+      (busy !== CampaignAction.IGNORE && busy !== CampaignAction.EXCLUDE_GAME && allIgnore),
+  );
+  const unpins = $derived(
+    busy === CampaignAction.UNSELECT || (busy !== CampaignAction.SELECT && allSelected),
+  );
   const gameExcluded = $derived(
     game !== null &&
       chosen.length > 0 &&
@@ -143,10 +151,10 @@
     onchange={onselect}
   />
 </div>
-{#if allIgnore || game === null}
+{#if restores || game === null}
   <ActionButton
-    icon={allIgnore ? IconName.EYE : IconName.EYE_OFF}
-    label={allIgnore ? t.ignored_restore() : t.campaign_ignore()}
+    icon={restores ? IconName.EYE : IconName.EYE_OFF}
+    label={restores ? t.ignored_restore() : t.campaign_ignore()}
     busyLabel={busy ? busyLabel(busy) : ""}
     busy={ignoring}
     disabled={busy !== null || selected.length === 0}
@@ -155,7 +163,7 @@
     size={ButtonSize.MD}
     type={ButtonType.BUTTON}
     onclick={() =>
-      allIgnore
+      restores
         ? act(CampaignAction.RESTORE, ChangeKind.UNIGNORED, (settings, id) =>
             setCampaignIgnoredIn(settings, id, false),
           )
@@ -180,20 +188,21 @@
         aria-busy={ignoring}
         disabled={busy !== null || selected.length === 0}
       >
-        {#if ignoring}
-          <Spinner size={iconSize} />
-        {:else}
-          <Icon name={IconName.EYE_OFF} size={iconSize} />
-        {/if}
-        <span class="truncate">{ignoring && busy ? busyLabel(busy) : t.campaign_ignore()}</span>
-        <Icon name={IconName.DOWN} size={iconSize} class={cn("opacity-50", ignoring && "hidden")} />
+        <ButtonFaces
+          icon={IconName.EYE_OFF}
+          size={iconSize}
+          label={t.campaign_ignore()}
+          busyLabel={busy ? busyLabel(busy) : ""}
+          busy={ignoring}
+          menu
+        />
       </Button>
     {/snippet}
   </IgnoreMenu>
 {/if}
 <ActionButton
   icon={IconName.PIN}
-  label={allSelected ? t.pin_unpin() : t.pin_pin()}
+  label={unpins ? t.pin_unpin() : t.pin_pin()}
   busyLabel={busy ? busyLabel(busy) : ""}
   busy={busy === CampaignAction.SELECT || busy === CampaignAction.UNSELECT}
   disabled={busy !== null || selected.length === 0}
@@ -202,7 +211,7 @@
   size={ButtonSize.MD}
   type={ButtonType.BUTTON}
   onclick={() =>
-    allSelected
+    unpins
       ? act(CampaignAction.UNSELECT, ChangeKind.UNSELECTED, (settings, id) =>
           setCampaignPinnedIn(settings, id, false),
         )

@@ -7,9 +7,9 @@
   } from "../../lib/catalogue/timeline.utils";
   import type { TimelineItemType, TimelineRangeType } from "../../lib/catalogue/timeline.utils";
   import { shortDuration } from "../../lib/format.utils";
+  import { campaignDates } from "../../lib/accounts/why.utils";
   import { shownName, t } from "../../lib/i18n/i18n.svelte";
   import { nameText, strong } from "../../lib/text.utils";
-  import { formatClock, formatDayMonth, formatWeekdayDayMonth } from "../../lib/time/time.utils";
   import {
     BAR_PADDING_PX,
     BarLabelPlacement,
@@ -29,40 +29,17 @@
     stacked: boolean;
     laneWidth: number;
     now: number;
-    todayEnd: number;
     onopen: (value: T) => void;
   };
 
-  let {
-    item,
-    rowName,
-    range,
-    height,
-    stacked,
-    laneWidth,
-    now,
-    todayEnd,
-    onopen,
-  }: TimelineBarPropsType = $props();
+  let { item, rowName, range, height, stacked, laneWidth, now, onopen }: TimelineBarPropsType =
+    $props();
 
   let brokenImage = $state<string | null>(null);
 
   const image = $derived(item.image && item.image !== brokenImage ? item.image : null);
 
   const geometry = $derived(getBarGeometry(range, item.start, item.end, now));
-
-  const endLabel = $derived.by(() => {
-    if (geometry?.isCutRight) {
-      return t.timeline_until({ date: strong(formatDayMonth(item.end)) });
-    }
-
-    return item.end < todayEnd
-      ? t.timeline_ends_today({ endTime: strong(formatClock(item.end)) })
-      : t.timeline_ends_on({
-          date: strong(formatWeekdayDayMonth(item.end)),
-          endTime: strong(formatClock(item.end)),
-        });
-  });
 
   const left = $derived(item.end - now);
 
@@ -118,7 +95,10 @@
       onerror={() => (brokenImage = image)}
     />{/if}
   <span class="name min-w-0 truncate">{shownName(item.name)}</span>
-  <span class="shrink-0 font-normal text-muted-foreground"><RichText text={endLabel} /></span>
+  <!-- ! Its dates, as everywhere a campaign shows its end; its time left in the pill once near. -->
+  <span class="shrink-0 font-normal text-muted-foreground">
+    <RichText text={campaignDates(item.start, item.end)} />
+  </span>
   {#if pill}<TimeLeftBadge text={pill} urgent={true} />{/if}
   {#if item.tag}<Badge
       text={item.tag.text}

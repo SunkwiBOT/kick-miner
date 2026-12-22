@@ -49,6 +49,7 @@ const SCENARIOS: Record<DemoScenario, ScenarioType> = {
       },
       sync_minutes: demo.site_account.sync_minutes,
       profile: SCENARIO_PROFILE,
+      miner_name: demo.site_account.miner_name,
     };
   }),
   [DemoScenario.ACCOUNT_EXPIRED]: {

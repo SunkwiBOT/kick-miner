@@ -23,6 +23,27 @@ pub fn local_minutes_of_day(now: Timestamp, time_zone: &str) -> u16 {
     (i32::from(local.hour()) * 60 + i32::from(local.minute())) as u16
 }
 
+// ! The first moment after `now` whose local time, in the same zone as `local_minutes_of_day`,
+// is `minutes` past midnight: the end of a daily window under way.
+pub fn next_minutes_of_day(now: Timestamp, time_zone: &str, minutes: u16) -> Option<Timestamp> {
+    let local = now.to_zoned(parse(time_zone).unwrap_or(TimeZone::UTC));
+    let time = jiff::civil::Time::new(
+        i8::try_from(minutes / 60).ok()?,
+        i8::try_from(minutes % 60).ok()?,
+        0,
+        0,
+    )
+    .ok()?;
+    let today = local.with().time(time).build().ok()?;
+    let next = if today.timestamp() > now {
+        today
+    } else {
+        today.checked_add(jiff::Span::new().days(1)).ok()?
+    };
+
+    Some(next.timestamp())
+}
+
 // ! The zone exported reports are formatted in: `AUTO` is the process's own
 // zone (`TZ`, else the system's), which is what makes a Docker image's `TZ=`
 // reach the reports; any other value is an IANA name, UTC when unknown.

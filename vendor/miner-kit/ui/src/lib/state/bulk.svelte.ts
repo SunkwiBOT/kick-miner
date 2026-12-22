@@ -48,6 +48,7 @@ const CHANGE_TITLES: Record<ChangeKind, () => string> = {
   [ChangeKind.STREAMER_ENABLED]: () => t.change_streamer_enabled(),
   [ChangeKind.STREAMER_DISABLED]: () => t.change_streamer_disabled(),
   [ChangeKind.STREAMERS_EDITED]: () => t.change_streamers_edited(),
+  [ChangeKind.STREAMERS_REMOVED]: () => t.change_streamers_removed(),
   [ChangeKind.STREAMERS_IMPORTED]: () => t.change_streamers_imported(),
   [ChangeKind.COPIED_DROPS]: () => t.change_copied_drops(),
   [ChangeKind.COPIED_POINTS]: () => t.change_copied_points(),
@@ -221,23 +222,29 @@ export const streamerMoved = (streamer: TextPersonType, index: number): ChangeTo
   people: [streamer],
 });
 
-export const streamersCounted = (
-  kind: ChangeKind.STREAMERS_EDITED | ChangeKind.STREAMERS_IMPORTED,
-  count: number,
-): ChangeToastType => ({
+type StreamersCountedKind =
+  ChangeKind.STREAMERS_EDITED | ChangeKind.STREAMERS_REMOVED | ChangeKind.STREAMERS_IMPORTED;
+
+type CountedDetailType = (args: {
+  count: number;
+  streamerCount: string;
+  account: string;
+}) => string;
+
+const STREAMERS_COUNTED_DETAILS: Record<StreamersCountedKind, CountedDetailType> = {
+  [ChangeKind.STREAMERS_EDITED]: (args) => t.change_streamers_edited_detail(args),
+  [ChangeKind.STREAMERS_REMOVED]: (args) => t.change_streamers_removed_detail(args),
+  [ChangeKind.STREAMERS_IMPORTED]: (args) => t.change_streamers_imported_detail(args),
+};
+
+export const streamersCounted = (kind: StreamersCountedKind, count: number): ChangeToastType => ({
   kind,
   describe: (accounts) =>
-    kind === ChangeKind.STREAMERS_EDITED
-      ? t.change_streamers_edited_detail({
-          count,
-          streamerCount: strong(number(count)),
-          account: peopleMarkers(0, accounts),
-        })
-      : t.change_streamers_imported_detail({
-          count,
-          streamerCount: strong(number(count)),
-          account: peopleMarkers(0, accounts),
-        }),
+    STREAMERS_COUNTED_DETAILS[kind]({
+      count,
+      streamerCount: strong(number(count)),
+      account: peopleMarkers(0, accounts),
+    }),
 });
 
 // ! Both the Drops and the channel points settings of one account, copied onto others.

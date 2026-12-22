@@ -6,15 +6,20 @@
   import { BUTTON_VARIANTS, ButtonVariant } from "./button.constants";
   import { IconName } from "../../lib/icons.constants";
   import { escapeEmphasis } from "../../lib/text.utils";
+  import { t } from "../../lib/i18n/i18n.svelte";
 
+  // ! A chip's × takes its item out of the list it sits in, never deletes it: « Remove <name> »,
+  // unless `label` names where it leaves (« Remove from history »).
   type ChipRemoveButtonPropsType = {
-    label: string;
     name: string;
     iconSize: number;
     onclick: () => void;
+    label?: string;
   };
 
-  let { label, name, iconSize, onclick }: ChipRemoveButtonPropsType = $props();
+  let { name, iconSize, onclick, label: named }: ChipRemoveButtonPropsType = $props();
+
+  const label = $derived(named ?? t.confirm_remove());
 </script>
 
 <Tip text={escapeEmphasis(label)}>

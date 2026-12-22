@@ -3,6 +3,8 @@ import { IconName } from "../../lib/icons.constants";
 export enum BalanceAlign {
   START = "START",
   END = "END",
+  // ! Under the name in a narrow container, on the right edge from `@sm`.
+  WRAP = "WRAP",
 }
 
 export const COPIED_FEEDBACK_MS = 1_800;
@@ -133,6 +135,9 @@ export const ROW_SURFACE_CLASSES =
   "relative isolate rounded-[inherit] before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-[inherit] before:transition-colors";
 
 export const ROW_HOVER_CLASSES = "hover:before:bg-accent";
+
+// ! The hover of a row of links: only a row holding its link lights up.
+export const ROW_LINK_HOVER_CLASSES = "[&:has(a[href])]:hover:before:bg-accent";
 
 // ! A toggle button that is on (a pinned campaign's pin): coloured on a tint, never struck through.
 export const PRESSED_CLASSES = "bg-primary/15 text-link hover:bg-primary/25 hover:text-link";

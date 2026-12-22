@@ -237,7 +237,7 @@ const streamersFor = (account: DemoAccountType): StreamerViewType[] => {
 const gamificationFor = (account: DemoAccountType): GamificationViewType => ({
   level: account.level,
   progress_xp: account.progressXp,
-  xp_to_next_level: account.xpToNextLevel,
+  xp_to_next_level: account.xpToNextLevel - account.progressXp,
   total_xp: account.totalXp,
   streak_days: account.streakDays,
   challenges: account.challenges,

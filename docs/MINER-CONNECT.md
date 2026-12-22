@@ -1,9 +1,7 @@
-# Miner Connect, the browser extension and its userscript
+# Miner Connect, the browser extension
 
-Miner Connect adds a Kick account to Kick Miner in one click. It comes as a browser extension
-for Chrome, every Chromium browser (Brave, Edge, Opera, Vivaldi, Helium…) and Firefox, and as a
-userscript for any userscript manager (Tampermonkey, ScriptCat, Violentmonkey, Greasemonkey,
-Userscripts, FireMonkey…), attached to every release. It reads one value, kick.com's
+Miner Connect adds a Kick account to Kick Miner in one click. It is a browser extension for
+Chrome, every Chromium browser (Brave, Edge, Opera, Vivaldi, Helium…) and Firefox. It reads one value, kick.com's
 `session_token` cookie, sends it nowhere but to the Kick Miner that asked for it, after you
 click “Send”, and has no account, analytics or remote code.
 
@@ -11,14 +9,18 @@ The browser extension is closed source, published on the
 [Chrome Web Store](https://chromewebstore.google.com/detail/ppndeohoekhljjjgbfiljineehcafmih) and
 [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/miner-connect/)
 (Firefox's reviewers read its full sources); this page is what Kick Miner needs from it and
-what protects your account on the way. The userscript (`miner-connect/userscript/`), the session
-format and the checks both sides make (`miner-connect/protocol/`) are here, readable.
+what protects your account on the way. The session format and the checks both sides make
+(`miner-connect/protocol/`) are here, readable.
+
+Kick Miner takes a Kick account two ways, and only these two: Miner Connect, below, or the
+`session_token` cookie copied with [Cookie-Editor](https://cookie-editor.com/) and pasted in
+“Add an account”, which shows how step by step.
 
 ## Using it
 
-1. Install Miner Connect: the extension from the Chrome Web Store or Firefox Add-ons, or the
-   userscript in a userscript manager. Kick Miner's “Add an account” has the links, with each
-   browser's logo, and a step-by-step animation of the whole flow.
+1. Install Miner Connect from the Chrome Web Store or Firefox Add-ons. Kick Miner's “Add an
+   account” has the links, with each browser's logo, and a step-by-step animation of the whole
+   flow.
 2. In Kick Miner, “Add an account” → “Add with Miner Connect”. Kick Miner opens a one-time
    session and kick.com in a new tab, the session in the address's fragment:
    `https://kick.com/#miner-connect=<base64url of {"origin", "nonce", "expiresAt", "v"}>`.
@@ -32,10 +34,10 @@ The extension always shows the session token too, in a code pane, hidden until �
 “Copy”, for the paste field of the same dialog: the way in wherever one click cannot go. Signed
 out of kick.com, it says so, with “Reload the page”.
 
-Without Miner Connect, the token can be copied by hand, the last option “Add an account”
-gives: on kick.com, the browser's developer tools, “Application” › “Cookies” (“Storage” ›
-“Cookies” in Firefox), the value of the `session_token` cookie, pasted in the same field. It
-is a full sign-in to the Kick account: give it only to your own Kick Miner.
+Without Miner Connect, Cookie-Editor copies the same token: on kick.com, signed in, its window
+lists the site's cookies, and the value of `session_token` goes in the same field. “Add an
+account” has Cookie-Editor's store links and a step-by-step animation of it. The token is a full
+sign-in to the Kick account: give it only to your own Kick Miner.
 
 ### Where one click works
 
@@ -104,17 +106,6 @@ to copy. A miner too old to understand this build's own request version answers
 `KICK_LOGIN_PROTOCOL_TOO_NEW`, read as “update the miner, then send again”; the nonce it carried
 is not spent, and the same “Send” works once the miner is updated.
 
-### In the userscript
-
-The same steps in one file (`miner-connect/userscript/`, built to `miner-connect/dist/miner-connect.user.js`):
-it runs at `document-start` on kick.com, takes the fragment out of the address, shows its card
-in a closed shadow root, reads `session_token` from `document.cookie` (kick.com's own page reads
-it the same way), and posts with the manager's own request, `GM_xmlhttpRequest` or
-`GM.xmlHttpRequest`, whichever the manager gives. Its `@connect *` makes the managers that know
-it ask the user before the first request to each host. Only a real click (`isTrusted`) sends.
-The card shows the token too, with “Show” and “Copy”. Where kick.com keeps its cookie from
-scripts (`HttpOnly`), the card says so and points to the extension.
-
 ## What the extension is allowed to do
 
 It reads one cookie, kick.com's `session_token`, and kick.com's address; it keeps a tab's session
@@ -155,23 +146,23 @@ Miner Connect » in: see the phishing row below.
 | Threat | What stops it |
 |---|---|
 | **DNS rebinding**: a page of another site rebinds its own name to the miner's address, to talk to it as same-origin | The local mode admits only a `Host` no other site can be (an IP address, a one-label name, `.local`, `.localhost`, `.home.arpa`, `.internal`, `MINER_ALLOWED_HOSTS`); the public mode only `MINER_PUBLIC_URL`'s; the desktop server only `127.0.0.1:48733`. A rebound page names its own host: refused before any route. It would need the nonce anyway, and the `Origin` check refuses a web page. |
-| **Plain HTTP on the network** | Anyone on the way reads both the nonce and the session. So one click needs a secure hop, checked three times: the dashboard offers “Add with Miner Connect” only in a secure context (`window.isSecureContext`: HTTPS, or this computer, the W3C's [potentially trustworthy origins](https://www.w3.org/TR/secure-contexts/#is-origin-trustworthy)); the extension and the userscript refuse any other `origin`; the server opens and takes a session only over HTTPS it can vouch for or a loopback `Host` (`HTTPS_REQUIRED`, nothing spent). The token can still be pasted: that is the user's own choice of address, the same hop as every other request of that dashboard. |
+| **Plain HTTP on the network** | Anyone on the way reads both the nonce and the session. So one click needs a secure hop, checked three times: the dashboard offers “Add with Miner Connect” only in a secure context (`window.isSecureContext`: HTTPS, or this computer, the W3C's [potentially trustworthy origins](https://www.w3.org/TR/secure-contexts/#is-origin-trustworthy)); the extension refuses any other `origin`; the server opens and takes a session only over HTTPS it can vouch for or a loopback `Host` (`HTTPS_REQUIRED`, nothing spent). The token can still be pasted: that is the user's own choice of address, the same hop as every other request of that dashboard. |
 | **Mixed content** | No page ever posts the session: the extension's own page (`chrome-extension://`, `moz-extension://`) does, with the host's permission, so no HTTPS page is made to load from plain HTTP. The desktop's plain `http://127.0.0.1` is loopback, which the browsers treat as trustworthy; Chrome's [Local Network Access](https://developer.chrome.com/blog/local-network-access) prompt is for web pages, and an extension with the host's permission is not held to it. |
 | **Home Assistant's ingress session**: the dashboard sits behind `/api/hassio_ingress/<token>/`, which Home Assistant opens only with its `ingress_session` cookie, set by its own page with `SameSite=Strict`, `path=/api/hassio_ingress/` and, over HTTPS, `Secure` ([frontend `ingress.ts`](https://github.com/home-assistant/frontend/blob/dev/src/data/hassio/ingress.ts)) | The extension posts with that host's cookies. A request an extension page makes to a host it holds the permission for counts as same-site for cookies in Chromium ([SameSite testing notes](https://www.chromium.org/updates/same-site/test-debug)) and in Firefox, `Strict` cookies included, third-party cookies blocked or not (Total Cookie Protection partitions web pages' cookies, not an extension's own requests). So the request reaches the Supervisor only as the user signed in to Home Assistant in this browser, which then names that user to the app (`X-Remote-User-Id`, [ingress](https://contributors.home-assistant.io/apps/guides/ingress/#know-who-is-there)), the user the nonce is bound to. A browser without that session (Home Assistant in another browser, a Firefox container or a private window, an ingress session ended) gets Home Assistant's own `401`: the popup says the address wants a sign-in first, and the token is there to copy. The cookie never goes anywhere else: the browser sends a host's cookies to that host only. |
-| **Cross-site requests (CSRF) and `Origin`** | `/kick-login` takes no ambient credential: the miner drops the dashboard's cookie, its password and a proxy's sign-in header from an extension's request (`gate::admit`), so only the nonce counts. A web page always names itself in `Origin` on a POST: only an extension's page (`chrome-extension://`, `moz-extension://`) or no `Origin` (a userscript manager's request, a non-browser client) gets past, on the server and the desktop server alike; a page's JSON request is stopped by the browser's CORS preflight, which the miner answers only for an extension. The arming route is a dashboard write: same-origin only (`Sec-Fetch-Site`, else `Origin`), behind the sign-in. |
+| **Cross-site requests (CSRF) and `Origin`** | `/kick-login` takes no ambient credential: the miner drops the dashboard's cookie, its password and a proxy's sign-in header from an extension's request (`gate::admit`), so only the nonce counts. A web page always names itself in `Origin` on a POST: only an extension's page (`chrome-extension://`, `moz-extension://`) or no `Origin` (a non-browser client) gets past, on the server and the desktop server alike; a page's JSON request is stopped by the browser's CORS preflight, which the miner answers only for an extension. The arming route is a dashboard write: same-origin only (`Sec-Fetch-Site`, else `Origin`), behind the sign-in. |
 | **Guessing the nonce** | 192 random bits (24 bytes from the operating system's generator), single use, 10 minutes, compared in constant time, through one entrance: a wrong guess spends nothing and learns nothing, and no number of tries within 10 minutes comes close. |
 | **A stolen nonce** | It adds an account to the Kick Miner that drew it, through the entrance that drew it, once, for 10 minutes, nothing more: no access to the dashboard or other accounts. Through ingress, only by the same Home Assistant user. |
 | **The remote access's own sign-in**: the dashboard password, its session cookie, a proxy's sign-in header | Opening a session needs the dashboard's sign-in (the password, its `HttpOnly`, `SameSite=Strict` cookie, `Secure` over HTTPS, or a trusted proxy's header from `MINER_PROXY_NETWORKS`) and an unlocked vault: the nonce is a capability that signed-in session hands out for one account, as an authorization code is. Taking the session needs none of them (the extension may run in another browser profile): the nonce, its entrance and a secure hop are the gate, and none of the dashboard's credentials is read on that route. |
-| **Phishing**: a site opens kick.com with its own address as `origin`, to receive your session; or a look-alike address | Nothing is ever sent by itself: the popup names the address, its host always whole (punycode for an international domain name, never shortened; only a long path is cut in its middle until clicked), with a line telling to send only right after “Add with Miner Connect” in your own Kick Miner, and the first send to a host goes through the browser's own permission prompt, which names that host again (the userscript manager's `@connect` prompt does the same). Your own Kick Miner never needs you to type or check an address, so an unexpected question is the warning. A link with a `javascript:`, `file:`, credential-carrying (`http://127.0.0.1:48733@evil.example`), non-canonical or plain-HTTP-across-the-network address is refused outright. Binding the session to the tab that opened kick.com would not stop it: the phishing page is that tab, at the address it names. |
+| **Phishing**: a site opens kick.com with its own address as `origin`, to receive your session; or a look-alike address | Nothing is ever sent by itself: the popup names the address, its host always whole (punycode for an international domain name, never shortened; only a long path is cut in its middle until clicked), with a line telling to send only right after “Add with Miner Connect” in your own Kick Miner, and the first send to a host goes through the browser's own permission prompt, which names that host again. Your own Kick Miner never needs you to type or check an address, so an unexpected question is the warning. A link with a `javascript:`, `file:`, credential-carrying (`http://127.0.0.1:48733@evil.example`), non-canonical or plain-HTTP-across-the-network address is refused outright. Binding the session to the tab that opened kick.com would not stop it: the phishing page is that tab, at the address it names. |
 | **A site opening such links again and again**, hoping for a tired click | Each one needs a kick.com tab the browser lets that site open; the question names the address each time, nothing is sent without a click, and a host already allowed for 127.0.0.1 still shows its port. |
 | **A compromised local network** (a rogue Wi-Fi, ARP or mDNS spoofing, a hostile router) | Over HTTPS it can only drop the request: the certificate fails, nothing is sent. The plain-HTTP paths that would hand it the session are not offered in one click, and the extension refuses them. Loopback never reaches the network. |
-| **Redirects** | The extension never follows one (`redirect: "manual"`): a `307` would carry the session's body to another address. The userscript asks its manager not to (`redirect: "manual"`, where supported) and treats an answer from another address as a sign-in's. |
+| **Redirects** | The extension never follows one (`redirect: "manual"`): a `307` would carry the session's body to another address. |
 | **Replay** of a session, or of an address opened twice | The miner spends the nonce at its first use; the extension remembers it for the browser's session and offers it no more; the fragment is taken out of the address, so a reload or the back button does not bring it back. The browser's history may keep the address it was opened at: by then its nonce is spent or about to lapse. |
 | **kick.com's own scripts** reading the nonce | The content script removes the fragment before they run; a fragment never reaches kick.com's server nor a `Referer`. kick.com already holds the session itself: the nonce gives it nothing more. |
 | **Another program listening on `127.0.0.1:48733`** while the desktop app is closed | It could receive a session only through a link you open and confirm yourself, toward that address. A program running on your computer can already read the browser's cookies. The app itself never listens there outside a session its window opened. |
 | **Another browser extension** | It cannot read Miner Connect's storage or popup. It could post to `/kick-login` (any extension's origin passes the `Origin` check), but only with the nonce, which only kick.com's address carried and which Miner Connect takes out of it first. An extension with access to kick.com can already read the session cookie itself. |
-| **The token in logs** | Never written: the miner logs no request body, only the status of a body it refused (`serde`'s own message could quote it back), and its logs pass through the session redaction; the session and the nonce travel in the POST body, never in an address, so no proxy, Home Assistant or Cloudflare access log holds them; the extension and the userscript log no body either. The nonce does appear in kick.com's address for an instant, never the token. |
-| **A malicious extension or userscript update** | Updates go through the stores' review; the extension ships unminified, readable as it runs, its full sources handed to Firefox's reviewers; the userscript is one readable file attached to each release. |
+| **The token in logs** | Never written: the miner logs no request body, only the status of a body it refused (`serde`'s own message could quote it back), and its logs pass through the session redaction; the session and the nonce travel in the POST body, never in an address, so no proxy, Home Assistant or Cloudflare access log holds them; the extension logs no body either. The nonce does appear in kick.com's address for an instant, never the token. |
+| **A malicious extension update** | Updates go through the stores' review; the extension ships unminified, readable as it runs, its full sources handed to Firefox's reviewers. |
 | **The session itself** | It is a full sign-in to the Kick account: hidden until “Show”, never written to the extension's storage, never sent anywhere but to the address you confirmed, which stores it encrypted. |
 
 ### How others do it
@@ -195,20 +186,6 @@ Miner Connect » in: see the phishing row below.
   ([RFC 8252 §7.3](https://www.rfc-editor.org/rfc/rfc8252#section-7.3)), the desktop
   server's way, and the [OAuth security best practice](https://www.rfc-editor.org/rfc/rfc9700)
   asks for HTTPS everywhere else, exact addresses and one-time codes.
-
-## Building the userscript
-
-From the repo root, after `npm ci`:
-
-```bash
-npm run userscript:build    # miner-connect/dist/miner-connect.user.js
-```
-
-The version is Kick Miner's own (`package.json`). Its texts are Kick Miner's `messages/*.json`
-keys `extension_*`, in its 29 languages. It is attached to each GitHub release as
-`miner-connect.user.js`: Kick Miner links
-`https://github.com/SunkwiBOT/kick-miner/releases/latest/download/miner-connect.user.js`, which a
-userscript manager installs and checks for updates (`@updateURL`).
 
 The extension's sources never ship in this repository: `.github/check-public-tree.py` fails a
 release whose tree holds any of them.

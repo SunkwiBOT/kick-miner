@@ -58,7 +58,7 @@
     <div class="flex min-w-0 flex-1 flex-col gap-1">
       {#if gamification.level !== undefined}
         <span class="font-semibold">
-          <RichText text={t.gamification_level({ level: strong(gamification.level) })} />
+          <RichText text={t.gamification_level({ level: strong(number(gamification.level)) })} />
         </span>
         <ProgressLine
           current={gamification.progress_xp ?? 0}
@@ -72,7 +72,9 @@
         />
         <span class="text-hint text-muted-foreground">
           <RichText
-            text={t.gamification_xp_to_next({ xp: strong(gamification.xp_to_next_level ?? 0) })}
+            text={t.gamification_xp_to_next({
+              xp: strong(number(gamification.xp_to_next_level ?? 0)),
+            })}
           />
         </span>
       {/if}
@@ -83,7 +85,9 @@
     <Icon name={IconName.FLAME} size={18} />
     <span class="text-muted-foreground">
       {#if gamification.streak_days}
-        <RichText text={t.gamification_streak_days({ days: strong(gamification.streak_days) })} />
+        <RichText
+          text={t.gamification_streak_days({ days: strong(number(gamification.streak_days)) })}
+        />
       {:else}
         {t.gamification_streak_none()}
       {/if}
@@ -116,7 +120,8 @@
               look={ProgressLook.PLAIN}
             />
             {#if challenge.ends_at}
-              <span class="text-tiny text-muted-foreground">
+              <!-- ! A challenge has no start date: its end alone. -->
+              <span class="text-tiny text-muted-foreground" data-dates-none>
                 <RichText text={campaignEnd(challenge.ends_at, ticker.now)} />
               </span>
             {/if}

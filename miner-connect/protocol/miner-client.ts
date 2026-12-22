@@ -33,7 +33,7 @@ export const SPENT_RESULTS: ReadonlySet<SendResult> = new Set([
 
 // ! One JSON POST, answered with its status and body, `redirected` when the answer sent it on
 // to another address (never followed: the session would go there too), or `null` when nothing
-// answered: `fetch` in the extension, `GM_xmlhttpRequest` in the userscript.
+// answered: `fetch` in the extension.
 export type PostAnswerType = { status: number; body: unknown; redirected: boolean } | null;
 
 export type PostJsonType = (url: string, body: string) => Promise<PostAnswerType>;

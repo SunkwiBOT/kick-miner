@@ -1,0 +1,43 @@
+# Add an account
+
+Two ways to add a Kick account, then a short setup. No Kick password is ever asked.
+
+## With Miner Connect
+
+Miner Connect is our browser extension for Chrome, every Chromium browser (Brave, Edge, Opera,
+Vivaldi…) and Firefox. In Kick Miner, click “**Add an account**”, then “**Add with Miner
+Connect**”: kick.com opens, and Miner Connect asks whether to send the account you are signed in
+to your Kick Miner, naming its address. Click “**Send**”: the account appears in Kick Miner.
+Nothing to pair or set up. “**Show me how, step by step**” plays the whole flow.
+
+One click works where the session cannot be read on the way: the desktop app, a server on the same
+computer, or a dashboard opened over HTTPS. On a dashboard opened over plain HTTP on your network,
+“Add with Miner Connect” stays disabled and says why: paste the token instead. How the extension
+works and what protects your account: [`docs/MINER-CONNECT.md`](../MINER-CONNECT.md).
+
+## With Cookie-Editor
+
+Without Miner Connect, [Cookie-Editor](https://cookie-editor.com/) copies the same token: on
+kick.com, signed in, its window lists the site's cookies, and the value of `session_token` goes in
+the paste field of “**Add an account**”, which has Cookie-Editor's store links and a step-by-step
+animation of it. Miner Connect also shows the token, with “**Copy**”, for the same field. A list of
+up to 50 tokens imports at once. The token is a full sign-in to the Kick account: give it only to
+your own Kick Miner.
+
+## The setup
+
+A wizard then sets the account up, from the default settings or from another account's. The
+session is encrypted on disk; removing the account deletes it here, and signing out of kick.com in
+that browser ends it on Kick. Adding an account you already have refreshes its sign-in.
+
+## Several accounts
+
+Each account farms what its switches leave on, “Farm Drops” on its Drops page and “Farm channel
+points” at the top of its Channel points page (with both off, it farms nothing and stays signed
+in), on up to 2 channels, Kick's limit: the best campaign's channel alone while a campaign is
+farmed, so its Drop earns at full speed, and up to two channels of your list otherwise. Each
+account's Overview shows what it watches now, what comes next and why, with a “Why?” for each
+campaign and channel.
+
+A change made on one account offers “**Apply to other accounts**”: only that change is made again
+on the accounts you tick.

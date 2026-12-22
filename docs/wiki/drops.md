@@ -1,0 +1,49 @@
+# Drops
+
+Every running Kick campaign, each account's farm list, exclusions and the inventory.
+
+## Every campaign
+
+The **Drops** page shows every running Kick campaign as a calendar or as cards, with search,
+filters and each campaign's details. The list comes from [Kick Alerts](https://kick-alerts.com):
+every 2 minutes once you sign in to kick-alerts.com (see [Kick Alerts account](kick-alerts-account.md)).
+Every campaign shows its start and end dates, “From 12/16/26 to 12/23/26”, beside its time left.
+
+## What to farm, in order
+
+Each account's **Drops** page has its farm list, “What to farm, in order”: priority categories,
+in-game items, emotes, linked categories and unlinked categories. Drag the rows into your order,
+switch one off, or keep a row to your pinned campaigns. Campaigns placed by hand stay above every
+row; within a row, the soonest end or the fewest minutes left goes first. Every change saves at
+once, with “Apply to other accounts”. A new account farms every row but “Unlinked categories”.
+
+With “Unlinked categories” off, a campaign whose publisher account is not linked is not farmed,
+unless you placed it yourself in the farming order; it says why, next to “Link the publisher
+account”.
+
+A campaign's progress is one bar, a stretch per reward as long as its minutes. Point at a stretch,
+tap it or reach it from the keyboard (Tab, then the arrows) for that reward: its picture, name and
+type, its minutes, its step and whether it is done, being farmed or waiting, and for a reward
+finished but not claimable, why. The same bar shows on the Home page, on each campaign of the
+farming order and above the rewards of the campaign an account farms; each Drop also says how many
+minutes are left to watch.
+
+“Watch Drops on my channels for channel points” watches your own channels when their stream counts
+for the campaign. A campaign Kick does not credit for 30 minutes of real watching is set aside and
+tried again after 6 hours, after 1 hour when it ends within 24 hours, never after its end; the
+queue says why a campaign waits.
+
+## Exclusions
+
+Ignore a campaign or a Drop, exclude a category or a word, each on the sides you choose, Drops and
+channel points, and skip the campaigns that cannot finish in time. A campaign left out says which
+exclusion holds it. On the channel points side, a channel streaming an excluded category, or whose
+live title holds an excluded word, is skipped for the next one.
+
+## Inventory
+
+Each account's **Kick inventory** sorts its rewards into to claim, in progress, waiting for the
+publisher account link, and claimed, sorted as you like. “Claim Drops automatically” is on by
+default; a reward whose category needs a Kick Connect link waits for it, with a button that opens
+the Connect page. The refresh button reads Kick again, at most once a minute, and the page says
+when it was last read.

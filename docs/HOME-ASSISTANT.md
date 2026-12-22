@@ -85,7 +85,7 @@ One device for the miner, and one device per account under it.
 | Entity | What it shows |
 |---|---|
 | Update (named after the miner) | The installed version and the latest one, with its release notes. Kick Miner installs its updates from its own window, image or app page, never through Home Assistant, so the entity has no install button. |
-| Accounts farming | How many accounts are farming right now |
+| Accounts farming | How many accounts are farming right now, out of `accounts` |
 | App lock | Whether the desktop app's password locks the miner (on: unlocked). Disabled by default unless the miner uses an app password. |
 
 ### Each account
@@ -94,24 +94,24 @@ One device for the miner, and one device per account under it.
 |---|---|
 | Status | Starting, farming, idle, paused or signed out |
 | Problem | On while the miner reports a problem for the account; `code` names it (like `session_expired`, `watch_socket_blocked`) |
-| Watched channel | The channel the account watches (its picture is the channel's avatar; the `channels` attribute lists every channel it watches) |
+| Watched channel | The channel the account watches (its picture is the channel's avatar); `channels` lists every channel it watches, with its category, viewers and what it is farmed for |
 | Category | The category of the stream the account watches |
 | Points | The account's channel points, all channels added up |
-| Points on *channel* | One per channel picked in the options |
-| Drop campaign, Drop | The campaign and the Drop the account is watching for |
-| Drop progress, Drop time left | How far the Drop is, in % and in minutes left |
-| Next campaign | The next campaign in the account's queue |
+| Points on *channel* | One per channel picked in the options, with what this session earned; `paused_for_exclusion` is on while the channel is left unwatched because an exclusion covers its stream |
+| Drop campaign, Drop | The campaign and the Drop the account is watching for, with the campaign's id, category and picture |
+| Drop progress, Drop time left | How far the Drop is, in % (with its minutes) and in minutes left |
+| Next campaign | The next campaign in the account's queue, with why and how many minutes it needs |
 | Drops claimed today | Drops claimed since midnight, Home Assistant's time zone |
-| Drops to claim | Drops watched to the end and not claimed yet |
+| Drops to claim | Drops watched to the end and not claimed yet; `drops` lists them with their ids |
 | Drops waiting for a linked account | Drops watched to the end that Kick gives only once their publisher account is linked; `drops` lists each one with its campaign, category and link address |
 | Streak | The account's day streak, in days |
 | Level, Level progress | The Kick level and the progress to the next one |
 | Farming (switch) | Off pauses the account until turned on again; on resumes it, timed pause included |
 | Refresh, Claim Drops (buttons) | Read the account again now; claim every Drop to claim |
 
-The switch and buttons need a **Control** token. **Next campaign**, **Drops to claim** and
-**Claim Drops** need `drops:read`, and **Drops claimed today** needs `points:read` (both are
-in the Read only preset).
+The switch and buttons need a **Control** token. **Drops to claim** and **Claim Drops**
+need `drops:read`, and **Drops claimed today** needs `points:read` (both are in the Read
+only preset).
 
 ## Events
 
@@ -125,10 +125,11 @@ Its data:
 
 | Key | Value |
 |---|---|
-| `type` | The entry's kind in lowercase: `drop_claimed`, `campaign_finished`, `campaign_set_aside`, `campaign_retried`, `drop_unlinked` (a drop is done but its publisher account is not linked, so it waits for the link, with `drop_name` and `campaign_name`), `campaign_unlinked` (a campaign of a priority category is not farmed until its publisher account is linked, with `campaign_name` and `category`), `reward_claimed`, `level_up`, `milestone_reached` (a channel points goal of a listed channel set to notify, with `channel`, `required` for the goal and `balance`), `points_spent`, `stream_online`, `stream_offline`, `watch_started`, `watch_stopped`, `session_expired` (the account was signed out), `login_completed` (a new account signed in), `login_refreshed` (an account already listed signed in again: its session was refreshed), `paused`, `resumed`, `update_available`, `version_updated`, `error` |
+| `type` | The entry's kind in lowercase: `drop_claimed`, `campaign_finished`, `campaign_set_aside`, `campaign_retried`, `drop_unlinked` (a drop is done but its publisher account is not linked, so it waits for the link, with `drop_name` and `campaign_name`), `campaign_unlinked` (a campaign of a priority category is not farmed until its publisher account is linked, with `campaign_name` and `category`), `reward_claimed`, `level_up`, `milestone_reached` (a channel points goal of a listed channel set to notify, with `channel`, `required` for the goal and `balance`), `points_spent`, `stream_online`, `stream_offline`, `watch_started`, `watch_stopped`, `session_expired` (the account was signed out), `login_completed` (a new account signed in), `login_refreshed` (an account already listed signed in again: its session was refreshed), `prediction_placed`, `prediction_won`, `prediction_lost`, `prediction_refunded` (a prediction's result), `chat_mention` (a chatter named the account, with `channel`, `chatter` and the message as `detail`), `paused`, `resumed`, `update_available`, `version_updated`, `error` |
 | `device_id` | The account's device, when it is shown in Home Assistant |
 | `account_id`, `account` | The account's Kick id and login |
 | `title`, `detail` | The journal line, as in the dashboard |
+| `at` | When the entry was written |
 | … | The entry's context: `campaign_name`, `drop_name`, `category`, `channel`, `level`, `reward`, `challenge_name`, `version`… |
 
 Example, a notification for each Drop claimed:
@@ -146,8 +147,8 @@ actions:
 ```
 
 Each account device also offers device triggers for the main ones: Drop claimed, Drop
-campaign finished, challenge reward claimed, level reached, account signed out and followed
-channel went live.
+campaign finished, challenge reward claimed, level reached, prediction won, prediction
+lost, account signed out and followed channel went live.
 
 The event stream does not replay what happened while Home Assistant was disconnected from
 the miner: those entries are only in the miner's own journal.
@@ -161,7 +162,7 @@ All take one or more account devices (`device_id`) and need a **Control** token.
 | `kick_miner.pause` | Pauses the accounts; with `duration`, until that time has passed, else until resumed |
 | `kick_miner.resume` | Resumes the accounts, from a pause with or without a duration |
 | `kick_miner.refresh` | Has the miner read the accounts' Drops, points and channels again now |
-| `kick_miner.claim_drops` | Claims every Drop the accounts watched to the end and have not claimed |
+| `kick_miner.claim_drops` | Claims every Drop the accounts watched to the end and have not claimed; with `drop_id` (an id the **Drops to claim** sensor lists), only that one |
 
 ```yaml
 action: kick_miner.pause
@@ -177,10 +178,11 @@ proxy, only an **Admin** token may do it.
 
 **Settings › System › Repairs** shows:
 
-- **The token is read-only**: raised while the connected token has no `*:write`
+- **The token is read-only**: raised while a token typed by hand has no `*:write`
   permission, so the Farming switch, the Refresh and Claim Drops buttons and the actions
-  stay hidden. Create a token with the **Control** preset and use **Reconfigure** to
-  switch to it; the repair clears itself once the new token is in use.
+  stay hidden (the app's discovery token is read-only on purpose and raises none). Create
+  a token with the **Control** preset and use **Reconfigure** to switch to it; the repair
+  clears itself once the new token is in use.
 - **{account} needs to sign in again on Kick**: raised while Kick Miner shows that
   account as signed out (its `Status` sensor reads "Signed out"). Sign the account back
   in from Kick Miner itself (the Home Assistant token is unaffected, only the account's
@@ -193,6 +195,15 @@ proxy, only an **Admin** token may do it.
 A token that is revoked or has expired instead starts **Reauthenticate** on the
 integration (see [Connect it to Kick Miner](#connect-it-to-kick-miner) above).
 
+## Sidebar icon
+
+Once the integration is set up, the sidebar entries of the Kick Miner app and of the Kick
+Miner Proxy app show Kick Miner's own mark instead of the app's stock icon, and the icon
+picker of any dashboard card or entity offers it as `kick-miner:logo`. A browser reads the
+icon when it opens Home Assistant: a page already open when the integration was added
+shows the entry without an icon until it is reloaded. Without the integration, the apps
+keep their stock icon.
+
 ## Troubleshooting
 
 - **Kick Miner refused this host name**: the miner only answers an IP address, a name
@@ -203,5 +214,5 @@ integration (see [Connect it to Kick Miner](#connect-it-to-kick-miner) above).
 - **Account entities unavailable while the miner device is fine**: the desktop app is
   locked by its password; unlock it.
 - **Diagnostics**: **Settings › Devices & services › Kick Miner › ⋮ › Download
-  diagnostics** gives the miner's state with the token, the address, account names and
-  notification settings left out.
+  diagnostics** gives the miner's state with the token, the address, the accounts' names,
+  ids and own channels and the notification settings left out.

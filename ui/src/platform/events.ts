@@ -21,6 +21,9 @@ export const PLATFORM_MINER_TEXTS = {
   [MinerKind.LEVEL]: () => t.badge_mining_level(),
 };
 
+// ! Kick's only campaign side.
+export const PLATFORM_CAMPAIGN_MINERS_TEXT = (): string => t.badge_mining_drops();
+
 export const PLATFORM_MINER_HINTS = {
   [MinerKind.LEVEL]: () => t.badge_hint_mining_level(),
 };

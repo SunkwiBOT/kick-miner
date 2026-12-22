@@ -13,6 +13,7 @@ import { AccountSettingsSection } from "../state/routes.constants";
 import { openSettingsSection } from "../state/section-spy.svelte";
 import { Page } from "../state/state.constants";
 import { strong } from "../text.utils";
+import { streamerView } from "./streamer-view.utils";
 import {
   POINTS_SWITCH,
   farmsCampaigns,
@@ -109,10 +110,7 @@ export const placeFacts = (
       (streamer) =>
         streamer.enabled &&
         streamer.login !== supportLogin &&
-        !ownsChannel(
-          account,
-          account.streamers.find((view) => view.login === streamer.login)?.channel?.id,
-        ),
+        !ownsChannel(account, streamerView(account, streamer.login)?.channel?.id),
     ).length,
     paused: account.status === AccountStatus.PAUSED,
   };
@@ -207,9 +205,11 @@ const FREE_SENTENCES: Record<FreeReason, (count: CountedType) => string> = {
 export const freeReason = (facts: PlaceFactsType): FreeReason =>
   facts.listed === 0 ? FreeReason.EMPTY_LIST : FreeReason.OFFLINE;
 
+// ! A free points place says why no channel takes it, never « nothing to watch »: the Drop's
+// channel may be watched meanwhile (`idleSentence` is for nothing watched at all).
 const FREE_IDLE: Record<FreeReason, () => string> = {
-  [FreeReason.EMPTY_LIST]: () => t.overview_idle_list_empty(),
-  [FreeReason.OFFLINE]: () => t.overview_idle_list_offline(),
+  [FreeReason.EMPTY_LIST]: () => t.overview_points_none_empty(),
+  [FreeReason.OFFLINE]: () => t.overview_points_none_offline(),
 };
 
 export const freeIdleSentence = (facts: PlaceFactsType): string => FREE_IDLE[freeReason(facts)]();

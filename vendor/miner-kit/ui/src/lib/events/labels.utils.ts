@@ -8,6 +8,7 @@ import {
   PLATFORM_MINING_TYPE_FILTERS_AFTER_DROPS,
   PLATFORM_MINING_TYPE_FILTERS_AFTER_POINTS,
   PLATFORM_KIND_GROUP_LABELS,
+  PLATFORM_CAMPAIGN_MINERS_TEXT,
   PLATFORM_MINER_HINTS,
   PLATFORM_MINER_TEXTS,
 } from "../../platform/events";
@@ -51,6 +52,10 @@ export const MINING_BADGE_HINTS: Record<MinerKind, () => string> = {
   [MinerKind.POINTS]: () => t.badge_hint_mining_points(),
   ...PLATFORM_MINER_HINTS,
 };
+
+// ! A group of kinds on one badge is the account's campaign sides together.
+export const miningBadgeText = (kinds: readonly MinerKind[]): string =>
+  kinds.length === 1 ? MINING_BADGE_TEXTS[kinds[0]]() : PLATFORM_CAMPAIGN_MINERS_TEXT();
 
 export type MiningTypeFilterViewType = {
   value: MiningTypeFilterType;

@@ -1,6 +1,8 @@
 import type { AccountSnapshotType } from "../bindings/AccountSnapshotType";
+import type { CampaignType } from "../bindings/CampaignType";
 import { QueueBlock } from "../bindings/QueueBlock";
 import type { TimedDropType } from "../bindings/TimedDropType";
+import { subsRequiredOf } from "../accounts/drops.utils";
 import { campaignIgnored, ignoredRewardIds } from "../accounts/exclusions.utils";
 import { campaignOf } from "./catalogue.svelte";
 import {
@@ -25,6 +27,36 @@ export const minesCampaign = (account: AccountSnapshotType, id: string): boolean
 export const minesDrop = (account: AccountSnapshotType, id: string): boolean =>
   account.slots.some((slot) => slot.drop?.drop_id === id);
 
+// ! The reward a campaign's bar names as in progress: the one a slot farms, or the first not done,
+// or the last once all are; none for a campaign without a counted reward.
+export const currentReward = (
+  account: AccountSnapshotType,
+  rewards: readonly TimedDropType[],
+): TimedDropType | undefined =>
+  rewards.find((drop) => minesDrop(account, drop.id)) ??
+  rewards.find((drop) => {
+    const totals = dropTotals(drop);
+
+    return totals.current < totals.required;
+  }) ??
+  rewards.at(-1);
+
+// ! The rewards a campaign's bars show, the shortest first; an ignored one is left out.
+export const shownRewards = (
+  account: AccountSnapshotType,
+  campaign: CampaignType,
+): TimedDropType[] => {
+  const ignored = ignoredRewardIds(account.settings.exclusions);
+
+  return campaign.drops
+    .filter((drop) => !ignored.includes(drop.id))
+    .toSorted((a, b) => a.required_minutes - b.required_minutes);
+};
+
+// ! What the campaign's whole bar counts: a reward taking a subscription is never earned by watching.
+export const countedRewards = (rewards: readonly TimedDropType[]): TimedDropType[] =>
+  rewards.filter((drop) => !dropNeedsSub(drop));
+
 // ! `claimed` holds the claims made here: the platform's inventory counts them a moment later.
 export const campaignProgress = (
   account: AccountSnapshotType,
@@ -40,7 +72,7 @@ export const campaignProgress = (
       current: 0,
       required: 0,
       minable: false,
-      subRequired: false,
+      subsRequired: 0,
       ready: [],
       linked: undefined,
       setAsideUntil: null,
@@ -97,7 +129,7 @@ export const campaignProgress = (
     current,
     required: totals.reduce((sum, item) => sum + item.required, 0),
     minable: open.some((drop) => !dropClaimable(drop) && dropMinable(drop, account)),
-    subRequired: wanted.length > 0 && wanted.every(dropNeedsSub),
+    subsRequired: wanted.every(dropNeedsSub) ? subsRequiredOf(wanted) : 0,
     ready: waiting,
     linked: campaign.linked,
     setAsideUntil: queued?.set_aside_until ?? null,

@@ -81,9 +81,8 @@
   ],
   "account_refresh": "Obnovit účet nyní",
   "account_remove": "Odebrat tento účet",
-  "account_sync_account": "Posílat statistiky do Kick Alerts",
-  "account_sync_account_hint": "Slouží jen pro vaše statistiky, viditelné pouze vám ve vašem účtu {domain} (doba sledování, Drops, body kanálu), a brzy i pro vaše shrnutí roku, jako {recap}. Odesílají se každých {minutes} minut.",
-  "account_sync_recap": "roční shrnutí Twitche",
+  "account_sync_account": "Synchronizovat s Kick Alerts",
+  "account_sync_account_hint": "Každých {minutes} minut odesílá do vašeho účtu {domain}, co tento účet dělá (jeho stav, co sleduje, postup jeho kampaní a jeho problémy), a jeho statistiky (doba sledování, Drops, body kanálu). Vidíte to jen vy, v „**Moje minery**“ a v {extension}rozšíření{extension}; odtud nelze nic ovládat.",
   "account_slots_title": "Kanály sledované současně",
   "account_state_paused_hint": "Účet je pozastavený: nic nesleduje a nic nezískává. Jeho nastavení zůstává zachováno.",
   "account_state_running_hint": "Účet farmí se svým nastavením. Pozastavení zastaví vše: dropy, body kanálu i úroveň a její výzvy.",
@@ -204,8 +203,23 @@
   "campaign_prioritize": "Farmit přednostně",
   "campaign_prioritizing": "Přednostně se farmí…",
   "campaign_progress": "{current}/{required} min",
+  "reward_open_campaign": "Otevřít {campaign}",
+  "campaign_step": "Krok {current} z {total}: {reward}",
+  "campaign_step_short": "Krok {current}/{total}",
+  "reward_segment_after": "Následuje po {reward}",
   "progress_done": "Hotovo",
   "campaign_progress_sub_required": "Vyžaduje předplatné",
+  "campaign_progress_subs_required": [
+    {
+      "declarations": ["input count", "input formattedCount", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Vyžaduje {formattedCount} předplatné",
+        "countPlural=few": "Vyžaduje {formattedCount} předplatná",
+        "countPlural=*": "Vyžaduje {formattedCount} předplatných"
+      }
+    }
+  ],
   "campaign_selecting": "Připíná se…",
   "campaign_state_claim_failed": "Vyzvednutí selhalo",
   "campaign_state_claimed_linked": "Propojeno a vyzvednuto",
@@ -213,12 +227,23 @@
   "campaign_state_done_not_linked": "**100 %** · nepropojeno",
   "campaign_notice_unlinked_done": "{drop} je hotový, ale nelze ho vyzvednout: propojte účet vydavatele.",
   "campaign_notice_unlinked_mining": "Účet vydavatele není propojen: dropy nelze vyzvednout.",
+  "campaign_rewards_toggle": "Podrobnosti odměn",
   "campaign_state_filtered": "Vyloučeno pravidlem",
   "campaign_state_lane_off": "Vypnuto v pořadí farmění",
   "campaign_state_not_active": "Neprobíhá",
   "campaign_state_unfinishable": "Nestihne se dokončit",
   "campaign_state_waiting": "Další odměna později",
-  "campaign_time_left": "zbývá {remainingTime}",
+  "campaign_time_left": [
+    {
+      "declarations": ["input count", "input remainingTime", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "zbývá {remainingTime}",
+        "countPlural=few": "zbývají {remainingTime}",
+        "countPlural=*": "zbývá {remainingTime}"
+      }
+    }
+  ],
   "campaign_unselecting": "Odepíná se…",
   "campaign_view_category": "Zobrazit kategorii",
   "campaign_view_details": "Zobrazit podrobnosti",
@@ -342,6 +367,23 @@
       }
     }
   ],
+  "change_streamers_removed": "Kanály odebrány",
+  "change_streamers_removed_detail": [
+    {
+      "declarations": [
+        "input count",
+        "input streamerCount",
+        "input account",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Odebrán {streamerCount} kanál ze seznamu účtu {account}.",
+        "countPlural=few": "Odebrány {streamerCount} kanály ze seznamu účtu {account}.",
+        "countPlural=*": "Odebráno {streamerCount} kanálů ze seznamu účtu {account}."
+      }
+    }
+  ],
   "change_streamers_imported": "Kanály importovány",
   "change_streamers_imported_detail": [
     {
@@ -419,9 +461,7 @@
   "common_saving": "Ukládá se…",
   "common_search": "Hledat",
   "common_select_all": "Vybrat vše",
-  "common_select_all_count": "Vybrat vše ({itemCount})",
   "common_select_none": "Zrušit výběr",
-  "common_select_none_count": "Zrušit výběr ({itemCount})",
   "common_selected_count": "Vybráno: {selectedCount} / {total}",
   "common_testing": "Testuje se…",
   "common_up": "Posunout nahoru",
@@ -442,6 +482,18 @@
   "confirm_remove_category_title": "Odebrat tuto prioritní kategorii?",
   "confirm_remove_setup_streamer_text": "{streamer} odchází ze seznamu: tento účet ho nebude sledovat kvůli bodům kanálu.",
   "confirm_remove_streamer_text": "Tento účet už nebude sledovat {streamer} kvůli bodům kanálu a jeho možnosti se ztratí.",
+  "confirm_remove_streamers_title": "Odebrat tyto kanály?",
+  "confirm_remove_streamers_text": [
+    {
+      "declarations": ["input count", "input streamerCount", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Tento účet už nebude sledovat {streamerCount} kanál kvůli bodům kanálu a jeho možnosti se ztratí.",
+        "countPlural=few": "Tento účet už nebude sledovat {streamerCount} kanály kvůli bodům kanálu a jejich možnosti se ztratí.",
+        "countPlural=*": "Tento účet už nebude sledovat {streamerCount} kanálů kvůli bodům kanálu a jejich možnosti se ztratí."
+      }
+    }
+  ],
   "confirm_remove_milestone_title": "Odebrat tento cíl?",
   "confirm_remove_milestone_text": "{streamer} přijde o tento cíl: {milestone}.",
   "confirm_remove_streamer_title": "Odebrat tento kanál?",
@@ -451,13 +503,28 @@
   "login_connect_title": "Přes Miner Connect",
   "login_connect_intro": "Nainstalujte Miner Connect a pak klikněte na „{button}“: otevře se kick.com a Miner Connect nabídne odeslání účtu, ke kterému jste přihlášeni.",
   "login_connect_button": "Přidat přes Miner Connect",
-  "login_connect_userscript": "Uživatelský skript",
-  "login_connect_userscript_hint": "Uživatelský skript běží v Tampermonkey, ScriptCat, Violentmonkey nebo jakémkoli jiném správci uživatelských skriptů.",
-  "login_connect_cookie_hint": "Nebo ho zkopírujte sami: na kick.com otevřete vývojářské nástroje prohlížeče, pak „**Application**“ › „**Cookies**“ („**Storage**“ › „**Cookies**“ ve Firefoxu), a vložte hodnotu cookie {cookie} do pole pro token. Tento token dává přístup k vašemu účtu Kick: dejte ho jen svému vlastnímu Kick Miner.",
   "login_connect_waiting": "kick.com je otevřený: odešlete účet z Miner Connect.",
   "login_connect_https_only": "Tato stránka je otevřená přes obyčejné HTTP v síti: relaci by šlo cestou přečíst. Otevřete ji na její adrese https:// nebo na tomto počítači, nebo vložte token zkopírovaný tlačítkem „{copy}“ z Miner Connect.",
   "login_connect_plain_behind": "Kick Miner stojí za touto stránkou přes obyčejné HTTP (proxy mezi nimi neuvádí, že je spojení HTTPS): relaci by šlo cestou přečíst. Vložte token zkopírovaný tlačítkem „{copy}“ z Miner Connect.",
-  "login_paste_title": "Nebo vložte token",
+  "login_cookie_editor_title": "Přes Cookie-Editor",
+  "cookie_tutorial_intro": "Nainstalujte Cookie-Editor, pak na kick.com, kde jste přihlášeni, jím zkopírujte hodnotu cookie {cookie} a vložte ji sem.",
+  "cookie_tutorial_step_toolbar": "Otevřete {site} a přihlaste se",
+  "cookie_tutorial_step_permission": "Udělte Cookie-Editoru přístup",
+  "cookie_tutorial_step_cookie_row": "Najděte {cookie}",
+  "cookie_tutorial_step_copy": "Zkopírujte jeho hodnotu",
+  "cookie_tutorial_step_paste": "Vložte ji sem",
+  "cookie_tutorial_guide_install_permissions_note": "Toto rozšíření může: Číst a měnit všechna vaše data na všech webech.",
+  "cookie_tutorial_guide_access_permissions_note": "Cookie-Editor požádal o další oprávnění. Mohl by: Přistupovat k datům na {site} a měnit je.",
+  "cookie_tutorial_guide_no_permission": "Nemáte oprávnění potřebné ke čtení cookies této stránky.",
+  "cookie_tutorial_guide_request_permission_for": "Požádat o oprávnění pro…",
+  "cookie_tutorial_guide_this_site": "Tento web",
+  "cookie_tutorial_guide_all_sites": "Všechny weby",
+  "cookie_tutorial_guide_allow": "Povolit",
+  "cookie_tutorial_guide_decline": "Odmítnout",
+  "cookie_tutorial_guide_search_placeholder": "Hledat",
+  "cookie_tutorial_guide_value_label": "Hodnota",
+  "cookie_tutorial_guide_copied": "Zkopírováno",
+  "cookie_tutorial_guide_note": "Věrná rekonstrukce okna Cookie-Editoru, nikoli jeho záznam.",
   "login_ways_or": "nebo",
   "login_extension_guide_steps_chrome": "Kroky pro Chrome",
   "login_extension_guide_steps_firefox": "Kroky pro Firefox",
@@ -1182,7 +1249,6 @@
   "lock_via_proxy": "Přihlášení řeší vaše proxy",
   "lock_warning_message": "Zamčení za {lockTime}: pohněte myší nebo klikněte, aby aplikace zůstala odemčená",
   "lock_warning_message_a11y": "Aplikace se brzy zamkne.",
-  "login_paste_intro": "Zkopírujte ho na kick.com tlačítkem „{copy}“ z Miner Connect.",
   "login_extension_guide_toggle": "Ukažte mi to krok za krokem",
   "login_extension_guide_step_store": "Nainstalujte {name} z obchodu svého prohlížeče",
   "login_extension_guide_step_confirm": "Potvrďte instalaci",
@@ -1191,29 +1257,17 @@
   "login_extension_guide_permissions_note": "Může: číst a měnit vaše data na kick.com",
   "login_extension_guide_note": "Skutečné okno rozšíření; prohlížeč kolem je kresba.",
   "extension_store_summary": "Přidejte jedním kliknutím účet kick.com, ke kterému jste přihlášeni, do svého Kick Miner, nebo zkopírujte jeho token relace.",
-  "extension_userscript_summary": "Přidejte jedním kliknutím účet kick.com, ke kterému jste přihlášeni, do svého Kick Miner.",
   "extension_token_label": "Token relace {platform}",
   "extension_token_hint": "Tento token dává přístup k vašemu účtu {platform}: dejte ho jen svému vlastnímu {miner}.",
   "extension_show": "Zobrazit",
-  "extension_hide": "Skrýt",
-  "extension_full_address": "Zobrazit celou adresu",
-  "extension_short_address": "Zkrátit adresu",
   "extension_copy": "Kopírovat",
-  "extension_copied": "Zkopírováno",
   "extension_send": "Odeslat do aplikace {miner}",
-  "extension_sending": "Odesílání…",
   "extension_handoff_question": "Odeslat tento účet {platform} do {miner} na **{address}**?",
   "extension_handoff_check": "Odešlete ho, jen pokud jste právě klikli na „**Přidat přes Miner Connect**“ ve svém vlastním {miner}.",
-  "extension_handoff_invalid": "Tento odkaz Miner Connect není platný: nic nebylo odesláno.",
   "extension_handoff_expired": "Platnost tohoto odkazu vypršela nebo už byl použit: v {miner} znovu klikněte na „**Přidat přes Miner Connect**“.",
-  "extension_handoff_update_required": "{miner} odeslal něco novějšího, než tomuto rozšíření rozumí: aktualizujte rozšíření a zkuste to znovu.",
   "extension_https_only": "{miner} přijímá účet jedním kliknutím jen přes HTTPS nebo na tomtéž počítači: zkopírujte token a vložte ho do {miner}.",
-  "extension_reload": "Znovu načíst stránku",
   "extension_result_unreachable": "{miner} na **{address}** neodpovídá: nechte v {miner} otevřené „**Přidat účet**“ a zkuste to znovu.",
   "extension_cancel": "Zrušit",
-  "extension_close": "Zavřít",
-  "extension_userscript_unreadable": "Na této stránce nelze přečíst žádnou relaci {site}. Odhlášeni? Přihlaste se a stránku obnovte. Už přihlášeni? {site} tu skrývá relaci před skripty: použijte raději rozšíření Miner Connect.",
-  "extension_get_extension": "Nainstalovat rozšíření",
   "extension_permission_denied": "Bez vašeho svolení pro **{address}** se rozšíření k {miner} nedostane: nic nebylo odesláno.",
   "extension_result_added": "Účet odeslán: objeví se v {miner}.",
   "extension_result_invalid_token": "{platform} tento token odmítl: znovu se přihlaste ke {site} a pak v {miner} znovu klikněte na „**Přidat přes Miner Connect**“.",
@@ -1399,8 +1453,20 @@
   "points_first_add": "Vyhledejte kanál podle jména.",
   "points_first_import": "Kanály, které tento účet sleduje, kanály jiného účtu nebo vložený seznam.",
   "channel_points_checking": "Ověřuje se…",
-  "channel_points_edit_selected": "Upravit ({selectedCount})",
   "channel_points_edit_none": "Nejdřív zaškrtněte kanály, které chcete upravit.",
+  "channel_points_selected_count": [
+    {
+      "declarations": ["input count", "input formattedCount", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Vybrán {formattedCount} kanál",
+        "countPlural=few": "Vybrány {formattedCount} kanály",
+        "countPlural=*": "Vybráno {formattedCount} kanálů"
+      }
+    }
+  ],
+  "channel_points_selected_none": "Není vybrán žádný kanál",
+  "channel_points_remove_none": "Nejdřív zaškrtněte kanály, které chcete odebrat.",
   "channel_points_group_hint": "Použijí se jen možnosti, které změníte; možnost označená jako „{mixed}“ si u každého kanálu ponechá jeho hodnotu, dokud ji nezměníte.",
   "channel_points_group_title": "Upravit výběr",
   "channel_points_import": "Importovat",
@@ -1531,6 +1597,7 @@
   "reward_kind_item": "Herní předmět",
   "reward_kind_item_hint": "Předmět doručený přímo do hry dané kategorie.",
   "reward_state_claimed": "Vyzvednuto",
+  "reward_state_waiting": "Čeká",
   "reward_state_owned": "Získáno",
   "reward_state_ready": "K vyzvednutí",
   "reward_unignore": "Znovu farmit tento předmět",
@@ -1629,8 +1696,16 @@
   "remote_access_load_failed": "Stav vzdáleného přístupu se nepodařilo načíst.",
   "settings_remote_access_hint": "Zpřístupní ovládací panel této aplikace i mimo vaši síť, přes Cloudflare nebo Tailscale.",
   "settings_account_sent_hint": "Jméno a ID každého účtu se odesílají vždy; přepínač „{setting}“ u každého účtu přidává jeho statistiky a to, co farmí. Tato data jsou zcela soukromá: přístup k nim máte jen vy.",
+  "settings_miner_name": "Název zobrazený v Kick Alerts",
+  "settings_miner_name_hint": "Název zobrazený v „**Moje minery**“ na {domain} a v oznámeních. Výchozí je typ instalace: nikdy název počítače.",
+  "settings_miner_name_default": "Prázdné: {name}.",
   "settings_start_minimized": "Spustit minimalizovaně v liště",
   "settings_start_minimized_hint": "Okno zůstane po spuštění skryté; otevřete ho ikonou v liště.",
+  "settings_interface_scale": "Velikost rozhraní",
+  "settings_interface_scale_hint": "Zvětší nebo zmenší veškerý obsah okna.",
+  "interface_scale_bigger": "Větší",
+  "interface_scale_smaller": "Menší",
+  "interface_scale_reset": "Výchozí velikost",
   "settings_system_notifications": "Oznámení na ploše",
   "settings_telegram": "Bot pro Telegram",
   "settings_telegram_chat": "ID chatu",
@@ -1733,11 +1808,8 @@
   "time_in_seconds": "za {secondsCount} s",
   "time_minutes_ago": "před {minutesCount} min",
   "time_seconds_ago": "před {secondsCount} s",
-  "timeline_ends_on": "končí {date} v {endTime}",
-  "timeline_ends_today": "končí dnes v {endTime}",
   "timeline_left": "zbývá {remainingTime}",
   "timeline_now": "Teď {nowTime}",
-  "timeline_until": "do {date}",
   "timeline_zoom": "Přiblížení",
   "timeline_zoom_day": "24 hodin",
   "timeline_zoom_three_days": "3 dny",
@@ -2219,6 +2291,8 @@
   "overview_idle_drops": "Zatím není co sledovat: žádná kampaň Drops nemá kanál naživo.",
   "overview_idle_list_empty": "Není co sledovat: váš seznam kanálů je prázdný.",
   "overview_idle_list_offline": "Zatím není co sledovat: žádný kanál z vašeho seznamu nevysílá.",
+  "overview_points_none_empty": "Žádný kanál pro body kanálu: váš seznam kanálů je prázdný.",
+  "overview_points_none_offline": "Zatím žádný kanál pro body kanálu: žádný kanál z vašeho seznamu nevysílá.",
   "overview_manage_order": "Spravovat pořadí",
   "overview_more_info": "Další informace",
   "overview_next": "Potom",
@@ -2352,6 +2426,7 @@
   "overview_waiting": "Čekají na místo",
   "overview_why": "Proč?",
   "overview_why_campaign": "Proč tato kampaň",
+  "overview_why_reward": "Proč tato odměna",
   "overview_why_delays": "Co ji zdržuje",
   "overview_your_channels": "Vaše kanály",
   "pin_hint_not_pinned": "Řádek, který bere jen připnuté kampaně, ji vynechá: připněte ji, abyste ji farmili",
@@ -2463,7 +2538,7 @@
   "home_import_skipped": "Nejsou mezi vybranými účty, vynecháno: {names}.",
   "home_import_title": "Importovat nastavení",
   "home_more_actions": "Další akce",
-  "home_select": "Vybrat / Upravit",
+  "selection_start": "Vybrat / Upravit",
   "home_select_account": "Vybrat {account}",
   "home_selected_count": [
     {
@@ -2477,10 +2552,10 @@
     }
   ],
   "home_selected_none": "Není vybrán žádný účet",
-  "home_selection_actions": "Akce s výběrem",
-  "home_selection_done": "Hotovo",
+  "selection_actions": "Akce s výběrem",
+  "selection_done": "Hotovo",
   "home_sync_count": "Z {account} je už posílá {syncedCount} z {accountCount}.",
-  "home_sync_hint": "Synchronizovaný účet posílá každých {minutes} minut své statistiky na váš účet {domain}: dobu sledování, Dropy a body kanálu, viditelné jen pro vás.",
+  "home_sync_hint": "Synchronizovaný účet odesílá každých {minutes} minut do vašeho účtu {domain}, co dělá (svůj stav, co sleduje, své kampaně a problémy), a své statistiky (doba sledování, Drops, body kanálu), viditelné jen pro vás.",
   "home_sync_off": "Přestat synchronizovat",
   "home_sync_on": "Synchronizovat",
   "home_sync_title": "Synchronizovat s Kick Alerts",

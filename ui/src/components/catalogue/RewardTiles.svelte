@@ -32,9 +32,13 @@
     onclaim?: (instanceId: string) => Promise<boolean>;
     onignore?: (dropId: string, ignored: boolean) => Promise<unknown>;
     mined: (dropId: string) => boolean;
+    // ! The reward the sheet was opened from (its row elsewhere): marked, and scrolled to.
+    highlight: string | null;
   };
 
-  let { campaign, ignored, onclaim, onignore, mined }: RewardTilesPropsType = $props();
+  let { campaign, ignored, onclaim, onignore, mined, highlight }: RewardTilesPropsType = $props();
+
+  const reveal = (tile: HTMLElement): void => tile.scrollIntoView({ block: "nearest" });
 
   let claiming = $state<string | null>(null);
   let claimedHere = $state<string[]>([]);
@@ -119,7 +123,11 @@
         "group flex flex-col overflow-hidden rounded-md bg-background ring-1 ring-border",
         state === RewardState.CLAIMED && "ring-success-emphasis/60",
         state === RewardState.READY && "ring-2 ring-primary",
+        highlight === d.id && "bg-primary/10 ring-2 ring-primary",
       )}
+      data-reward-tile={d.id}
+      data-reward-highlight={highlight === d.id ? "" : undefined}
+      {@attach highlight === d.id && reveal}
     >
       <span class="relative grid aspect-square place-items-center bg-muted text-muted-foreground">
         {#if benefit && showImage(benefit.image_url)}<img

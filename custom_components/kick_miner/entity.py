@@ -9,10 +9,8 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .api import AccountSnapshot
-from .const import DOMAIN, MANUFACTURER
+from .const import ACCOUNT_MANUFACTURER, ACCOUNT_MODEL, DOMAIN
 from .coordinator import KickMinerConfigEntry, KickMinerCoordinator
-
-ACCOUNT_MODEL = "Kick account"
 
 
 class KickMinerEntity(CoordinatorEntity[KickMinerCoordinator]):
@@ -38,9 +36,9 @@ class KickMinerAccountEntity(CoordinatorEntity[KickMinerCoordinator]):
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, self.account_id)},
             name=account["display_name"],
-            manufacturer=MANUFACTURER,
+            manufacturer=ACCOUNT_MANUFACTURER,
             model=ACCOUNT_MODEL,
-            configuration_url=coordinator.client.url,
+            configuration_url=f"https://kick.com/{account['login']}",
             via_device_id=coordinator.miner_device_id,
         )
 

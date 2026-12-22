@@ -8,12 +8,13 @@
   import {
     accountStateHint,
     accountStateLabel,
-    activeMiners,
+    activeMinerGroups,
   } from "../../lib/accounts/accounts.utils";
   import type { AccountSnapshotType } from "../../lib/bindings/AccountSnapshotType";
+  import { MINER_ICONS, MINER_MEANINGS } from "../../lib/events/events.constants";
+  import { MINING_BADGE_HINTS, miningBadgeText } from "../../lib/events/labels.utils";
   import { ticker } from "../../lib/state/ticker.svelte";
   import Badge from "./Badge.svelte";
-  import MiningBadge from "./MiningBadge.svelte";
 
   type AccountStatusBadgesPropsType = { account: AccountSnapshotType };
 
@@ -21,15 +22,21 @@
 
   const current = $derived(accountState(account, ticker.now));
 
-  const miners = $derived(current === AccountState.PAUSED ? [] : activeMiners(account));
+  const miners = $derived(current === AccountState.PAUSED ? [] : activeMinerGroups(account));
 </script>
 
-{#each miners as kind (kind)}<MiningBadge {kind} />{/each}
+{#each miners as kinds (kinds.join())}<Badge
+    text={miningBadgeText(kinds)}
+    meaning={MINER_MEANINGS[kinds[0]]}
+    icon={MINER_ICONS[kinds[0]]}
+    hint={kinds.map((kind) => MINING_BADGE_HINTS[kind]())}
+  />{/each}
 {#if miners.length === 0 || current === AccountState.ERROR || current === AccountState.WARNING}
   <Badge
     text={accountStateLabel(account, current, ticker.now)}
     meaning={ACCOUNT_STATE_MEANINGS[current]}
     icon={ACCOUNT_STATE_ICONS[current]}
     hint={accountStateHint(account, current, ticker.now)}
+    wraps
   />
 {/if}

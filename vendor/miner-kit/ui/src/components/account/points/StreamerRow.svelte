@@ -27,6 +27,7 @@
   import Tip from "../../ui/Tip.svelte";
   import CategoryName from "../../ui/CategoryName.svelte";
   import ViewerCount from "../../ui/ViewerCount.svelte";
+  import { measureNatural } from "../../ui/natural-width.utils";
   import { AvatarSize, PictureExemption, ThumbSize } from "../../ui/picture.constants";
   import { BadgeMeaning } from "../../../lib/badge-meanings.constants";
   import { BalanceAlign } from "../../ui/ui.constants";
@@ -39,7 +40,7 @@
     channel: ChannelType | undefined;
     view: StreamerViewType | undefined;
     beside: boolean;
-    onmeasure: (login: string, fits: boolean | null) => void;
+    onmeasure: (login: string, fits: boolean) => void;
   };
 
   let { account, streamer, channel, view, beside, onmeasure }: StreamerRowPropsType = $props();
@@ -63,19 +64,6 @@
   ];
   const cut = $derived(nameWidth > nameRoom);
 
-  // ! Synchronous: the line goes back to its width before the browser paints.
-  const naturalWidth = (line: HTMLElement): number => {
-    const width = line.style.width;
-
-    line.style.width = "max-content";
-
-    const natural = line.offsetWidth;
-
-    line.style.width = width;
-
-    return natural;
-  };
-
   // ! The list picks one placement for every row: each row reports whether its lines at their natural width and its balance fit side by side.
   $effect(() => {
     const login = streamer.login;
@@ -86,13 +74,16 @@
       return;
     }
 
-    const lines = Math.max(naturalWidth(nameLine), naturalWidth(metaLine));
-    const gap = parseFloat(getComputedStyle(content).columnGap);
-    const need = column.offsetLeft + lines + (balanceWidth > 0 ? gap + balanceWidth : 0);
+    const [box, text, title, meta] = [content, column, nameLine, metaLine];
+    const [room, balanceRoom] = [rowWidth, balanceWidth];
 
-    onmeasure(login, need <= rowWidth);
+    return measureNatural([title, meta], () => {
+      const lines = Math.max(title.offsetWidth, meta.offsetWidth);
+      const gap = parseFloat(getComputedStyle(box).columnGap);
+      const need = text.offsetLeft + lines + (balanceRoom > 0 ? gap + balanceRoom : 0);
 
-    return () => onmeasure(login, null);
+      return () => onmeasure(login, need <= room);
+    });
   });
 </script>
 

@@ -15,6 +15,7 @@ use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
 use zeroize::Zeroizing;
 
+use super::miner_name::{MinerName, MinerNameView, NameError};
 use super::site_events::{SiteEvent, SiteEvents};
 use super::stats::{ClaimEntry, SqliteStatsQueue, Stats, StatsEntry, StatsOwner};
 use super::status::{ElsewhereNotice, Heartbeat, StatusSource};
@@ -153,6 +154,9 @@ pub struct AccountView<P> {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub profile: Option<AccountProfile>,
+    // ! This installation's name on the site, and the default the API gave it.
+    #[serde(default)]
+    pub miner_name: MinerNameView,
 }
 
 // ! The profile shown, with its picture's address on the site: a picture that did not change there
@@ -169,6 +173,7 @@ impl<P> Default for AccountView<P> {
             sync_minutes: SYNC_INTERVAL.as_secs() / 60,
             sign_in: None,
             profile: None,
+            miner_name: MinerNameView::default(),
         }
     }
 }
@@ -282,6 +287,7 @@ pub struct Link<S, P> {
     owner: StatsOwner,
     // ! Kept across locks: the heartbeat of each unlock empties it.
     site_events: SiteEvents,
+    name: MinerName,
     // ! Whether the product API now knows this app as signed in: a list it reads
     // (`Feed::wake`) is read again at each change, under the caller's new allowance.
     signed_in: watch::Sender<bool>,
@@ -297,6 +303,7 @@ impl<S: LinkStore, P: Clone + Send + 'static> Link<S, P> {
         changed: Arc<Notify>,
     ) -> Arc<Self> {
         let route = std::mem::take(&mut config.route);
+        let name = MinerName::new(store.clone());
 
         Arc::new(Self {
             config,
@@ -313,6 +320,7 @@ impl<S: LinkStore, P: Clone + Send + 'static> Link<S, P> {
             profile: Mutex::new(None),
             owner: StatsOwner::default(),
             site_events: SiteEvents::new(),
+            name,
             signed_in: watch::Sender::new(false),
         })
     }
@@ -393,6 +401,17 @@ impl<S: LinkStore, P: Clone + Send + 'static> Link<S, P> {
         self.site_events.clone()
     }
 
+    // ! Kept at once, sent with the next live status, which leaves early for it. `None` or a
+    // blank name goes back to the default one.
+    pub fn set_miner_name(&self, value: Option<&str>) -> Result<(), NameError> {
+        if self.name.set(value, Timestamp::now())? {
+            self.site_events.wake();
+            self.changed.notify_waiters();
+        }
+
+        Ok(())
+    }
+
     // ! Called once the vault is unlocked; `last_catalogue_at` dates the
     // catalogue kept from the last start, for the « unreachable » banner;
     // `accounts` lists the accounts for the live status.
@@ -444,14 +463,16 @@ impl<S: LinkStore, P: Clone + Send + 'static> Link<S, P> {
             session.clone(),
             accounts,
             self.site_events.clone(),
+            self.name.clone(),
             self.app.app.version,
             self.started_at,
         );
         let heartbeat = tokio::spawn({
             let live_status = live_status.clone();
+            let changed = self.changed.clone();
             let cancel = cancel.clone();
 
-            async move { live_status.run(cancel).await }
+            async move { live_status.run(changed, cancel).await }
         });
 
         tokio::spawn(
@@ -598,6 +619,7 @@ impl<S: LinkStore, P: Clone + Send + 'static> Link<S, P> {
         AccountView {
             connection,
             sync_minutes: SYNC_INTERVAL.as_secs() / 60,
+            miner_name: self.name.view(),
             sign_in: locked(&self.sign_in)
                 .as_ref()
                 .and_then(|flow| flow.view.clone()),

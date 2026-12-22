@@ -48,7 +48,5 @@ export const RELEASES_URL = `${REPO_URL}/releases`;
 export const DISCORD_URL = "https://discord.gg/support-bots-891685895781113886";
 export const SUPPORT_SERVER_NAME = "Support Bots Alerts";
 export const TOPGG_URL = "https://top.gg";
-// ! What the per-account stats card compares the coming year-end recap to.
-export const TWITCH_ANNUAL_RECAP_URL = "https://www.twitch.tv/annual-recap";
 export const DISCORD_NAME = "Discord";
 export const GITHUB_NAME = "GitHub";

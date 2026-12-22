@@ -1,25 +1,16 @@
 <script lang="ts">
-  import { type Snippet, untrack } from "svelte";
+  import type { Snippet } from "svelte";
 
   import EmptyState from "./ui/EmptyState.svelte";
   import Notice from "./ui/Notice.svelte";
   import { NoticeTone } from "./ui/ui.constants";
-  import { Skeleton } from "$lib/components/ui/skeleton";
-  import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-  } from "$lib/components/ui/table";
   import { saveJournalFile } from "../lib/api/client";
   import { isTauri } from "../lib/api/tauri";
   import type { EventKind } from "../lib/bindings/EventKind";
   import type { MinerEventType } from "../lib/bindings/MinerEventType";
   import { LogLevel } from "../lib/bindings/LogLevel";
   import type { RequestKind } from "../lib/bindings/RequestKind";
-  import { ensureChannels, knownChannels } from "../lib/channels/channels.svelte";
+  import { knownChannels } from "../lib/channels/channels.svelte";
   import { catalogueCategory } from "../lib/catalogue/categories.utils";
   import { describeError } from "../lib/errors/errors.utils";
   import { EVENT_ICONS, MINING_TYPE_ALL, MINING_TYPE_PARAM } from "../lib/events/events.constants";
@@ -29,7 +20,7 @@
     KIND_GROUP_LABELS,
   } from "../lib/events/labels.utils";
   import { kindGroupsOf } from "../lib/events/events.utils";
-  import { shownEvent, unnamedChannels } from "../lib/events/shown.svelte";
+  import { shownEvent } from "../lib/events/shown.svelte";
   import { t } from "../lib/i18n/i18n.svelte";
   import { JournalFeed } from "../lib/journal/journal-feed.svelte";
   import {
@@ -68,13 +59,7 @@
   import { code, linkMarker, plainText, richPlainText, strong } from "../lib/text.utils";
   import { historyView } from "../lib/events/detail.utils";
   import { timePreferences } from "../lib/time/time.svelte";
-  import {
-    HISTORY_EVENT_MIN_WIDTH_PX,
-    HISTORY_MORE_SKELETON_ROWS,
-    HISTORY_SKELETON_ROWS,
-  } from "./history.constants";
-  import HistoryEvent from "./HistoryEvent.svelte";
-  import TechnicalRow from "./journal/TechnicalRow.svelte";
+  import JournalTable from "./journal/JournalTable.svelte";
   import CopyMenu from "./journal/CopyMenu.svelte";
   import LoadMoreSentinel from "./ui/LoadMoreSentinel.svelte";
   import MultiSelect from "./ui/MultiSelect.svelte";
@@ -262,59 +247,6 @@
       exporting = false;
     }
   };
-
-  $effect(() => {
-    ensureChannels(unnamedChannels(feed.events));
-  });
-
-  let room = $state(0);
-  let table = $state<HTMLTableElement | null>(null);
-  let eventHead = $state<HTMLTableCellElement | null>(null);
-  // ! Every column but the event sizes to its content, so the table's need is measured while it shows and kept while the cards do.
-  let tableNeed = $state(0);
-  const tableFits = $derived(room >= tableNeed);
-
-  // ! The entries the list holds, unchanged by a refresh that reads the same ones again (every
-  // few seconds on the technical tab): a list mounted again then would drop a card's focus,
-  // selection and open tip each time.
-  const shownKeys = $derived(shown.map((entry) => entry.key).join("\n"));
-
-  // ! New content (a filter, new events) may need less room: the table is tried again, and measured before it paints.
-  $effect(() => {
-    void shownKeys;
-
-    untrack(() => {
-      if (!tableFits) {
-        tableNeed = 0;
-      }
-    });
-  });
-
-  // ! Measured on every change of the table's or the event column's size, not only on new
-  // entries: a late font, a name read afterwards or a refreshed technical line widens a column
-  // without changing the list. A table taken off the page reports no size and is not measured.
-  $effect(() => {
-    if (!table || !eventHead) {
-      return;
-    }
-
-    const element = table;
-    const head = eventHead;
-    const observer = new ResizeObserver(() => {
-      if (element.isConnected && head.isConnected) {
-        tableNeed = Math.ceil(
-          element.getBoundingClientRect().width -
-            head.getBoundingClientRect().width +
-            HISTORY_EVENT_MIN_WIDTH_PX,
-        );
-      }
-    });
-
-    observer.observe(element);
-    observer.observe(head);
-
-    return () => observer.disconnect();
-  });
 </script>
 
 <!-- ! The Activity and Technical logs are two separate tabs, each with its own list and
@@ -421,79 +353,8 @@ export/copy: an event and the log line reporting the same fact never show togeth
   </div>
 </div>
 
-{#snippet head()}
-  <TableHeader>
-    <TableRow class="hover:bg-transparent">
-      <TableHead class="pl-0">{t.journal_col_time()}</TableHead>
-      {#if showAccount}<TableHead>{t.journal_col_account()}</TableHead>{/if}
-      <TableHead
-        class="w-full"
-        style="min-width: {HISTORY_EVENT_MIN_WIDTH_PX}px"
-        bind:ref={eventHead}
-      >
-        {technical ? t.journal_col_line() : t.journal_col_event()}
-      </TableHead>
-      {#if technical}
-        <TableHead>{t.journal_col_type()}</TableHead>
-      {:else}
-        <TableHead>{t.journal_col_channel()}</TableHead>
-        <TableHead>{t.journal_col_game()}</TableHead>
-        <TableHead>{t.journal_col_type()}</TableHead>
-        <!-- ! Its name of several words wraps while the table is tight, its chips being narrower. -->
-        <TableHead class="whitespace-normal @5xl:whitespace-nowrap">
-          {t.journal_col_mining_type()}
-        </TableHead>
-      {/if}
-    </TableRow>
-  </TableHeader>
-{/snippet}
-
-{#snippet skeleton(rows: number)}
-  {#each { length: rows }, index (index)}
-    <TableRow class="hover:bg-transparent" aria-hidden="true">
-      <TableCell class="pl-0"><Skeleton class="h-3 w-24" /></TableCell>
-      {#if showAccount}<TableCell><Skeleton class="h-5 w-20 rounded-full" /></TableCell>{/if}
-      <TableCell>
-        <span class="flex items-center gap-2.5">
-          <Skeleton class="size-7 shrink-0 rounded-md" />
-          <Skeleton class="h-3.5 w-2/3" />
-        </span>
-      </TableCell>
-      <TableCell><Skeleton class="h-5 w-24 rounded-full" /></TableCell>
-      {#if !technical}
-        <TableCell><Skeleton class="h-5 w-24 rounded-full" /></TableCell>
-        <TableCell><Skeleton class="h-5 w-20 rounded-full" /></TableCell>
-        <TableCell><Skeleton class="h-5 w-24 rounded-full" /></TableCell>
-      {/if}
-    </TableRow>
-  {/each}
-{/snippet}
-
-{#snippet cardSkeleton(rows: number)}
-  {#each { length: rows }, index (index)}
-    <li class="flex gap-2.5 py-3" aria-hidden="true">
-      <Skeleton class="size-7 shrink-0 rounded-md" />
-      <span class="flex flex-1 flex-col gap-2">
-        <Skeleton class="h-3.5 w-4/5" />
-        <Skeleton class="h-3 w-1/2" />
-      </span>
-    </li>
-  {/each}
-{/snippet}
-
 {#if feed.loading}
-  <div class="@container" bind:clientWidth={room}>
-    {#if tableFits}
-      <Table class="text-hint" bind:ref={table}>
-        {@render head()}
-        <TableBody>{@render skeleton(HISTORY_SKELETON_ROWS)}</TableBody>
-      </Table>
-    {:else}
-      <ul class="flex flex-col divide-y text-hint">
-        {@render cardSkeleton(HISTORY_SKELETON_ROWS)}
-      </ul>
-    {/if}
-  </div>
+  <JournalTable entries={[]} {showAccount} {technical} loading={true} loadingMore={false} />
 {:else if feed.problem}
   <EmptyState title={t.history_load_failed()} text={feed.problem} icon={IconName.ALERT} />
 {:else if shown.length === 0 && technical}
@@ -515,35 +376,13 @@ export/copy: an event and the log line reporting the same fact never show togeth
     />
   </div>
 {:else}
-  <div class="@container" bind:clientWidth={room}>
-    {#if tableFits}
-      <Table class="text-hint" bind:ref={table}>
-        {@render head()}
-        <TableBody>
-          {#each shown as entry (entry.key)}
-            {#if entry.kind === JournalEntryKind.EVENT}
-              <HistoryEvent event={entry.event} {showAccount} wide={true} />
-            {:else}
-              <TechnicalRow {entry} {showAccount} wide={true} />
-            {/if}
-          {/each}
-          {#if feed.loadingMore}{@render skeleton(HISTORY_MORE_SKELETON_ROWS)}{/if}
-        </TableBody>
-      </Table>
-    {:else}
-      <!-- ! Narrower than the table's columns, it would scroll sideways or cut its badges: one card per event. -->
-      <ul class="flex flex-col divide-y text-hint">
-        {#each shown as entry (entry.key)}
-          {#if entry.kind === JournalEntryKind.EVENT}
-            <HistoryEvent event={entry.event} {showAccount} wide={false} />
-          {:else}
-            <TechnicalRow {entry} {showAccount} wide={false} />
-          {/if}
-        {/each}
-        {#if feed.loadingMore}{@render cardSkeleton(HISTORY_MORE_SKELETON_ROWS)}{/if}
-      </ul>
-    {/if}
-  </div>
+  <JournalTable
+    entries={shown}
+    {showAccount}
+    {technical}
+    loading={false}
+    loadingMore={feed.loadingMore}
+  />
   <LoadMoreSentinel
     label={t.history_load_more()}
     busy={feed.loadingMore}

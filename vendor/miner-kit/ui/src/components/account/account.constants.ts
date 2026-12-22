@@ -1,7 +1,5 @@
 import { ImportEntryStatus } from "../../lib/accounts/accounts.constants";
 import { t } from "../../lib/i18n/i18n.svelte";
-import { badgeClasses } from "../ui/badge.constants";
-import { BadgeMeaning } from "../../lib/badge-meanings.constants";
 
 export const QUEUE_PREVIEW = 6;
 export const RECENT_MAX = 12;
@@ -11,13 +9,14 @@ export const PROXY_EXAMPLE = "socks5://user:pass@host:1080";
 export const STREAMER_BOX_CLASS =
   "border-muted-foreground bg-card data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary data-[state=indeterminate]:text-primary-foreground";
 
+// ! A pasted entry shows as a channel once found, as anywhere else; only its state tints it.
 export const IMPORT_ENTRY_CLASSES: Record<ImportEntryStatus, string> = {
-  [ImportEntryStatus.PENDING]: "border-dashed border-input text-muted-foreground",
-  [ImportEntryStatus.FOUND]: badgeClasses(BadgeMeaning.DONE),
-  [ImportEntryStatus.ALREADY]: badgeClasses(BadgeMeaning.OFF),
-  [ImportEntryStatus.MISSING]: badgeClasses(BadgeMeaning.ERROR),
-  [ImportEntryStatus.UNCHECKED]: badgeClasses(BadgeMeaning.ATTENTION),
-  [ImportEntryStatus.INVALID]: badgeClasses(BadgeMeaning.ERROR),
+  [ImportEntryStatus.PENDING]: "text-muted-foreground",
+  [ImportEntryStatus.FOUND]: "",
+  [ImportEntryStatus.ALREADY]: "opacity-60",
+  [ImportEntryStatus.MISSING]: "text-destructive-foreground",
+  [ImportEntryStatus.UNCHECKED]: "text-warning-foreground",
+  [ImportEntryStatus.INVALID]: "text-destructive-foreground",
 };
 
 export const IMPORT_ENTRY_TITLES: Record<ImportEntryStatus, (() => string) | null> = {

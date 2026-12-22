@@ -7,7 +7,9 @@
   import type { ChannelType } from "../../../lib/bindings/ChannelType";
   import type { StreamerSettingsType } from "../../../lib/bindings/StreamerSettingsType";
   import { t } from "../../../lib/i18n/i18n.svelte";
-  import StreamerChip from "../../accounts/StreamerChip.svelte";
+  import { isLive } from "../../../lib/channels/channels.svelte";
+  import ChannelLink from "../../ui/ChannelLink.svelte";
+  import { AvatarSize } from "../../ui/picture.constants";
   import Dialog from "../../ui/Dialog.svelte";
   import OverflowNames from "../../ui/OverflowNames.svelte";
   import RichText from "../../ui/RichText.svelte";
@@ -96,10 +98,18 @@
         title={t.account_points_streamers()}
         key={(streamer) => streamer.login}
         words={(streamer) => [streamer.login, channelOf(streamer.login)?.display_name ?? ""]}
-        class="items-center gap-1.5"
+        class="gap-x-4 gap-y-2 text-hint"
+        itemClass="min-w-0"
       >
         {#snippet item(streamer)}
-          <StreamerChip login={streamer.login} channel={channelOf(streamer.login)} />
+          {@const channel = channelOf(streamer.login)}
+          <ChannelLink
+            login={streamer.login}
+            name={channel?.display_name ?? streamer.login}
+            avatar={channel?.avatar_url}
+            size={AvatarSize.SM}
+            live={isLive(streamer.login)}
+          />
         {/snippet}
       </OverflowNames>
       <p class="text-hint text-muted-foreground">

@@ -40,6 +40,7 @@ class Channel(TypedDict):
     display_name: str
     avatar_url: NotRequired[str]
     live: bool
+    viewers: NotRequired[int]
     category: NotRequired[Category]
 
 
@@ -74,16 +75,20 @@ class StreamerView(TypedDict):
     channel: NotRequired[Channel]
     points: PointsState
     watching: bool
+    paused: NotRequired[str]
 
 
 class QueueItem(TypedDict):
     campaign_id: str
+    name: NotRequired[str]
+    category: NotRequired[Category]
     reason: str
     live_channels: int
     remaining_minutes: int
     ends_at: str
     linked: bool | None
     blocked: NotRequired[str]
+    expected_start: NotRequired[str]
 
 
 class DropState(TypedDict):
@@ -156,6 +161,7 @@ class Snapshot(TypedDict):
     accounts: list[AccountSnapshot]
     catalog: CatalogView
     vault: VaultStatus
+    recent_events: list[MinerEvent]
     kick_login: dict[str, Any]
 
 
@@ -177,6 +183,7 @@ class CampaignSummary(TypedDict):
     required_minutes: dict[str, int]
     drop_names: dict[str, str]
     link_url: str | None
+    starts_at: str | None
 
 
 class KickMinerError(Exception):
@@ -325,6 +332,7 @@ class KickMinerClient:
                     drop["id"]: drop["name"] for drop in campaign["drops"] if "name" in drop
                 },
                 link_url=campaign.get("connect_url"),
+                starts_at=campaign.get("starts_at"),
             )
             for campaign in payload["campaigns"]
         }

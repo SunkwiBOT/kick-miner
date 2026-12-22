@@ -4,7 +4,8 @@ import { defineConfig } from "vite";
 import { paraglideVitePlugin } from "@inlang/paraglide-js";
 import { uiOverlay } from "./vendor/miner-kit/ui/overlay.js";
 import { buildVersion } from "./vendor/miner-kit/ui/build-version.mjs";
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { offlinePage } from "./vendor/miner-kit/ui/offline-page.mjs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -12,31 +13,6 @@ const devHost = process.env.TAURI_DEV_HOST;
 const repoRoot = fileURLToPath(new URL(".", import.meta.url));
 // ! The app's storage keys, as `storage.constants.ts` builds them from `BINARY_NAME`, the package's name.
 const STORAGE_PREFIX = `${JSON.parse(readFileSync(join(repoRoot, "package.json"), "utf8")).name}.`;
-
-const offlineTexts = () => ({
-  name: "offline-texts",
-  generateBundle() {
-    const dir = fileURLToPath(new URL("./messages", import.meta.url));
-    const texts = Object.fromEntries(
-      readdirSync(dir)
-        .filter((file) => file.endsWith(".json"))
-        .map((file) => {
-          const messages = JSON.parse(readFileSync(`${dir}/${file}`, "utf8"));
-
-          return [
-            file.slice(0, -".json".length),
-            [messages.offline_title, messages.offline_text, messages.common_retry],
-          ];
-        }),
-    );
-
-    this.emitFile({
-      type: "asset",
-      fileName: "offline-texts.js",
-      source: `self.OFFLINE_TEXTS = ${JSON.stringify(texts)};\nself.STORAGE_PREFIX = ${JSON.stringify(STORAGE_PREFIX)};\n`,
-    });
-  },
-});
 
 // ! `manifest.webmanifest` is a static `public/` file, copied as-is: its own absolute paths
 // (`icons[].src`, `start_url`, `scope`, `id`) need the base path too, fixed up after the copy.
@@ -112,7 +88,12 @@ export default defineConfig(({ mode }) => ({
     ]),
     tailwindcss(),
     svelte(),
-    offlineTexts(),
+    offlinePage({
+      name: "Kick Miner",
+      messagesDir: join(repoRoot, "messages"),
+      themeFile: join(repoRoot, "ui/src/theme-tokens.css"),
+      storagePrefix: STORAGE_PREFIX,
+    }),
     fixManifestBase(mode === "demo" ? "/kick-miner/demo/" : "./"),
     deepLinkAssets(),
   ],

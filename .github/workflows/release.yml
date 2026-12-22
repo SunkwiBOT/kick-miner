@@ -422,33 +422,8 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # ! Miner Connect's userscript, one readable file attached to every release: Kick Miner and
-  # the userscript's own `@updateURL` read it at `releases/latest/download/miner-connect.user.js`.
-  userscript:
-    needs: version
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ needs.version.outputs.ref }}
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 26
-      - name: Install the interface dependencies
-        run: npm ci
-      - name: Build the userscript
-        run: npm run userscript:build
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: miner-connect.user.js
-          path: miner-connect/dist/miner-connect.user.js
-          if-no-files-found: error
-          retention-days: 7
-
   dry-run:
-    needs: [version, checks, publish, docker, userscript]
+    needs: [version, checks, publish, docker]
     if: ${{ inputs.dry_run }}
     runs-on: ubuntu-latest
     permissions:
@@ -473,7 +448,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   finalize:
-    needs: [version, checks, publish, docker, userscript]
+    needs: [version, checks, publish, docker]
     if: ${{ !inputs.dry_run }}
     runs-on: ubuntu-latest
     permissions:
@@ -486,10 +461,6 @@ jobs:
           pattern: kick-miner-server_*
           merge-multiple: true
           path: server
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: miner-connect.user.js
-          path: userscript
 
       # ! No latest.json entry: the server never replaces itself. Docker users pull the new
       # image; a systemd install replaces this file and restarts the service.
@@ -499,13 +470,6 @@ jobs:
           GH_REPO: ${{ github.repository }}
           RELEASE_VERSION: ${{ needs.version.outputs.version }}
         run: gh release upload "v$RELEASE_VERSION" --clobber server/*
-
-      - name: Attach Miner Connect's userscript
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-          RELEASE_VERSION: ${{ needs.version.outputs.version }}
-        run: gh release upload "v$RELEASE_VERSION" --clobber userscript/miner-connect.user.js
 
       # ! The only writer of latest.json, once every build is in the draft: each entry points at
       # the public download (the API URLs are limited to 60 requests an hour per IP) and carries
@@ -650,7 +614,7 @@ jobs:
   # the withdrawn tag and fail. Past "Publish the complete release" a new run is
   # refused (the version is published): the steps left are done by hand.
   withdraw:
-    needs: [version, checks, publish, docker, userscript, finalize]
+    needs: [version, checks, publish, docker, finalize]
     # ! Only a run that created its own tag may remove it: a refused version must
     # never delete the release already published under that number. A dry run tags nothing.
     # `always()`: a job GitHub itself cancels (no runner) skips `finalize` without failing

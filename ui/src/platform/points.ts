@@ -1,6 +1,7 @@
 import type { Component } from "svelte";
 
 import MilestoneReachedBadge from "../components/account/points/MilestoneReachedBadge.svelte";
+import { streamerView } from "../lib/accounts/streamer-view.utils";
 import type {
   StreamerBadgePropsType,
   StreamerListNotePropsType,
@@ -59,8 +60,7 @@ export const PLATFORM_POINTS_RULES: Record<PointsRule, PointsRuleViewType> = {
       on: (settings) => settings.channel_points.subscriber_priority,
       set: (settings, on) => (settings.channel_points.subscriber_priority = on),
     },
-    takes: (account, login) =>
-      account.streamers.some((view) => view.login === login && view.points.subscribed),
+    takes: (account, login) => streamerView(account, login)?.points.subscribed === true,
   },
   [PointsRule.LIST_ORDER]: {
     reasons: [PointsReason.LIST_ORDER],
@@ -74,8 +74,7 @@ export const PLATFORM_POINTS_RULES: Record<PointsRule, PointsRuleViewType> = {
     title: null,
     text: () => t.farm_viewing_milestone(),
     toggle: null,
-    takes: (account, login) =>
-      account.streamers.some((view) => view.login === login && view.milestones_reached.length > 0),
+    takes: (account, login) => (streamerView(account, login)?.milestones_reached.length ?? 0) > 0,
   },
 };
 

@@ -236,6 +236,7 @@ strict_input!(GlobalSettingsInput => GlobalSettings {
     notifications: NotificationSettingsInput,
     close_action: CloseAction,
     start_minimized: bool,
+    interface_scale: u16,
     update_interval: UpdateInterval,
     auto_lock: AutoLock,
     time_zone: String,

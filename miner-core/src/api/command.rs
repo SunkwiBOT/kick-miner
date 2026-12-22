@@ -106,6 +106,10 @@ commands! {
         // ! Revokes the sign-in on kick-alerts.com too; the local sign-in goes
         // even when the site cannot be reached.
         SignOutAccount {},
+        // ! This installation's name on kick-alerts.com; `None` or blank goes back to the default.
+        SetMinerName {
+            name: Option<String>,
+        },
     }
 }
 
@@ -193,6 +197,9 @@ impl std::fmt::Debug for Command {
             Self::DisarmKickLogin {} => f.write_str("DisarmKickLogin"),
             Self::CancelAccountSignIn {} => f.write_str("CancelAccountSignIn"),
             Self::SignOutAccount {} => f.write_str("SignOutAccount"),
+            Self::SetMinerName { name } => {
+                f.debug_struct("SetMinerName").field("name", name).finish()
+            }
         }
     }
 }

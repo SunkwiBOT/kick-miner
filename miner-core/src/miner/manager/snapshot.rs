@@ -259,6 +259,10 @@ impl Manager {
                 .sign_out()
                 .await
                 .map_err(crate::account::failure)?,
+            Command::SetMinerName { name } => self
+                .site_account
+                .set_miner_name(name.as_deref())
+                .map_err(|error| Error::InvalidRequest(error.to_string()))?,
         }
 
         Ok(())

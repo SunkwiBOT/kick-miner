@@ -19,10 +19,12 @@
   } from "../../lib/state/home-selection.svelte";
   import { navigate, openTab, showTab } from "../../lib/state/router";
   import { run } from "../../lib/state/session";
-  import ActivityFeed from "../ActivityFeed.svelte";
+  import JournalTable from "../journal/JournalTable.svelte";
+  import { eventEntry } from "../../lib/journal/journal.utils";
+  import { shownEvent } from "../../lib/events/shown.svelte";
   import HomeCard from "../home/HomeCard.svelte";
   import HomeList from "../home/HomeList.svelte";
-  import SelectionBar from "../home/SelectionBar.svelte";
+  import HomeSelectionBar from "../home/HomeSelectionBar.svelte";
   import TextButton from "../ui/TextButton.svelte";
   import EmptyState from "../ui/EmptyState.svelte";
   import PageBody from "../ui/PageBody.svelte";
@@ -156,7 +158,7 @@
         <PauseControl accounts={snapshot.accounts} scope={PauseScope.ALL} align={MenuAlign.RIGHT} />
         {#if !editing}
           <TextButton
-            label={t.home_select()}
+            label={t.selection_start()}
             icon={IconName.EDIT}
             variant={ButtonVariant.OUTLINE}
             size={ButtonSize.MD}
@@ -211,10 +213,24 @@
           onclick={() => navigate(Page.HISTORY)}
         />
       {/snippet}
-      <ActivityFeed {events} showAccount={true} wide={false} empty={t.history_empty()} />
+      {#if events.length === 0}
+        <EmptyState text={t.history_empty()} />
+      {:else}
+        <JournalTable
+          entries={events.map((e) => eventEntry(shownEvent(e)))}
+          showAccount={true}
+          technical={false}
+          loading={false}
+          loadingMore={false}
+        />
+      {/if}
     </Panel>
     {#if editing}
-      <SelectionBar accounts={snapshot.accounts} oncancel={cancelEditing} ondone={finishEditing} />
+      <HomeSelectionBar
+        accounts={snapshot.accounts}
+        oncancel={cancelEditing}
+        ondone={finishEditing}
+      />
     {/if}
   {/if}
 </PageBody>

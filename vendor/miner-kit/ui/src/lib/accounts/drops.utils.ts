@@ -1,11 +1,9 @@
 import type { AccountSnapshotType } from "../bindings/AccountSnapshotType";
 import type { CampaignType } from "../bindings/CampaignType";
 import type { QueueItemType } from "../bindings/QueueItemType";
-import { dropTotals } from "../catalogue/campaign.utils";
-import { dropNeedsSub } from "../../platform/drops";
+import type { TimedDropType } from "../bindings/TimedDropType";
+import { dropNeedsSub, dropSubsRequired } from "../../platform/drops";
 import { campaignOf } from "../catalogue/catalogue.svelte";
-import { percent } from "../format.utils";
-import { ignoredRewardIds } from "./exclusions.utils";
 
 export type IgnoredType = {
   id: string;
@@ -14,15 +12,12 @@ export type IgnoredType = {
   campaign: CampaignType | null;
 };
 
-export const queueProgress = (account: AccountSnapshotType, id: string): number => {
-  const excluded = ignoredRewardIds(account.settings.exclusions);
-  const totals = (campaignOf(account, id)?.drops ?? [])
-    .filter((d) => !dropNeedsSub(d) && !excluded.includes(d.id))
-    .map(dropTotals);
-  const required = totals.reduce((sum, d) => sum + d.required, 0);
-  const done = totals.reduce((sum, d) => sum + d.current, 0);
+// ! What the first of these rewards waiting for a subscription asks: the fewest subscriptions, 0
+// when none waits for one.
+export const subsRequiredOf = (drops: readonly TimedDropType[]): number => {
+  const counts = drops.filter(dropNeedsSub).map(dropSubsRequired);
 
-  return percent(done, required);
+  return counts.length > 0 ? Math.min(...counts) : 0;
 };
 
 // ! `known` is the name the caller holds without the catalogue (a queued campaign's own); with

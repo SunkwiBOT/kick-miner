@@ -4,14 +4,9 @@
 
 <h1 align="center">Kick Miner</h1>
 
-<h3 align="center"><a href="https://kick-alerts.com/kick-miner/demo">Try the demo</a></h3>
-
 <p align="center">
-  <strong>Farm Kick Drops, channel points and gamification challenges on as many accounts as you want, with no browser and no Kick tab open.</strong>
-</p>
-
-<p align="center">
-  A desktop app for Linux, Windows and macOS, or a Docker image with the same web dashboard, to run on a home server or on a Raspberry Pi.
+  <strong>Farm Kick Drops, channel points and level challenges on as many accounts as you want, with no browser and no Kick tab open.</strong><br>
+  A desktop app for Linux, Windows and macOS, or the same web dashboard on Docker, a NAS, a Raspberry Pi or Home Assistant.
 </p>
 
 <p align="center">
@@ -19,14 +14,14 @@
   <a href="https://github.com/SunkwiBOT/kick-miner/releases"><img src="https://img.shields.io/github/downloads/SunkwiBOT/kick-miner/total?label=downloads&color=53fc18" alt="Downloads"></a>
   <a href="#download"><img src="https://img.shields.io/badge/platform-Linux%20%7C%20Windows%20%7C%20macOS-53fc18" alt="Platforms: Linux, Windows, macOS"></a>
   <a href="https://github.com/users/SunkwiBOT/packages/container/package/kick-miner"><img src="https://img.shields.io/badge/docker-amd64%20%7C%20arm64-53fc18?logo=docker&logoColor=white" alt="Docker image for amd64 and arm64"></a>
+  <a href="https://github.com/SunkwiBOT/home-assistant-apps/tree/main/kick-miner"><img src="https://img.shields.io/badge/Home%20Assistant-app-53fc18?logo=homeassistant&logoColor=white" alt="Home Assistant app"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-53fc18" alt="MIT license"></a>
 </p>
 
 <p align="center">
   <a href="#download"><strong>Download</strong></a> •
   <a href="https://kick-alerts.com/kick-miner/demo">Try the demo</a> •
-  <a href="https://github.com/users/SunkwiBOT/packages/container/package/kick-miner">Docker</a> •
-  <a href="https://kick-alerts.com">Kick Alerts 🔔</a> •
+  <a href="docs/wiki/README.md">Documentation</a> •
   <a href="https://github.com/SunkwiBOT/kick-miner/issues/new">Report a bug</a>
 </p>
 
@@ -34,68 +29,86 @@
   <img src="docs/media/en/presentation.avif" alt="Video overview of Kick Miner">
 </p>
 
+## Features
+
+| Feature | In action |
+|---|---|
+| **Many accounts, one app**<br>Each account farms Drops and channel points on up to 2 channels, Kick's limit. Its Overview shows what it watches now, what comes next and why. The Home page shows the campaign each account farms, its dates and its progress bar. |  |
+| **Add an account in one click**<br>Miner Connect, our browser extension for Chrome, every Chromium browser and Firefox, sends the kick.com account you are signed in to. Or copy its session token with Cookie-Editor and paste it, as “Add an account” shows step by step: up to 50 import at once. |  |
+| **What to farm, in order**<br>A farm list per account: priority categories, in-game items, emotes, linked and unlinked categories. Drag the rows, switch one off, keep only your pinned campaigns. A campaign's bar has a stretch per reward: point at one for its minutes and state. |  |
+| **Every Drops campaign**<br>Every running Kick campaign as a calendar or as cards, with search, filters and each campaign's details. Every campaign shows its start and end dates and its time left. |  |
+| **Inventory and claims**<br>Rewards to claim, in progress, waiting for the publisher account link, and claimed; claimed automatically by default. |  |
+| **Exclusions, side by side**<br>Ignore a campaign or a Drop, exclude a category or a word, for Drops or channel points apart; a campaign left out says why. |  |
+| **Level and challenges**<br>Each account's level, XP, day streak and Daily Reward; cases and challenges opened as soon as they are ready, and a live channel watched for XP when nothing else is. |  |
+| **Channel points**<br>A channel list imported from a list, another account or the followed channels; subscribed channels first, a goal per channel, predictions. |  |
+| **Apply to other accounts**<br>A change made on one account, made again on the accounts you tick, nothing else touched. |  |
+| **Journal and statistics**<br>Every event and every request to Kick; channel points, Drops and watch time over 7, 30 or 90 days, and each channel's curve. |  |
+| **Your stats on kick-alerts.com**<br>Optional: minutes watched, points earned and Drops claimed hour by hour, viewable remotely, and Kick Miner's live status: it sends what each account is doing (its state, what it watches, its campaigns' progress and its problems) every 15 minutes, and sooner when an account pauses or has a problem. It shows there under the name set in “Name shown on Kick Alerts”, never the computer's name. |  |
+| **Notifications**<br>Discord, Telegram and webhooks: normal, compact or your own messages with a live preview, per account and in their own language. |  |
+| **Home Assistant**<br>An app with the dashboard in Home Assistant's sidebar, and an integration with each account's sensors, a switch, buttons and events, with the same details as Twitch Miner's. With the integration, the sidebar shows Kick Miner's own icon. | <img src="docs/media/en/home-assistant.avif" width="320" alt="Kick Miner in Home Assistant's sidebar"> |
+| **Local API and remote access**<br>Tokens with their own permissions and webhooks; the desktop app's dashboard on your phone through Cloudflare Quick Tunnel or Tailscale. |  |
+| **Desktop or server**<br>Linux, Windows and macOS, or Docker, a NAS, a Raspberry Pi or the server binary: the same dashboard. |  |
+| **Safe by default**<br>No Kick password: the session comes from your browser and is encrypted on disk; an optional app password, signed updates installed when you say so. |  |
+| **29 languages**<br>A tray icon, desktop notifications, start with the system; every page remembers how you left it. An interface size from 80 to 150 % in the desktop app. |  |
+
 > [!NOTE]
-> On first launch, Kick Miner offers to sign in to a
-> [kick-alerts.com](https://kick-alerts.com) account, where the Drops campaigns come from:
-> optional, it refreshes them more often and adds your stats and notifications on Kick Alerts.
-> Signed in, the app sends this computer's system, the app's version and uptime, and each
-> account's Kick name and id. Each account's stats are sent too, unless you turn off its sync.
+> Signing in to a [kick-alerts.com](https://kick-alerts.com) account is optional: it brings the Drops
+> catalogue every 2 minutes and your stats on kick-alerts.com. What the app sends, and when:
+> [Security & privacy](docs/wiki/security-and-privacy.md).
 
 ## <a name="download"></a>Download
 
-Download the file for your system from the
-[latest release](https://github.com/SunkwiBOT/kick-miner/releases/latest).
+| Windows | macOS | Linux | Server |
+|---|---|---|---|
+| [Installer](https://github.com/SunkwiBOT/kick-miner/releases/latest/download/kick-miner_windows_x64-setup.exe) · [portable](https://github.com/SunkwiBOT/kick-miner/releases/latest/download/kick-miner_windows_x64_portable.exe)<br><sub>ARM64: [installer](https://github.com/SunkwiBOT/kick-miner/releases/latest/download/kick-miner_windows_arm64-setup.exe) · [portable](https://github.com/SunkwiBOT/kick-miner/releases/latest/download/kick-miner_windows_arm64_portable.exe)</sub> | [Disk image](https://github.com/SunkwiBOT/kick-miner/releases/latest/download/kick-miner_macos_universal.dmg)<br><sub>13 or later, Intel and Apple Silicon</sub> | [AppImage](https://github.com/SunkwiBOT/kick-miner/releases/latest/download/kick-miner_linux_x64.AppImage) · [.deb](https://github.com/SunkwiBOT/kick-miner/releases/latest/download/kick-miner_linux_x64.deb) · [.rpm](https://github.com/SunkwiBOT/kick-miner/releases/latest/download/kick-miner_linux_x64.rpm)<br><sub>ARM64: [AppImage](https://github.com/SunkwiBOT/kick-miner/releases/latest/download/kick-miner_linux_arm64.AppImage) · [.deb](https://github.com/SunkwiBOT/kick-miner/releases/latest/download/kick-miner_linux_arm64.deb) · [.rpm](https://github.com/SunkwiBOT/kick-miner/releases/latest/download/kick-miner_linux_arm64.rpm)</sub> | [Docker](#docker) · [Home Assistant](https://github.com/SunkwiBOT/home-assistant-apps/tree/main/kick-miner) · [Linux server](docs/wiki/install.md#linux-server)<br><sub>amd64 and arm64</sub> |
 
-| System | Package |
+<details>
+<summary><strong>macOS</strong>: the first launch</summary>
+
+The macOS build is not notarized: the first time, open the app, then go to
+**System Settings › Privacy & Security** and click **Open Anyway**. Terminal commands, data
+folders and updates: [Install](docs/wiki/install.md).
+
+</details>
+
+<details>
+<summary><a name="docker"></a><strong>Docker</strong>: <code>compose.yaml</code></summary>
+
+```yaml
+services:
+  miner:
+    image: ghcr.io/sunkwibot/kick-miner:latest
+    pull_policy: always
+    restart: unless-stopped
+    ports: ["8080:8080"]
+    environment:
+      MINER_PASSWORD: "change-me"   # required: your own, 12 characters or more
+    volumes:
+      - miner-data:/data
+
+volumes:
+  miner-data:
+```
+
+`docker compose up -d`, then open <http://localhost:8080> and enter the password. The variables,
+HTTPS behind a reverse proxy and single sign-on: [Docker](docs/wiki/docker.md).
+
+</details>
+
+## Documentation
+
+| | |
 |---|---|
-| **Windows** · x64 | [Installer](https://github.com/SunkwiBOT/kick-miner/releases/latest/download/kick-miner_windows_x64-setup.exe) or [portable executable](https://github.com/SunkwiBOT/kick-miner/releases/latest/download/kick-miner_windows_x64_portable.exe) |
-| **Windows** · ARM64 | [Installer](https://github.com/SunkwiBOT/kick-miner/releases/latest/download/kick-miner_windows_arm64-setup.exe) or [portable executable](https://github.com/SunkwiBOT/kick-miner/releases/latest/download/kick-miner_windows_arm64_portable.exe) |
-| **macOS** 13 or later · universal: Intel and Apple Silicon | [Disk image](https://github.com/SunkwiBOT/kick-miner/releases/latest/download/kick-miner_macos_universal.dmg) (`.dmg`) |
-| **Linux** · x86-64 | [`.AppImage`](https://github.com/SunkwiBOT/kick-miner/releases/latest/download/kick-miner_linux_x64.AppImage), [`.deb`](https://github.com/SunkwiBOT/kick-miner/releases/latest/download/kick-miner_linux_x64.deb) (Debian, Ubuntu) or [`.rpm`](https://github.com/SunkwiBOT/kick-miner/releases/latest/download/kick-miner_linux_x64.rpm) (Fedora, openSUSE) |
-| **Linux** · ARM64 | [`.AppImage`](https://github.com/SunkwiBOT/kick-miner/releases/latest/download/kick-miner_linux_arm64.AppImage), [`.deb`](https://github.com/SunkwiBOT/kick-miner/releases/latest/download/kick-miner_linux_arm64.deb) (Debian, Ubuntu, Raspberry Pi OS) or [`.rpm`](https://github.com/SunkwiBOT/kick-miner/releases/latest/download/kick-miner_linux_arm64.rpm) (Fedora, openSUSE) |
-| **Linux server** · x86-64 or ARM64 | The server alone, without Docker ([x86-64](https://github.com/SunkwiBOT/kick-miner/releases/latest/download/kick-miner-server_linux_x64) or [ARM64](https://github.com/SunkwiBOT/kick-miner/releases/latest/download/kick-miner-server_linux_arm64)) |
+| **Get started** | [Install](docs/wiki/install.md) · [Add an account](docs/wiki/add-an-account.md) |
+| **Farm** | [Drops](docs/wiki/drops.md) · [Channel points](docs/wiki/channel-points.md) · [Level & challenges](docs/wiki/level-and-challenges.md) · [Journal & statistics](docs/wiki/journal-and-statistics.md) · [Notifications](docs/wiki/notifications.md) · [Kick Alerts account](docs/wiki/kick-alerts-account.md) |
+| **Run on a server** | [Docker](docs/wiki/docker.md) · [Home Assistant](docs/wiki/home-assistant.md) |
+| **Scripts** | [Local API & remote access](docs/wiki/local-api-and-remote-access.md) |
+| **Help** | [Security & privacy](docs/wiki/security-and-privacy.md) |
 
-On Linux, you can also install from a terminal. On ARM64, replace `x64` with `arm64` in
-the commands.
+> [!WARNING]
+> This project is not affiliated with Kick. Automating an account may break Kick's terms or
+> a campaign's rules.
 
-Debian, Ubuntu, Raspberry Pi OS:
-
-```bash
-curl -LO https://github.com/SunkwiBOT/kick-miner/releases/latest/download/kick-miner_linux_x64.deb
-sudo apt install ./kick-miner_linux_x64.deb
-```
-
-Fedora, openSUSE:
-
-```bash
-curl -LO https://github.com/SunkwiBOT/kick-miner/releases/latest/download/kick-miner_linux_x64.rpm
-sudo dnf install ./kick-miner_linux_x64.rpm
-# openSUSE: sudo zypper install ./kick-miner_linux_x64.rpm
-```
-
-AppImage, on any distribution:
-
-```bash
-curl -LO https://github.com/SunkwiBOT/kick-miner/releases/latest/download/kick-miner_linux_x64.AppImage
-chmod +x kick-miner_linux_x64.AppImage
-./kick-miner_linux_x64.AppImage
-```
-
-The same commands update an existing install: the file names do not change.
-
-The macOS build is not notarized. The first time, open the app: macOS blocks it. Then go
-to **System Settings › Privacy & Security** and click **Open Anyway**.
-
-Updates are signed. The app checks for a new version when it starts, then every hour
-(you can change how often in **App settings › Update › About**). It never installs one by itself: you
-install it in one click, from the message that appears or from **App settings › Update › About**.
-
-Data lives in the user data folder:
-
-- Linux: `~/.local/share/kick-miner`
-- Windows: `%APPDATA%\kick-miner`
-- macOS: `~/Library/Application Support/kick-miner`
-
-## <a name="features"></a>Features
-
-Work in progress.
+By the team behind [**Twitch Alerts 🔔**](https://ttv-alerts.com) and
+[**Kick Alerts 🔔**](https://kick-alerts.com), the Discord bots that announce live streams and
+Drops campaigns. [MIT](LICENSE).

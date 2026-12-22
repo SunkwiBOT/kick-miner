@@ -24,6 +24,7 @@
     icon?: IconName;
     meaning?: BadgeMeaning;
     count?: number;
+    total?: number;
     disabled?: boolean;
     tip?: string;
   };
@@ -76,6 +77,7 @@
     <RichText text={option.label} control={true} lead={option.icon} />
     {#if option.count !== undefined}<Badge
         text={strong(number(option.count))}
+        widest={option.total === undefined ? undefined : [strong(number(option.total))]}
         meaning={BadgeMeaning.COUNT}
         class={option.value === value ? COUNT_ON_FILL_CLASSES : undefined}
       />{/if}

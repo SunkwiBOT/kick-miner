@@ -1,7 +1,7 @@
 import type { AccountSettingsType } from "../bindings/AccountSettingsType";
 import type { AccountSnapshotType } from "../bindings/AccountSnapshotType";
 import type { PointsRule } from "../bindings/PointsRule";
-import { type LabelledPointsReasonType, POINTS_REASON_LABELS } from "../accounts/accounts.utils";
+import { type LabelledPointsReasonType, POINTS_REASONS } from "./points-reasons";
 import { moveLike, placeOf } from "../accounts/changes.utils";
 import { saveSwitch } from "../accounts/farm-edits";
 import { changeAccounts, ruleMoved } from "../state/bulk.svelte";
@@ -34,10 +34,11 @@ export type PointsFallbackViewType = PointsRuleViewType & {
   options: { text: () => string; switches: PointsOptionViewType[] } | null;
 };
 
-// ! The app's own support channel: its row after the fallbacks while it is last of the list,
-// watched only when nothing else is live, under the one « Support » badge, else a line telling its
-// place in the list.
+// ! The app's own support channel, on its own card under the viewing order's rules: watched only
+// when nothing else is live while it is last of the list, else a line telling its place in it.
 export type PointsSupportViewType = {
+  // ! Its card's title and the gold rule above it.
+  title: () => string;
   text: () => string;
   switchLabel: () => string;
   placeText: (place: number) => string;
@@ -45,7 +46,7 @@ export type PointsSupportViewType = {
 
 // ! A rule is named by its setting when it is one, else by the reason its channels are watched for.
 export const ruleName = (view: PointsRuleViewType): string =>
-  view.title?.() ?? POINTS_REASON_LABELS[view.reasons[0]]();
+  view.title?.() ?? POINTS_REASONS[view.reasons[0]].label();
 
 // ! The order and each switch save at once, with their toast and « Apply to other accounts ».
 export const moveRule = (

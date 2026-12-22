@@ -10,6 +10,7 @@ mod registry;
 mod session;
 mod setaside;
 mod shared_stats;
+mod sheet;
 mod slots;
 mod snapshot;
 mod unlinked;
@@ -49,8 +50,9 @@ use miner_kit::account::site_events::{
     ActionEvent, ActionReason, CampaignEvent, PointsGainEvent, PointsGainReason, SiteEventDetail,
 };
 
+use miner_kit::account::sheet::AccountSheet;
 use miner_kit::sync::sleep_until_some;
-use registry::ClaimRegistry;
+use registry::{ClaimRegistry, RefusalKind};
 
 const TICK: Duration = Duration::from_secs(20);
 
@@ -165,6 +167,8 @@ pub struct AccountHandle {
     // ! The latest saved settings win: a save never waits behind an account busy in a long pass.
     pub settings: watch::Sender<AccountSettings>,
     pub snapshot: watch::Receiver<AccountSnapshot>,
+    // ! What the site's sheet tells of the account, kept only while it syncs.
+    pub sheet: watch::Receiver<AccountSheet>,
     pub cancel: CancellationToken,
     pub task: tokio::task::JoinHandle<()>,
     pub client: KickClient,
@@ -292,6 +296,7 @@ struct AccountMiner<T> {
     own_channel: String,
     own_channel_told: bool,
     snapshot: watch::Sender<AccountSnapshot>,
+    sheet: watch::Sender<AccountSheet>,
     slots: Vec<ActiveSlot>,
     viewer_events: mpsc::Receiver<(u64, ViewerEvent)>,
     viewer_events_tx: mpsc::Sender<(u64, ViewerEvent)>,
@@ -327,6 +332,7 @@ pub fn spawn(
     let (mut miner, snapshot) = AccountMiner::new(record, context, client.clone(), cancel.clone());
     miner.own_channel = credential.identity.own_channel();
     let id = miner.id.clone();
+    let sheet = miner.sheet.subscribe();
     let task = tokio::spawn(async move { miner.run(receiver, settings_changes).await });
 
     AccountHandle {
@@ -334,6 +340,7 @@ pub fn spawn(
         commands,
         settings,
         snapshot,
+        sheet,
         cancel,
         task,
         client,
@@ -454,6 +461,7 @@ impl<T: KickApi> AccountMiner<T> {
             own_channel: String::new(),
             own_channel_told: false,
             snapshot,
+            sheet: watch::Sender::new(AccountSheet::default()),
             slots: Vec::new(),
             viewer_events,
             viewer_events_tx,

@@ -10,10 +10,11 @@ export const secondClock = (
 
   $effect(() => {
     const end = until();
+    const now = Date.now();
 
-    clock.now = Date.now();
+    clock.now = now;
 
-    if (end <= clock.now) {
+    if (end <= now) {
       return;
     }
 
