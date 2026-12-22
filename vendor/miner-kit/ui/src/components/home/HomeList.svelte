@@ -37,7 +37,7 @@
   import { LinkMark, LinkSize } from "../ui/link.constants";
   import { MenuAlign } from "../ui/menu.constants";
   import { AvatarSize } from "../ui/picture.constants";
-  import { sortableSlide, type Sortable } from "../ui/sortable.svelte";
+  import type { Sortable } from "../ui/sortable.svelte";
   import { BalanceAlign, NoticeTone } from "../ui/ui.constants";
   import AccountPickGrip from "./AccountPickGrip.svelte";
   import { fitHomeColumns } from "./home-list.utils";
@@ -80,7 +80,6 @@
       role="listitem"
       aria-label={a.display_name}
       data-home-row={a.id}
-      animate:sortableSlide={{ sortable, id: entry.id }}
     >
       <div
         class="grid grid-cols-[var(--home-account)_minmax(0,2fr)_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 px-4 py-3 @[88rem]/home-list:grid-cols-[var(--home-account)_minmax(0,2fr)_minmax(0,1fr)_16rem_auto]"

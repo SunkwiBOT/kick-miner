@@ -377,3 +377,9 @@
     }
   }
 }
+
+/* ! A windowed list's last drawn row is not its last one: without its border it would stand a pixel
+   shorter than the others, and the measured heights would move the window back and forth for ever. */
+[data-more-rows] > .border-b:last-child {
+  border-bottom-width: 1px;
+}

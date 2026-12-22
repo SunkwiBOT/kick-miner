@@ -7,7 +7,7 @@
   import { edgeFade } from "./edge-fade.utils";
   import { ListWindow } from "./list-window.svelte";
   import SortableNumbers from "./SortableNumbers.svelte";
-  import { Sortable, sortableSlide } from "./sortable.svelte";
+  import { Sortable } from "./sortable.svelte";
   import { RAISED_CLASSES, ROW_SURFACE_CLASSES } from "./ui.constants";
   import { ListSize } from "./virtual-list.constants";
   import { number } from "../../lib/format.utils";
@@ -95,7 +95,7 @@
     {/if}
     <!-- ! The box scrolls; the rows' own element inside it keeps the room of the rows not drawn. -->
     <div
-      class={cn("flex flex-col", size === ListSize.BOX && "overflow-y-auto [overflow-anchor:none]")}
+      class={cn("flex flex-col [overflow-anchor:none]", size === ListSize.BOX && "overflow-y-auto")}
       style:max-height={list.cap === null ? undefined : `${list.cap}px`}
       {@attach edgeFade}
     >
@@ -104,6 +104,7 @@
       <div
         class="flex flex-col"
         role="list"
+        data-more-rows={list.span.end < list.rows ? "" : undefined}
         style:padding-top="{list.span.before}px"
         style:padding-bottom="{list.span.after}px"
         style:min-height="{list.span.total}px"
@@ -123,7 +124,6 @@
             aria-posinset={index + 1}
             aria-setsize={sortable.entries.length}
             data-picture-ground={background ? "" : undefined}
-            animate:sortableSlide={{ sortable, id: entry.id }}
           >
             {#if background}{@render background(item)}{/if}
             {#if note?.holds(item, index)}

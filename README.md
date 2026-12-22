@@ -11,11 +11,15 @@
 
 <p align="center">
   <a href="https://github.com/SunkwiBOT/kick-miner/releases/latest"><img src="https://img.shields.io/github/v/release/SunkwiBOT/kick-miner?label=release&color=53fc18" alt="Latest release"></a>
-  <a href="https://github.com/SunkwiBOT/kick-miner/releases"><img src="https://img.shields.io/github/downloads/SunkwiBOT/kick-miner/total?label=downloads&color=53fc18" alt="Downloads"></a>
+  <a href="https://github.com/SunkwiBOT/kick-miner/releases"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fkick-alerts.com%2Fminer-downloads.json" alt="Downloads"></a>
   <a href="#download"><img src="https://img.shields.io/badge/platform-Linux%20%7C%20Windows%20%7C%20macOS-53fc18" alt="Platforms: Linux, Windows, macOS"></a>
   <a href="https://github.com/users/SunkwiBOT/packages/container/package/kick-miner"><img src="https://img.shields.io/badge/docker-amd64%20%7C%20arm64-53fc18?logo=docker&logoColor=white" alt="Docker image for amd64 and arm64"></a>
   <a href="https://github.com/SunkwiBOT/home-assistant-apps/tree/main/kick-miner"><img src="https://img.shields.io/badge/Home%20Assistant-app-53fc18?logo=homeassistant&logoColor=white" alt="Home Assistant app"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-53fc18" alt="MIT license"></a>
+</p>
+
+<p align="center">
+  <a href="https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FSunkwiBOT%2Fhome-assistant-apps"><img src="https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg" alt="Add the repository to your Home Assistant instance"></a>
 </p>
 
 <p align="center">

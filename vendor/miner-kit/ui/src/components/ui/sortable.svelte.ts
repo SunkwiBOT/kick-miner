@@ -1,5 +1,4 @@
 import { tick } from "svelte";
-import { flip, type AnimationConfig } from "svelte/animate";
 import { fromAction, type Attachment } from "svelte/attachments";
 import {
   SHADOW_ITEM_MARKER_PROPERTY_NAME,
@@ -33,28 +32,7 @@ type SortableSourceType<T> = {
 
 export const SORTABLE_FLIP_MS = 180;
 
-// ! Only an item whose place in the list changed slides there, and only by moving: one pushed by a
-// row above it growing (a language, a line it gained), or by rows drawn as the list scrolls, stands
-// at once, never squeezed nor stretched to its new size. One from farther than the window is tall (a
-// place typed far down) lands at once too, never flying across the list, and a field focused in it
-// is kept in view where it really stands.
-export const sortableSlide = (
-  node: Element,
-  rects: { from: DOMRect; to: DOMRect },
-  place: { sortable: Pick<Sortable<unknown>, "slides">; id: string },
-): AnimationConfig => {
-  const { from, to } = rects;
-
-  if (!place.sortable.slides(place.id) || Math.abs(from.top - to.top) > window.innerHeight) {
-    return { duration: 0 };
-  }
-
-  return flip(
-    node,
-    { from: new DOMRect(from.left, from.top, to.width, to.height), to },
-    { duration: SORTABLE_FLIP_MS },
-  );
-};
+const SLIDE_EASING = "cubic-bezier(0.33, 1, 0.68, 1)";
 
 // ! A new order shows at once and stays until `items` follows it, or this long at most.
 const SETTLE_MS = 2000;
@@ -120,7 +98,10 @@ export class Sortable<T> {
   // read while the list draws them, before it lays them out anew.
   #places = new Map<string, number>();
   #moves = new Set<string>();
-  #forgetting = false;
+  // ! The rows drawn in the page, in order, and where they stood before a move being drawn.
+  #shownIds: string[] = [];
+  #from: Map<string, DOMRect> | null = null;
+  #slides: Animation[] = [];
   readonly entries = $derived.by((): SortableEntryType[] => {
     const entries = this.#lifted ?? this.shown.map((id) => ({ id }));
     const before = this.#places;
@@ -203,21 +184,77 @@ export class Sortable<T> {
 
   constructor(source: SortableSourceType<T>) {
     this.#source = source;
+
+    $effect.pre(() => {
+      if (this.entries.length > 0 && this.#moves.size > 0) {
+        this.#from = this.#rects();
+      }
+    });
+
+    $effect(() => {
+      this.#shownIds = this.drawn.map((entry) => entry.id);
+      this.#slide();
+      this.#moves = new Set();
+    });
   }
 
-  // ! Whether the entry changed place in the list's last move. The list lays every entry out at
-  // once and asks for each of them in turn: the moves are forgotten once all were asked, so a
-  // later layout (a row grown, rows drawn on scroll) moves nothing.
-  slides(id: string): boolean {
-    if (this.#moves.size > 0 && !this.#forgetting) {
-      this.#forgetting = true;
-      queueMicrotask(() => {
-        this.#moves = new Set();
-        this.#forgetting = false;
-      });
+  #rects(): Map<string, DOMRect> {
+    const rows = this.#root?.children ?? [];
+
+    return new Map(
+      this.#shownIds.flatMap((id, index) =>
+        rows[index] ? [[id, rows[index].getBoundingClientRect()] as const] : [],
+      ),
+    );
+  }
+
+  // ! Only an item whose place in the list changed slides there, and only by moving: one pushed by
+  // a row above it growing (a language, a line it gained), or by rows drawn as the list scrolls,
+  // stands at once, never squeezed nor stretched to its new size. One from farther than the window
+  // is tall (a place typed far down) lands at once too, never flying across the list, and a field
+  // focused in it is kept in view where it really stands. The rows are measured on a move alone,
+  // never on a scroll: `animate:` would lay the whole list out anew at each row drawn.
+  #slide(): void {
+    const from = this.#from;
+
+    if (!from) {
+      return;
     }
 
-    return this.#moves.has(id);
+    this.#from = null;
+
+    for (const slide of this.#slides) {
+      slide.cancel();
+    }
+
+    this.#slides = [];
+
+    const to = this.#rects();
+
+    for (const [index, id] of this.#shownIds.entries()) {
+      const start = from.get(id);
+      const end = to.get(id);
+
+      if (!start || !end || !this.#moves.has(id)) {
+        continue;
+      }
+
+      const x = start.left - end.left;
+      const y = start.top - end.top;
+
+      if ((x === 0 && y === 0) || Math.abs(y) > window.innerHeight) {
+        continue;
+      }
+
+      const slide = this.#root?.children[index].animate(
+        { transform: [`translate(${x}px, ${y}px)`, "none"] },
+        { duration: SORTABLE_FLIP_MS, easing: SLIDE_EASING },
+      );
+
+      if (slide) {
+        this.#slides.push(slide);
+      }
+    }
   }
 
   #pass(): SortableEntryType[] {
@@ -244,6 +281,7 @@ export class Sortable<T> {
   // ! The container whose direct children are the drawn entries, in their order.
   readonly zone: Attachment<HTMLElement> = (node) => {
     this.#root = node;
+    this.#from = null;
     setAriaStrings({
       dragStarted: ({ itemLabel, ...place }) =>
         t.reorder_grabbed({ name: itemLabel, ...Sortable.#placed(place) }),

@@ -92,7 +92,8 @@
     this={tag}
     {...rest}
     bind:clientWidth={width}
-    class={cn("m-0 flex list-none flex-col p-0", own)}
+    class={cn("m-0 flex list-none flex-col p-0 [overflow-anchor:none]", own)}
+    data-more-rows={list.span.end < list.rows ? "" : undefined}
     style:gap="{gap}px"
     style:padding-top="{list.span.before}px"
     style:padding-bottom="{list.span.after}px"
@@ -106,7 +107,7 @@
 <!-- ! Boxed, the box scrolls; the rows' own element inside it keeps the room of the rows not drawn. -->
 {#if size === ListSize.BOX}
   <div
-    class={cn("overflow-y-auto [overflow-anchor:none]", className)}
+    class={cn("overflow-y-auto", className)}
     style:max-height={list.cap === null ? undefined : `${list.cap}px`}
     {@attach edgeFade}
   >

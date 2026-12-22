@@ -137,7 +137,7 @@ export class ListWindow {
 
   // ! Scrolls the item at `index` into the middle of the view unless it shows whole there; once
   // this resolves its row is drawn. Its place comes from the rows' layout, never from the page,
-  // where a row still sliding to its new place (`animate:flip`) is not yet.
+  // where a row still sliding to its new place (`Sortable`) is not yet.
   async reveal(index: number): Promise<void> {
     const row = Math.floor(index / this.#source.columns());
     const scroller = this.#scroller ?? document.scrollingElement;

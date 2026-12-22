@@ -34,7 +34,7 @@
   import QuietWindowBadge from "../ui/QuietWindowBadge.svelte";
   import Segmented from "../ui/Segmented.svelte";
   import SortableNumbers from "../ui/SortableNumbers.svelte";
-  import { Sortable, sortableSlide } from "../ui/sortable.svelte";
+  import { Sortable } from "../ui/sortable.svelte";
   import { ButtonSize, ButtonType, ButtonVariant } from "../ui/button.constants";
   import { IconName } from "../../lib/icons.constants";
   import { MenuAlign } from "../ui/menu.constants";
@@ -191,7 +191,6 @@
               role="listitem"
               aria-label={a.display_name}
               data-home-card={a.id}
-              animate:sortableSlide={{ sortable, id: entry.id }}
             >
               <HomeCard account={a} {index} {editing} {sortable} />
             </div>
