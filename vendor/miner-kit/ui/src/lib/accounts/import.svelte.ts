@@ -5,6 +5,8 @@ import { app } from "../state/app.svelte";
 
 export type ImportActionType = {
   label: string;
+  // ! The longest its count can make the label.
+  widest?: string[];
   icon: IconName;
   busy: boolean;
   busyLabel: string;

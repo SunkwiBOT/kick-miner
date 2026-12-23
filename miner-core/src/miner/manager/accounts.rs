@@ -102,6 +102,7 @@ impl Manager {
             stats,
             watch_intervals: Arc::new(WatchIntervalCache::new()),
             quiet_window: self.quiet_window.subscribe(),
+            drop_ready: self.drop_ready.subscribe(),
             site_account: self.site_account.clone(),
             clock: miner_kit::clock::shared(),
             logs: self.logs.clone(),
@@ -271,6 +272,15 @@ impl Manager {
                 settings.proxy.clone_from(&stored.settings.proxy);
             }
 
+            // ! Before the checks below: a followed channel may take what the group setting turns on.
+            let follows = self
+                .follows_saved(
+                    account_id,
+                    &stored.settings.channel_points,
+                    &mut settings.channel_points,
+                )
+                .await;
+
             if !caller.spends_points
                 && settings
                     .channel_points
@@ -302,7 +312,13 @@ impl Manager {
                 .dismissed_notices
                 .clone_from(&stored.settings.dismissed_notices);
 
-            self.store.save_account_settings(account_id, &settings)?;
+            self.follow_pinned_only(account_id, &stored.settings, &mut settings)?;
+            self.store
+                .save_settings_and_follows(account_id, &settings, follows.as_ref())?;
+
+            if let Some(follows) = follows {
+                self.follow_syncs.keep(account_id, follows);
+            }
 
             if stored.settings.proxy == settings.proxy {
                 self.send_settings(account_id, settings.clone()).await;
@@ -319,6 +335,10 @@ impl Manager {
 
         if stored.settings.sync_account != settings.sync_account {
             self.site_account.wake_status();
+        }
+
+        if settings.channel_points.follow_sync.enabled {
+            self.follow_syncs.wake();
         }
 
         self.changed.notify_waiters();
@@ -341,6 +361,17 @@ impl Manager {
             self.send_settings(account_id, settings).await;
             self.changed.notify_waiters();
         }
+
+        Ok(())
+    }
+
+    pub fn set_account_nickname(&self, account_id: &str, nickname: Option<&str>) -> Result<()> {
+        let nickname = miner_kit::nickname::normalized(nickname)
+            .map_err(|error| Error::InvalidRequest(error.to_string()))?;
+
+        self.store
+            .save_account_nickname(account_id, nickname.as_deref())?;
+        self.changed.notify_waiters();
 
         Ok(())
     }
@@ -374,8 +405,15 @@ impl Manager {
             tracing::warn!(%error, "the removed account's page views could not be forgotten");
         }
 
+        {
+            let _guard = self.account_settings.lock().await;
+
+            self.forget_pins(account_id);
+        }
+
         self.recent().retain(|event| event.account_id != account_id);
         self.start_failures().remove(account_id);
+        self.follow_syncs.forget(account_id);
         self.changed.notify_waiters();
 
         Ok(())

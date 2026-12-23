@@ -9,12 +9,14 @@
     icon: IconName;
     size: number;
     label: string;
+    // ! The longest forms of a label holding a count: it keeps their room, its neighbours still.
+    widest?: string[];
     busyLabel: string;
     busy: boolean;
     menu?: boolean;
   };
 
-  let { icon, size, label, busyLabel, busy, menu = false }: ButtonFacesPropsType = $props();
+  let { icon, size, label, widest, busyLabel, busy, menu = false }: ButtonFacesPropsType = $props();
 
   let fits = $state(false);
 
@@ -33,8 +35,19 @@ waiting label takes its place when it fits there, else the spinner alone replace
     aria-hidden={waiting || undefined}
   >
     {#if busy}<Spinner {size} />{:else}<Icon name={icon} {size} />{/if}
-    <span class={menu ? "truncate" : undefined}>
-      <RichText text={label} control={true} lead={icon} />
+    <span class={menu ? "truncate" : widest ? "inline-grid justify-items-center" : undefined}>
+      {#if widest}
+        <span class="col-start-1 row-start-1 tabular-nums">
+          <RichText text={label} control={true} lead={icon} />
+        </span>
+        {#each widest as text (text)}
+          <span class="invisible col-start-1 row-start-1 tabular-nums" aria-hidden="true">
+            <RichText {text} control={true} lead={icon} />
+          </span>
+        {/each}
+      {:else}
+        <RichText text={label} control={true} lead={icon} />
+      {/if}
     </span>
     {#if menu}<Icon name={IconName.DOWN} {size} class={busy ? "invisible" : "opacity-50"} />{/if}
   </span>

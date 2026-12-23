@@ -1,5 +1,7 @@
 use super::*;
 
+use miner_kit::tz::{DateOrder, MomentFormat};
+
 use jiff::{SignedDuration, Timestamp};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -10,6 +12,7 @@ pub use miner_kit::local_api::listen::LocalApiReach;
 pub use miner_kit::notifications::{
     DiscordSettings, DropMilestones, NotificationFormat, TelegramSettings, WebhookSettings,
 };
+pub use miner_kit::ready_drops::DropReadyNotice;
 
 impl GlobalSettings {
     // ! For a reader allowed to see the settings but not to change them (a
@@ -50,6 +53,24 @@ impl GlobalSettings {
         self.close_action = stored.close_action;
         self.start_minimized = stored.start_minimized;
         self.interface_scale = stored.interface_scale;
+    }
+
+    // ! How a message writes a moment: the dashboard's own choices.
+    pub fn moments(&self) -> MomentFormat {
+        MomentFormat {
+            zone: miner_kit::tz::display(&self.time_zone),
+            order: match self.date_format {
+                DateFormat::Auto => None,
+                DateFormat::DayMonthYear => Some(DateOrder::DayMonthYear),
+                DateFormat::MonthDayYear => Some(DateOrder::MonthDayYear),
+                DateFormat::YearMonthDay => Some(DateOrder::YearMonthDay),
+            },
+            hour12: match self.clock_format {
+                ClockFormat::Auto => None,
+                ClockFormat::H24 => Some(false),
+                ClockFormat::H12 => Some(true),
+            },
+        }
     }
 
     pub fn notification_language(&self) -> &str {
@@ -125,6 +146,8 @@ impl GlobalSettings {
 #[ts(rename = "NotificationEventsType")]
 pub struct NotificationEvents {
     pub drop_claimed: bool,
+    // ! A Drop that waits for the user, on an account with auto-claim off.
+    pub drop_ready: bool,
     pub drop_progress: bool,
     pub campaign_set_aside: bool,
     // ! A Drop done but waiting for the publisher account the user alone can link.
@@ -148,6 +171,7 @@ impl NotificationEvents {
     pub fn enabled(&self, key: &str) -> bool {
         match key {
             "drop_claimed" => self.drop_claimed,
+            "drop_ready" => self.drop_ready,
             "drop_progress" => self.drop_progress,
             "campaign_set_aside" => self.campaign_set_aside,
             "drop_unlinked" => self.drop_unlinked,
@@ -171,6 +195,7 @@ impl Default for NotificationEvents {
     fn default() -> Self {
         Self {
             drop_claimed: true,
+            drop_ready: true,
             drop_progress: false,
             campaign_set_aside: true,
             drop_unlinked: true,
@@ -209,6 +234,8 @@ pub struct NotificationSettings {
     pub language: String,
     // ! Discord's and Telegram's messages: in full, compact or the user's own lines.
     pub format: NotificationFormat,
+    // ! Whether `events.drop_ready` tells each Drop, or a campaign once it is whole.
+    pub drop_ready: DropReadyNotice,
     // ! The Drop progress worth a message, when `events.drop_progress` is on.
     pub drop_milestones: DropMilestones,
     // ! The accounts whose notifications are off, by id: a new account is notified.
@@ -228,6 +255,7 @@ impl Default for NotificationSettings {
             site: SiteNotificationSettings::default(),
             language: crate::i18n::AUTO.into(),
             format: NotificationFormat::default(),
+            drop_ready: DropReadyNotice::default(),
             drop_milestones: DropMilestones::default(),
             muted_accounts: Vec::new(),
         }

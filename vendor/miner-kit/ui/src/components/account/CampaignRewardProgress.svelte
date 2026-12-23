@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { untrack } from "svelte";
   import { cn } from "$lib/utils";
   import { accountEarning } from "../../lib/accounts/account-state.utils";
   import { linkNotice } from "../../lib/accounts/campaign-states.utils";
+  import { rewardsUnfolded, setRewardsUnfolded } from "../../lib/accounts/reward-folds.svelte";
   import type { AccountSnapshotType } from "../../lib/bindings/AccountSnapshotType";
   import type { CampaignType } from "../../lib/bindings/CampaignType";
   import {
@@ -18,7 +18,6 @@
   import { ticker } from "../../lib/state/ticker.svelte";
   import { linkMarker, strong } from "../../lib/text.utils";
   import { openRewardSheet } from "../../lib/state/sheets";
-  import LinkWhy from "../catalogue/LinkWhy.svelte";
   import IconButton from "../ui/IconButton.svelte";
   import Part from "../ui/Part.svelte";
   import Parts from "../ui/Parts.svelte";
@@ -48,10 +47,9 @@
     accountEarning(account, ticker.now) && minesCampaign(account, campaign.id),
   );
 
-  const campaignNotice = $derived(notice?.dropId === null ? notice : null);
   const toggles = $derived(under === CampaignRewards.FOLDS && rewards.length > 0);
 
-  let open = $state(untrack(() => typeof notice?.dropId === "string"));
+  const open = $derived(rewardsUnfolded(account, campaign.id));
 </script>
 
 <div class="flex min-w-0 flex-col gap-1.5" data-campaign-progress={campaign.id}>
@@ -59,22 +57,17 @@
     <span class="min-w-0 flex-1">
       <CampaignBar {account} {campaign} rewards={counted} {current} {notice} {farmed} />
     </span>
-    {#if campaignNotice || toggles}<span
-        class={cn(RAISED_CLASSES, "flex shrink-0 items-center gap-2")}
-      >
-        {#if campaignNotice}<LinkWhy {account} {campaign} notice={campaignNotice} />{/if}
-        {#if toggles}
-          <IconButton
-            icon={open ? IconName.UP : IconName.DOWN}
-            label={t.campaign_rewards_toggle()}
-            busy={false}
-            disabled={false}
-            variant={ButtonVariant.GHOST}
-            size={ButtonSize.SM}
-            expanded={open}
-            onclick={() => (open = !open)}
-          />
-        {/if}
+    {#if toggles}<span class={cn(RAISED_CLASSES, "flex shrink-0 items-center")}>
+        <IconButton
+          icon={open ? IconName.UP : IconName.DOWN}
+          label={t.campaign_rewards_toggle()}
+          busy={false}
+          disabled={false}
+          variant={ButtonVariant.GHOST}
+          size={ButtonSize.SM}
+          expanded={open}
+          onclick={() => setRewardsUnfolded(account, campaign.id, !open)}
+        />
       </span>{/if}
   </span>
   {#if under === CampaignRewards.STEP && current}
@@ -108,7 +101,7 @@
     </span>
   {:else if under === CampaignRewards.LIST || (toggles && open)}
     <div class={RAISED_CLASSES}>
-      <CampaignRewardBars {account} {campaign} {rewards} {notice} />
+      <CampaignRewardBars {account} {campaign} {rewards} />
     </div>
   {/if}
 </div>

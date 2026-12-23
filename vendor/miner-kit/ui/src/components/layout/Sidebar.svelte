@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { accountName } from "../../lib/accounts/account-name";
   import type { Snippet } from "svelte";
 
   import TextButton from "../ui/TextButton.svelte";
@@ -151,8 +152,10 @@
   {/if}
 {/snippet}
 
+<!-- ! Painted after the page: its accounts' lights always move, each a layer of its own, and the
+browser compares all it paints after them with each one, on every frame of a scroll. -->
 <nav
-  class="flex min-h-0 flex-col border-r bg-sidebar text-sidebar-foreground"
+  class="relative z-1 flex min-h-0 flex-col border-r bg-sidebar text-sidebar-foreground"
   aria-label={t.nav_main()}
 >
   <div
@@ -255,8 +258,8 @@
             >
               <span></span>
             </span>
-            <Avatar url={a.avatar_url} name={a.display_name} size={AvatarSize.SM} />
-            <span class={rail ? "sr-only" : "truncate"}>{a.display_name}</span>
+            <Avatar url={a.avatar_url} name={accountName(a)} size={AvatarSize.SM} />
+            <span class={rail ? "sr-only" : "truncate"}>{accountName(a)}</span>
             <span
               class={rail
                 ? cn(
@@ -303,8 +306,8 @@
           <div class="relative flex flex-col gap-0.5">
             {@render named(
               a.duplicate_elsewhere
-                ? t.account_elsewhere_rail_tip({ account: strong(a.display_name) })
-                : escapeEmphasis(a.display_name),
+                ? t.account_elsewhere_rail_tip({ account: strong(accountName(a)) })
+                : escapeEmphasis(accountName(a)),
               accountBody,
             )}
             {#if !rail}
@@ -312,8 +315,8 @@
                 type="button"
                 class="absolute top-1.5 left-1 z-10 flex size-6 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
                 aria-label={selected
-                  ? t.nav_account_collapse({ account: a.display_name })
-                  : t.nav_account_expand({ account: a.display_name })}
+                  ? t.nav_account_collapse({ account: accountName(a) })
+                  : t.nav_account_expand({ account: accountName(a) })}
                 aria-expanded={selected}
                 data-account-chevron={a.id}
                 onclick={() => (opened = selected ? null : a.id)}

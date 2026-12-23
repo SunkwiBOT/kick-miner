@@ -11,7 +11,7 @@
   import EmptyState from "../ui/EmptyState.svelte";
   import Icon from "../ui/Icon.svelte";
   import ProgressLine from "../ui/ProgressLine.svelte";
-  import { ProgressLayout, ProgressLook } from "../ui/ui.constants";
+  import { dropLook, ProgressLayout, ProgressLook } from "../ui/ui.constants";
   import RichText from "../ui/RichText.svelte";
   import Thumb from "../ui/Thumb.svelte";
   import { PictureKind, ThumbSize } from "../ui/picture.constants";
@@ -21,9 +21,10 @@
   import { number } from "../../lib/format.utils";
   import { IconName } from "../../lib/icons.constants";
 
-  type GamificationCardPropsType = { gamification: GamificationViewType };
+  // ! `watching`: the account watches a stream now, which its challenges counted in minutes follow.
+  type GamificationCardPropsType = { gamification: GamificationViewType; watching: boolean };
 
-  let { gamification }: GamificationCardPropsType = $props();
+  let { gamification, watching }: GamificationCardPropsType = $props();
 
   const xpRequired = $derived(
     (gamification.progress_xp ?? 0) + (gamification.xp_to_next_level ?? 0),
@@ -116,8 +117,9 @@
               current={challenge.progress}
               required={challenge.threshold}
               label={challengeProgressLabel(challenge)}
+              stated={true}
               layout={ProgressLayout.BESIDE}
-              look={ProgressLook.PLAIN}
+              look={dropLook(watching && challenge.in_minutes && !challenge.claimed_at)}
             />
             {#if challenge.ends_at}
               <!-- ! A challenge has no start date: its end alone. -->

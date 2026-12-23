@@ -31,7 +31,7 @@
   import CategoryName from "../../ui/CategoryName.svelte";
   import EmptyState from "../../ui/EmptyState.svelte";
   import IconButton from "../../ui/IconButton.svelte";
-  import Panel from "../../ui/Panel.svelte";
+  import Panel, { type PanelFoldType } from "../../ui/Panel.svelte";
   import PanelGrid, { type PanelGridCellType } from "../../ui/PanelGrid.svelte";
   import RichText from "../../ui/RichText.svelte";
   import Toggle from "../../ui/Toggle.svelte";
@@ -225,8 +225,9 @@
   {/if}
 {/snippet}
 
-{#snippet ignoredPanel()}
+{#snippet ignoredPanel(fold: PanelFoldType | undefined)}
   <Panel
+    {fold}
     title={t.exclusions_ignored_title()}
     count={rows.ignored.length}
     description={t.exclusions_ignored_hint({ ignore: strong(t.campaign_ignore()) })}
@@ -235,8 +236,9 @@
   </Panel>
 {/snippet}
 
-{#snippet categoriesPanel()}
+{#snippet categoriesPanel(fold: PanelFoldType | undefined)}
   <Panel
+    {fold}
     title={t.exclusions_categories()}
     count={rows.categories.length}
     description={t.exclusions_categories_hint()}
@@ -255,8 +257,9 @@
   </Panel>
 {/snippet}
 
-{#snippet wordsPanel()}
+{#snippet wordsPanel(fold: PanelFoldType | undefined)}
   <Panel
+    {fold}
     title={t.exclusions_words()}
     count={rows.words.length}
     description={t.exclusions_words_hint()}
@@ -281,17 +284,17 @@
 {/snippet}
 
 <div class="flex flex-col gap-3" data-exclusion-modules={scope}>
-  <PanelGrid
-    cells={[
-      ...before,
-      { key: "ignored", wide: false, panel: ignoredPanel },
-      { key: "categories", wide: false, panel: categoriesPanel },
-      { key: "words", wide: false, panel: wordsPanel },
-    ]}
-  />
   <p class="text-hint text-muted-foreground" data-exclusions-shared>
     <RichText text={t.exclusions_shared()} />
   </p>
+  <PanelGrid
+    cells={[
+      ...before,
+      { key: "ignored", wide: false, folds: {}, panel: ignoredPanel },
+      { key: "categories", wide: false, folds: {}, panel: categoriesPanel },
+      { key: "words", wide: false, folds: {}, panel: wordsPanel },
+    ]}
+  />
 </div>
 
 <ExclusionRemoveDialog {account} row={removing} onclose={() => (removing = null)} />

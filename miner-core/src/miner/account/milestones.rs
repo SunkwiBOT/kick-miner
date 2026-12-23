@@ -29,6 +29,22 @@ impl<T: KickApi> AccountMiner<T> {
         }
     }
 
+    // ! A channel points goal of the user's not reached yet, on a channel not read without channel
+    // points: watching it would never bring the goal closer.
+    pub(super) fn goal_pending(&self, streamer: &StreamerSettings) -> bool {
+        let may_earn = !self.points_at.contains_key(&streamer.login)
+            || self
+                .streamer_points
+                .get(&streamer.login)
+                .is_some_and(|points| points.enabled);
+
+        may_earn
+            && streamer.milestones.iter().any(|milestone| {
+                milestone.kind == MilestoneKind::Points
+                    && self.reached(&streamer.login, milestone).is_none()
+            })
+    }
+
     // ! A milestone whose balance dropped under it again (a reward redeemed,
     // a bet) starts over, and its channel is farmed again. Only told for a
     // live channel: its balance is then fresh, and an offline one would not

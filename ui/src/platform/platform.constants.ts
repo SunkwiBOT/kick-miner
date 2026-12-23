@@ -6,10 +6,11 @@ import type { NamedToolType, OwnChannelType } from "../lib/brands/brands.constan
 import chromeWebStoreLogo from "../lib/browsers/logos/chrome-web-store.svg";
 import cookieEditorLogo from "../lib/browsers/logos/cookie-editor.svg";
 import { COOKIE_EDITOR_NAME, COOKIE_EDITOR_URL } from "../lib/browsers/cookie-editor.constants";
+import { MINER_CONNECT_STORES } from "../lib/browsers/miner-connect.constants";
+import { userStoreBrowser } from "../lib/browsers/store-browser.constants";
 import minerConnectLogo from "../../../miner-connect/icon.svg";
 import {
   CHROME_WEB_STORE_URL,
-  MINER_CONNECT_DOCS_PATH,
   MINER_CONNECT_NAME,
 } from "../../../miner-connect/miner-connect.constants";
 
@@ -25,12 +26,12 @@ export const PARTNER_IDS: readonly PartnerId[] = [PartnerId.KICK_ALERTS];
 // ! Our own streaming channels a text may name, drawn as brands.
 export const OWN_CHANNELS: readonly OwnChannelType[] = [];
 // ! The two ways to add an account, Miner Connect and Cookie-Editor, and where Miner Connect
-// installs from, drawn as brands wherever a text names them. The Chrome Web Store links Miner
-// Connect's listing.
+// installs from, drawn as brands wherever a text names them. Miner Connect links its page in the
+// store of the browser in use.
 export const NAMED_TOOLS: readonly NamedToolType[] = [
   {
     name: MINER_CONNECT_NAME,
-    url: `${REPO_URL}${MINER_CONNECT_DOCS_PATH}`,
+    url: MINER_CONNECT_STORES[userStoreBrowser()],
     logo: minerConnectLogo,
     pixelated: true,
   },

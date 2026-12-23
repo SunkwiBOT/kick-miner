@@ -213,9 +213,26 @@ fn parse_live_channel(value: &serde_json::Value) -> Option<LiveChannel> {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FollowedChannel {
+    // ! Kick's id of the channel, none where the page does not name it.
+    pub id: Option<String>,
     pub slug: String,
     pub display_name: String,
     pub avatar_url: Option<String>,
+}
+
+// ! `complete`: every page was read, every channel on them understood, and the caller's limit not
+// reached. Only then does a channel missing from the list mean it is no longer followed.
+#[derive(Debug, Clone, Default)]
+pub struct FollowsRead {
+    pub channels: Vec<FollowedChannel>,
+    pub complete: bool,
+}
+
+#[derive(Debug, Clone)]
+pub struct FollowsPage {
+    pub channels: Vec<FollowedChannel>,
+    pub next: Option<String>,
+    pub complete: bool,
 }
 
 // ! A followed channel carries its fields at the top level or in its `channel`/`user`
@@ -225,7 +242,7 @@ pub async fn followed_page(
     token: &str,
     cursor: Option<&str>,
     account_id: Option<&str>,
-) -> Result<(Vec<FollowedChannel>, Option<String>)> {
+) -> Result<FollowsPage> {
     let mut address = format!("{KICK_ORIGIN}/api/v2/channels/followed-page");
     if let Some(cursor) = cursor {
         let encoded: String = url::form_urlencoded::byte_serialize(cursor.as_bytes()).collect();
@@ -244,16 +261,23 @@ pub async fn followed_page(
         )
         .await?;
 
-    let channels = body["channels"]
-        .as_array()
+    Ok(parse_followed_page(&body))
+}
+
+pub(crate) fn parse_followed_page(body: &serde_json::Value) -> FollowsPage {
+    let listed = body["channels"].as_array();
+    let channels: Vec<FollowedChannel> = listed
         .into_iter()
         .flatten()
         .filter_map(parse_followed_channel)
         .collect();
-    let next_cursor = text(&body["nextCursor"])
-        .or_else(|| body["nextCursor"].as_u64().map(|cursor| cursor.to_string()));
 
-    Ok((channels, next_cursor))
+    FollowsPage {
+        complete: listed.is_some_and(|listed| listed.len() == channels.len()),
+        channels,
+        next: text(&body["nextCursor"])
+            .or_else(|| body["nextCursor"].as_u64().map(|cursor| cursor.to_string())),
+    }
 }
 
 fn parse_followed_channel(value: &serde_json::Value) -> Option<FollowedChannel> {
@@ -270,7 +294,12 @@ fn parse_followed_channel(value: &serde_json::Value) -> Option<FollowedChannel> 
         .unwrap_or_default();
     let avatar_url = avatar_from(value);
 
+    let id = [&value["channel_id"], &value["channel"]["id"]]
+        .into_iter()
+        .find_map(|id| text(id).or_else(|| id.as_u64().map(|id| id.to_string())));
+
     Some(FollowedChannel {
+        id,
         slug,
         display_name,
         avatar_url,

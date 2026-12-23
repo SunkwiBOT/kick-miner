@@ -23,6 +23,8 @@ export const EVENT_KIND_LABELS: Record<EventKind, () => string> = {
   [EventKind.DROP_PROGRESS]: () => t.event_kind_drop_progress(),
   [EventKind.DROP_CLAIMED]: () => t.event_kind_drop_claimed(),
   [EventKind.CAMPAIGN_FINISHED]: () => t.event_kind_campaign_finished(),
+  [EventKind.DROP_READY]: () => t.event_kind_drop_ready(),
+  [EventKind.CAMPAIGN_READY]: () => t.event_kind_campaign_ready(),
   [EventKind.CAMPAIGN_SET_ASIDE]: () => t.event_kind_campaign_set_aside(),
   [EventKind.CAMPAIGN_RETRIED]: () => t.event_kind_campaign_retried(),
   [EventKind.DROP_UNLINKED]: () => t.event_kind_drop_unlinked(),

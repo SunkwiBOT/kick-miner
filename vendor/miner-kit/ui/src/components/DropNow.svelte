@@ -120,8 +120,11 @@
         image={progress.image_url}
         imageName={progress.drop_name}
         kind={undefined}
-        current={progress.current_minutes}
-        required={progress.required_minutes}
+        count={{
+          current: Math.min(progress.current_minutes, progress.required_minutes),
+          required: progress.required_minutes,
+          label: undefined,
+        }}
         farmed={accountEarning(account, ticker.now)}
         fill={meaningFill(MINER_MEANINGS[slot.miner])}
         open={null}

@@ -17,7 +17,6 @@
   import ActionButton from "../ui/ActionButton.svelte";
   import RichText from "../ui/RichText.svelte";
   import { ButtonSize, ButtonType, ButtonVariant } from "../ui/button.constants";
-  import { TINTED_VALUE_CLASSES } from "../ui/ui.constants";
   import { IconName } from "../../lib/icons.constants";
   import ReleaseNotes from "./ReleaseNotes.svelte";
   import ServerUpdateSteps from "./ServerUpdateSteps.svelte";
@@ -47,7 +46,7 @@
 <div class="flex flex-col gap-1">
   <div aria-live="polite" class="flex flex-col gap-1 empty:hidden">
     {#if status}
-      <p class={["text-hint", current && ["text-success-foreground", TINTED_VALUE_CLASSES]]}>
+      <p class={["text-hint", current && "text-success-foreground"]}>
         <RichText text={status} />
       </p>
     {/if}

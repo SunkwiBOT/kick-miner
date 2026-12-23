@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { accountName } from "../../lib/accounts/account-name";
   import { CommandName } from "../../lib/bindings/CommandName";
   import { PauseScope } from "../../lib/accounts/account-state.constants";
   import { AccountState } from "../../lib/bindings/AccountState";
@@ -62,7 +63,7 @@
     />
   {/if}
   {#if current}
-    <Avatar url={current.avatar_url} name={current.display_name} size={AvatarSize.SM} />
+    <Avatar url={current.avatar_url} name={accountName(current)} size={AvatarSize.SM} />
   {/if}
   <h1 class="flex min-w-0 text-xl font-semibold max-md:text-lg">
     <Parts class="[&>.parts-row]:flex-nowrap">

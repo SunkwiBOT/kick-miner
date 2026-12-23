@@ -234,13 +234,16 @@ pub(super) fn row_fit(
     row: &FarmRow,
 ) -> Option<Result<i64, LeftOutReason>> {
     let settings = input.settings;
-    let pinned = |place: i64| {
-        if row.pinned_only && !settings.farm.pinned(&campaign.id) {
+    let pinned_by = |row: &FarmRow| {
+        if refuses_unpinned(settings, campaign, row) {
             Err(LeftOutReason::NotPinned)
         } else {
-            Ok(place)
+            Ok(0)
         }
     };
+    // ! A reward's row follows « Only my pinned campaigns » of the row the campaign's link puts it
+    // in; the categories the user chose take theirs, pinned or not.
+    let reward = || link_row(settings, campaign).map_or(Ok(0), pinned_by);
     let next_gives = |kind: BenefitKind| {
         campaign
             .next_drop(now, &input.ignored, &input.priority)
@@ -251,59 +254,87 @@ pub(super) fn row_fit(
         FarmRowKind::PriorityCategories => {
             priority_index(settings, campaign).map(|index| Ok(index as i64))
         }
-        FarmRowKind::InGameItems => next_gives(BenefitKind::InGameItem).then_some(Ok(0)),
-        FarmRowKind::Emotes => next_gives(BenefitKind::Emote).then_some(Ok(0)),
+        FarmRowKind::InGameItems => next_gives(BenefitKind::InGameItem).then(reward),
+        FarmRowKind::Emotes => next_gives(BenefitKind::Emote).then(reward),
         FarmRowKind::Linked => {
-            (campaign.link_standing() != LinkStanding::NotLinked).then(|| pinned(0))
+            (campaign.link_standing() != LinkStanding::NotLinked).then(|| pinned_by(row))
         }
         FarmRowKind::Unlinked => {
-            (campaign.link_standing() == LinkStanding::NotLinked).then(|| pinned(0))
+            (campaign.link_standing() == LinkStanding::NotLinked).then(|| pinned_by(row))
         }
     }
 }
 
-// ! « Unlinked categories » is a filter, not only a row: off, or on with « Only my pinned
-// campaigns » for a campaign not pinned, a campaign whose publisher account is not linked is not
-// farmed, whatever other row would take it, unless it is placed by hand.
+fn refuses_unpinned(settings: &AccountSettings, campaign: &Campaign, row: &FarmRow) -> bool {
+    row.pinned_only && !settings.farm.pinned(&campaign.id)
+}
+
+// ! The enabled row a campaign belongs to by its publisher account.
+fn link_row<'a>(settings: &'a AccountSettings, campaign: &Campaign) -> Option<&'a FarmRow> {
+    let kind = if campaign.link_standing() == LinkStanding::NotLinked {
+        FarmRowKind::Unlinked
+    } else {
+        FarmRowKind::Linked
+    };
+
+    settings.farm.row(kind).filter(|row| row.enabled)
+}
+
+// ! « Unlinked categories » is a filter, not only a row: off, for a campaign neither pinned nor placed by hand, or
+// on with « Only my pinned campaigns » for one not pinned, a campaign whose publisher account is not
+// linked is not farmed, whatever other row would take it.
 fn unlinked_refusal(settings: &AccountSettings, campaign: &Campaign) -> Option<LeftOutReason> {
-    if campaign.link_standing() != LinkStanding::NotLinked
-        || settings.farm.campaign_order.contains(&campaign.id)
-    {
+    if campaign.link_standing() != LinkStanding::NotLinked || settings.farm.pinned(&campaign.id) {
         return None;
     }
 
     let row = settings.farm.row(FarmRowKind::Unlinked)?;
 
-    if !row.enabled {
-        Some(LeftOutReason::NotLinked)
-    } else if row.pinned_only && !settings.farm.pinned(&campaign.id) {
-        Some(LeftOutReason::NotPinned)
+    if row.enabled {
+        row.pinned_only.then_some(LeftOutReason::NotPinned)
     } else {
-        None
+        (!settings.farm.campaign_order.contains(&campaign.id)).then_some(LeftOutReason::NotLinked)
     }
+}
+
+// ! « Unlinked categories » off keeps it out: the user chose not to be told about its
+// publisher account.
+pub fn unlinked_off(settings: &AccountSettings, campaign: &Campaign) -> bool {
+    unlinked_refusal(settings, campaign) == Some(LeftOutReason::NotLinked)
 }
 
 // ! The refusal of `unlinked_refusal` keeps out; else the first enabled row taking the
 // campaign, with its position and the campaign's place within it; else the refusal of the first
-// enabled row meant for it, or `RowOff`.
+// enabled row meant for it, or `RowOff`. A pinned campaign no enabled row takes is farmed in the place
+// of its own row, though off.
 pub fn row_of(
     input: &FarmInput<'_>,
     campaign: &Campaign,
     now: Timestamp,
-) -> Result<(FarmRowKind, usize, i64), LeftOutReason> {
-    if let Some(refusal) = unlinked_refusal(input.settings, campaign) {
+) -> Result<(QueueReason, usize, i64), LeftOutReason> {
+    let settings = input.settings;
+
+    if let Some(refusal) = unlinked_refusal(settings, campaign) {
         return Err(refusal);
     }
 
+    let pinned = settings.farm.pinned(&campaign.id);
+    let mut by_pin = None;
     let mut refusal = None;
 
-    for (position, row) in input.settings.farm.rows.iter().enumerate() {
+    for (position, row) in settings.farm.rows.iter().enumerate() {
         if !row.enabled {
+            if let (true, None, Some(Ok(place))) =
+                (pinned, by_pin, row_fit(input, campaign, now, row))
+            {
+                by_pin = Some((QueueReason::Pinned, position, place));
+            }
+
             continue;
         }
 
         match row_fit(input, campaign, now, row) {
-            Some(Ok(place)) => return Ok((row.kind, position, place)),
+            Some(Ok(place)) => return Ok((row.kind.into(), position, place)),
             Some(Err(reason)) => {
                 refusal.get_or_insert(reason);
             }
@@ -311,5 +342,5 @@ pub fn row_of(
         }
     }
 
-    Err(refusal.unwrap_or(LeftOutReason::RowOff))
+    by_pin.ok_or(refusal.unwrap_or(LeftOutReason::RowOff))
 }

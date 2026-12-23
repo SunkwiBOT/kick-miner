@@ -40,6 +40,7 @@ impl<T: KickApi> AccountMiner<T> {
                         paused.map(|paused| paused.pause)
                     },
                     paused_by: paused.and_then(|paused| paused.excluded_by),
+                    goal_pending: self.goal_pending(streamer),
                     milestones_reached: streamer
                         .milestones
                         .iter()
@@ -84,6 +85,7 @@ impl<T: KickApi> AccountMiner<T> {
             login: self.login.clone(),
             own_channel: Some(self.own_channel.clone()),
             display_name: self.display_name.clone(),
+            nickname: None,
             source: self.source,
             avatar_url: self.avatar_url.clone(),
             settings: self.settings.clone(),
@@ -110,6 +112,9 @@ impl<T: KickApi> AccountMiner<T> {
             // ! Overwritten centrally by `Manager::snapshot`: the account's own task never
             // talks to the site account directly.
             duplicate_elsewhere: false,
+            farm_rows_set_aside: Vec::new(),
+            pinned_rules: None,
+            follow_sync: Default::default(),
         };
 
         publish_changed(&self.snapshot, snapshot);

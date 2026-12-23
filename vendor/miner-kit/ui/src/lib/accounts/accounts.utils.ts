@@ -210,7 +210,7 @@ export const splitEntries = (value: string): string[] =>
     .map((entry) => entry.trim())
     .filter(Boolean);
 
-// ! Every reason but `ORDERED` is the farm row that took the campaign: one text per row.
+// ! Every reason but `ORDERED` and `PINNED` is the farm row that took the campaign: one text per row.
 const byRow = <T>(pick: (row: FarmRowViewType) => T): Record<FarmRowKind, T> =>
   Object.fromEntries(
     Object.values(FarmRowKind).map((kind) => [kind, pick(PLATFORM_FARM_ROWS[kind])]),
@@ -218,16 +218,19 @@ const byRow = <T>(pick: (row: FarmRowViewType) => T): Record<FarmRowKind, T> =>
 
 export const QUEUE_REASON_LABELS: Record<QueueReason, () => string> = {
   [QueueReason.ORDERED]: () => t.queue_reason_pinned(),
+  [QueueReason.PINNED]: () => t.change_selected(),
   ...byRow((row) => row.label),
 };
 
 export const QUEUE_REASON_HINTS: Record<QueueReason, () => string> = {
   [QueueReason.ORDERED]: () => t.badge_hint_reason_ordered(),
+  [QueueReason.PINNED]: () => t.pin_rule(),
   ...byRow((row) => row.hint),
 };
 
 export const QUEUE_REASON_ICONS: Record<QueueReason, IconName> = {
   [QueueReason.ORDERED]: IconName.GRIP,
+  [QueueReason.PINNED]: IconName.PIN,
   ...byRow((row) => row.icon),
 };
 

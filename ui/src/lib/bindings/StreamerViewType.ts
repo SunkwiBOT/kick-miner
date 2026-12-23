@@ -12,5 +12,6 @@ export type StreamerViewType = {
   watching: boolean;
   paused?: PointsPause;
   paused_by?: ExcludedByType;
+  goal_pending: boolean;
   milestones_reached: Array<ReachedMilestoneType>;
 };

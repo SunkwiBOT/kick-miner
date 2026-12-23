@@ -2,6 +2,7 @@
 
 export enum ServerMessageKind {
   SNAPSHOT = "SNAPSHOT",
+  SNAPSHOT_PATCH = "SNAPSHOT_PATCH",
   EVENT = "EVENT",
   NOTICE = "NOTICE",
 }

@@ -1,9 +1,9 @@
 use std::convert::Infallible;
 
-use axum::extract::ws::Utf8Bytes;
 use axum::response::sse::{Event, KeepAlive, Sse};
 use futures_util::{Stream, StreamExt};
 use miner_core::api::RevokedLocalApiTokenResponse;
+use miner_kit::server::feed::Published;
 use tokio::sync::broadcast::error::RecvError;
 
 use super::*;
@@ -161,16 +161,17 @@ impl Shown {
 
 // ! The shared feed's text as is for a reader shown everything, else the
 // same snapshot with what it may not see taken out.
-fn snapshot_event(text: &Utf8Bytes, shown: Shown) -> Option<Event> {
+fn snapshot_event(published: &Published, shown: Shown) -> Option<Event> {
     let event = Event::default().event(SNAPSHOT_EVENT);
+    let text = published.plain_message();
 
     if shown.secrets && shown.journal {
-        return Some(event.data(text.as_str()));
+        return Some(event.data(text));
     }
 
-    let mut message: ServerMessage = serde_json::from_str(text.as_str()).ok()?;
+    let mut message: ServerMessage = serde_json::from_str(&text).ok()?;
 
-    if let ServerMessage::Snapshot { snapshot } = &mut message {
+    if let ServerMessage::Snapshot { snapshot, .. } = &mut message {
         shown.hide(snapshot);
     }
 
@@ -197,8 +198,11 @@ pub(super) async fn local_api_events(
     let mut snapshots = state.snapshots.subscribe();
     let events = state.manager.subscribe();
     let first = snapshots.borrow_and_update().clone();
-    let initial =
-        futures_util::stream::iter(first.and_then(|text| snapshot_event(&text, shown)).map(Ok));
+    let initial = futures_util::stream::iter(
+        first
+            .and_then(|published| snapshot_event(&published, shown))
+            .map(Ok),
+    );
     let rest = futures_util::stream::unfold(
         (snapshots, events, lease, state),
         move |(mut snapshots, mut events, lease, state)| async move {
@@ -215,8 +219,8 @@ pub(super) async fn local_api_events(
                             return None;
                         }
 
-                        let Some(text) = snapshots.borrow_and_update().clone() else { continue };
-                        let Some(event) = snapshot_event(&text, shown) else { continue };
+                        let Some(published) = snapshots.borrow_and_update().clone() else { continue };
+                        let Some(event) = snapshot_event(&published, shown) else { continue };
 
                         return Some((Ok(event), (snapshots, events, lease, state)));
                     }

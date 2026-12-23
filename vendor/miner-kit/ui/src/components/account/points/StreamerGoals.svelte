@@ -78,6 +78,7 @@
     <ProgressLine
       current={current === null ? 0 : Math.min(current, milestone.value)}
       required={milestone.value}
+      stated={reached !== undefined}
       label={t.milestone_progress({
         current: current === null ? strong(EMPTY_VALUE) : strong(number(current)),
         required: strong(number(milestone.value)),

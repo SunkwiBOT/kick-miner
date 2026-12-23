@@ -188,6 +188,7 @@ export type JournalEventRecordType = {
   accountId: string;
   accountLogin: string;
   accountDisplayName: string | null;
+  accountNickname: string | null;
   type: EventCategory;
   event: EventKind;
   eventText: string;
@@ -238,6 +239,7 @@ const eventRecord = (
     accountId: event.account_id,
     accountLogin: owner?.login ?? event.account_login,
     accountDisplayName: owner?.display_name ?? event.context.account_name ?? null,
+    accountNickname: owner?.nickname ?? null,
     type: event.category,
     event: event.kind,
     eventText: text,
@@ -301,6 +303,8 @@ const EVENT_CSV_FIELDS = [
   "categoryId",
   "categorySlug",
   "categoryName",
+  // ! Last: a sheet that reads the columns by place keeps them.
+  "accountNickname",
 ] as const satisfies readonly (keyof JournalEventRecordType)[];
 
 const TECHNICAL_CSV_FIELDS = [

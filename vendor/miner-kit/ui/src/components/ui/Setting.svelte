@@ -4,6 +4,7 @@
   import { cn } from "$lib/utils";
   import { t } from "../../lib/i18n/i18n.svelte";
   import Badge from "./Badge.svelte";
+  import InfoTip from "./InfoTip.svelte";
   import RichText from "./RichText.svelte";
   import Toggle from "./Toggle.svelte";
   import { BadgeMeaning } from "../../lib/badge-meanings.constants";
@@ -13,6 +14,8 @@
 
   type SettingPropsType = {
     title: string;
+    // ! What the title and its description leave out, behind an « i » beside the title.
+    info?: string;
     description?: string;
     descriptionLinks?: TextLinkType[];
     checked: boolean;
@@ -24,6 +27,7 @@
 
   let {
     title,
+    info,
     description,
     descriptionLinks = [],
     checked,
@@ -53,17 +57,24 @@
   <div class="flex min-w-0 flex-col gap-0.5">
     <!-- ! A switch's title is its label: a click on it turns the switch, except on one of our
          brands, a link like in any sentence (the click follows the link, never the switch). -->
-    <svelte:element
-      this={mark ? "span" : "label"}
-      for={mark ? undefined : id}
-      class="flex items-center gap-2 text-sm font-medium text-foreground"
-      data-setting-title
-    >
-      {#if lead}{@render lead()}{/if}<span><RichText text={title} /></span>{#if mark}<Badge
-          text={mark}
-          meaning={BadgeMeaning.LABEL}
-        />{/if}
-    </svelte:element>
+    {#snippet name()}
+      <svelte:element
+        this={mark ? "span" : "label"}
+        for={mark ? undefined : id}
+        class="flex items-center gap-2 text-sm font-medium text-foreground"
+        data-setting-title
+      >
+        {#if lead}{@render lead()}{/if}<span><RichText text={title} /></span>{#if mark}<Badge
+            text={mark}
+            meaning={BadgeMeaning.LABEL}
+          />{/if}
+      </svelte:element>
+    {/snippet}
+    {#if info}
+      <span class="flex items-center gap-1.5">{@render name()}<InfoTip {title} text={info} /></span>
+    {:else}
+      {@render name()}
+    {/if}
     {#if description}<span class="text-hint text-muted-foreground">
         <RichText text={description} links={descriptionLinks} />
       </span>{/if}

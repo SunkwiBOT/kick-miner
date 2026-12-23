@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { accountName } from "../../lib/accounts/account-name";
   import { TableCell, TableRow } from "$lib/components/ui/table";
   import { cn } from "$lib/utils";
   import Value from "../ui/Value.svelte";
@@ -64,8 +65,8 @@
     return id ? accounts.find((account) => account.id === id) : undefined;
   });
 
-  const accountName = $derived(
-    owner?.display_name ??
+  const shownAccount = $derived(
+    (owner ? accountName(owner) : undefined) ??
       (entry.kind === JournalEntryKind.LINE ? entry.line.account : entry.request.account_id),
   );
 
@@ -89,7 +90,7 @@
 {/snippet}
 
 {#snippet account(cell: boolean)}
-  <Tip text={nameText(accountName ?? "")} whenCut={true}>
+  <Tip text={nameText(shownAccount ?? "")} whenCut={true}>
     {#snippet children(props)}
       <span
         {...props}
@@ -101,8 +102,8 @@
           INLINE_PICTURE_GAP_CLASSES,
         )}
       >
-        <Avatar url={owner?.avatar_url} name={accountName ?? ""} size={AvatarSize.XS} />
-        <span class="truncate font-semibold">{accountName}</span>
+        <Avatar url={owner?.avatar_url} name={shownAccount ?? ""} size={AvatarSize.XS} />
+        <span class="truncate font-semibold">{shownAccount}</span>
       </span>
     {/snippet}
   </Tip>
@@ -203,7 +204,7 @@
     </TableCell>
     {#if showAccount}
       <TableCell>
-        {#if accountName}{@render account(true)}{:else}<EmptyValue />{/if}
+        {#if shownAccount}{@render account(true)}{:else}<EmptyValue />{/if}
       </TableCell>
     {/if}
     <TableCell class="max-w-0 whitespace-normal">{@render text()}</TableCell>
@@ -213,7 +214,7 @@
   <li class="flex flex-col gap-1 py-3">
     {@render text()}
     <Parts class="text-xs leading-relaxed text-muted-foreground">
-      <Part class="tabular-nums">{@render time()}</Part>{#if showAccount && accountName}<Part>
+      <Part class="tabular-nums">{@render time()}</Part>{#if showAccount && shownAccount}<Part>
           {@render account(false)}
         </Part>{/if}
     </Parts>

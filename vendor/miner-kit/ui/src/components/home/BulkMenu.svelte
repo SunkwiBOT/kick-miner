@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { accountName } from "../../lib/accounts/account-name";
   import { Button } from "$lib/components/ui/button";
   import { Command, CommandItem, CommandList, CommandSeparator } from "$lib/components/ui/command";
   import { Popover, PopoverContent, PopoverTrigger } from "$lib/components/ui/popover";
@@ -83,7 +84,7 @@
             file: code(name),
           }),
           people: chosen.map((a) => ({
-            name: a.display_name,
+            name: accountName(a),
             avatar: a.avatar_url,
             channel: null,
           })),

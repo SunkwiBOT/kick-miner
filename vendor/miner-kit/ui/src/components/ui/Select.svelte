@@ -15,6 +15,7 @@
   import Badge from "./Badge.svelte";
   import ChannelAvatar from "./ChannelAvatar.svelte";
   import Icon from "./Icon.svelte";
+  import RichText from "./RichText.svelte";
   import { AvatarSize } from "./picture.constants";
   import { BUTTON_VARIANTS, ButtonVariant } from "./button.constants";
   import { IconName } from "../../lib/icons.constants";
@@ -39,7 +40,11 @@
     meta?: string;
     // ! A state of the option said as a badge, never a muted word (« Perso » with its pencil).
     badge?: { text: string; meaning: BadgeMeaning; icon: IconName };
-    image?: string;
+    // ! Set, even to nothing, for an option that is an account or a channel: its initials then stand
+    // for the picture it lacks.
+    image?: string | undefined;
+    // ! What else a search finds it by, beside its label (an account's own name under its nickname).
+    names?: string[];
   };
 
   type SelectPropsType = {
@@ -108,7 +113,7 @@
         class={SELECT_TRIGGER_CLASSES}
       >
         <span class="flex min-w-0 items-center gap-2">
-          {#if current?.image}
+          {#if current && "image" in current}
             {#if channelShape}
               <ChannelAvatar
                 url={current.image}
@@ -163,7 +168,7 @@
         {#each options as option (option.value)}
           <CommandItem
             value={String(option.value)}
-            keywords={[option.label]}
+            keywords={[option.label, ...(option.names ?? [])]}
             data-checked={option.value === value ? "true" : undefined}
             class={MENU_ITEM_CLASSES}
             onSelect={() => {
@@ -171,7 +176,7 @@
               open = false;
             }}
           >
-            {#if option.image}
+            {#if "image" in option}
               {#if channelShape}
                 <ChannelAvatar
                   url={option.image}
@@ -187,7 +192,7 @@
               <span class={described ? "break-words" : "truncate"}>{option.label}</span>
               {#if option.description}
                 <span class="text-xs leading-snug font-normal text-muted-foreground">
-                  {option.description}
+                  <RichText text={option.description} plain />
                 </span>
               {/if}
             </span>

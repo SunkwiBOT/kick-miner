@@ -20,6 +20,10 @@ pub enum EventKind {
     DropProgress,
     DropClaimed,
     CampaignFinished,
+    // ! Drops an account with auto-claim off leaves to its user, or their reminder (`reminder`).
+    DropReady,
+    // ! The same, told only once nothing is left to watch in the campaign.
+    CampaignReady,
     CampaignSetAside,
     CampaignRetried,
     // ! A drop watched to the end that Kick only gives once the game account is linked.
@@ -49,7 +53,7 @@ pub enum EventKind {
 }
 
 impl EventKind {
-    pub const ALL: [EventKind; 29] = [
+    pub const ALL: [EventKind; 31] = [
         Self::Info,
         Self::Error,
         Self::WatchStarted,
@@ -57,6 +61,8 @@ impl EventKind {
         Self::DropProgress,
         Self::DropClaimed,
         Self::CampaignFinished,
+        Self::DropReady,
+        Self::CampaignReady,
         Self::CampaignSetAside,
         Self::CampaignRetried,
         Self::DropUnlinked,
@@ -86,6 +92,8 @@ impl EventKind {
             Self::DropProgress
             | Self::DropClaimed
             | Self::CampaignFinished
+            | Self::DropReady
+            | Self::CampaignReady
             | Self::CampaignSetAside
             | Self::CampaignRetried
             | Self::DropUnlinked
@@ -148,6 +156,8 @@ impl EventKind {
             Self::DropProgress => "DROP_PROGRESS",
             Self::DropClaimed => "DROP_CLAIMED",
             Self::CampaignFinished => "CAMPAIGN_FINISHED",
+            Self::DropReady => "DROP_READY",
+            Self::CampaignReady => "CAMPAIGN_READY",
             Self::CampaignSetAside => "CAMPAIGN_SET_ASIDE",
             Self::CampaignRetried => "CAMPAIGN_RETRIED",
             Self::DropUnlinked => "DROP_UNLINKED",
@@ -315,8 +325,11 @@ pub enum Notice {
 #[serde(default)]
 #[ts(rename = "EventContextType", optional_fields)]
 pub struct EventContext {
+    // ! The platform's own name for the account; `account_nickname`, the user's for it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub account_name: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub account_nickname: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub miner: Option<MinerKind>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -349,6 +362,11 @@ pub struct EventContext {
     pub drop_name: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub set_aside_until: Option<Timestamp>,
+    // ! When the campaign of Drops ready to claim ends, the first one of several.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ends_at: Option<Timestamp>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reminder: Option<bool>,
     // ! The first time this campaign is set aside: it could simply be the
     // account watching this Drop's stream itself, elsewhere, which Kick
     // never names outright (unlike Twitch's drop session answer).
@@ -540,11 +558,23 @@ impl MinerEvent {
         self
     }
 
+    // ! The account as the app and its notifications name it; empty for an event about none.
+    pub fn account_label(&self) -> &str {
+        let context = &self.context;
+
+        [&context.account_nickname, &context.account_name]
+            .into_iter()
+            .flatten()
+            .find(|name| !name.is_empty())
+            .map_or(self.account_login.as_str(), String::as_str)
+    }
+
     pub fn stored(&self) -> MinerEvent {
         let mut event = self.clone();
         let context = &mut event.context;
 
         context.account_name = None;
+        context.account_nickname = None;
         context.account_avatar = None;
         context.channel_name = None;
         context.avatar = None;

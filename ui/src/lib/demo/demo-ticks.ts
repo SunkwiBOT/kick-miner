@@ -1,3 +1,4 @@
+import { DEMO_FOLLOWED_CHANNELS } from "./demo-follow-sync";
 import { AccountStatus } from "../bindings/AccountStatus";
 import { EventCategory } from "../bindings/EventCategory";
 import { EventKind } from "../bindings/EventKind";
@@ -43,6 +44,10 @@ const tickAccount = (account: DemoAccountType): void => {
   }
 
   for (const streamer of account.settings.channel_points.streamers) {
+    if (DEMO_FOLLOWED_CHANNELS.some((channel) => channel.login === streamer.login)) {
+      continue;
+    }
+
     const subscribed = account.subscribedTo.has(streamer.login);
     const gain = Math.round(
       (subscribed ? 24 : 12) * DEMO_SPEED_MULTIPLIER * (DEMO_TICK_MS / 60_000),

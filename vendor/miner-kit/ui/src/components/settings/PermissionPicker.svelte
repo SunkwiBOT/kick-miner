@@ -1,14 +1,15 @@
 <script lang="ts">
   import { Checkbox } from "$lib/components/ui/checkbox";
   import { cn } from "$lib/utils";
+  import LiveText from "../ui/LiveText.svelte";
   import TextButton from "../ui/TextButton.svelte";
   import InlineCode from "../ui/InlineCode.svelte";
   import RichText from "../ui/RichText.svelte";
+  import { selectedCount } from "../ui/selection.utils";
   import { ButtonSize, ButtonType, ButtonVariant } from "../ui/button.constants";
   import { IconName } from "../../lib/icons.constants";
   import { LocalApiPermission } from "../../lib/bindings/LocalApiPermission";
   import { t } from "../../lib/i18n/i18n.svelte";
-  import { strong } from "../../lib/text.utils";
   import {
     PERMISSION_GROUP_LABELS,
     PERMISSION_DESCRIPTIONS,
@@ -45,14 +46,10 @@
 
 <div class="flex flex-col overflow-hidden rounded-lg border">
   <div class="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/50 px-3 py-2">
-    <span class="text-hint text-muted-foreground">
-      <RichText
-        text={t.common_selected_count({
-          selectedCount: strong(permissions.length),
-          total: strong(all.length),
-        })}
-      />
-    </span>
+    <LiveText
+      live={selectedCount(permissions.length, all.length)}
+      class="text-hint text-muted-foreground"
+    />
     <div class="flex flex-wrap gap-1.5">
       <TextButton
         label={t.common_select_all()}

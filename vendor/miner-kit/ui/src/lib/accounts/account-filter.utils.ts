@@ -1,4 +1,5 @@
 import type { AccountSnapshotType } from "../bindings/AccountSnapshotType";
+import { accountName, accountNames } from "./account-name";
 import { RouteParam } from "../state/routes.constants";
 import type { FilterGroupType } from "../state/tabs.utils";
 
@@ -16,7 +17,12 @@ export const accountIdOfLogin = (
   login === null ? null : (accounts.find((a) => a.login === login.toLowerCase())?.id ?? null);
 
 export const accountOptions = (accounts: AccountSnapshotType[]) =>
-  accounts.map((a) => ({ value: a.id, label: a.display_name, image: a.avatar_url }));
+  accounts.map((a) => ({
+    value: a.id,
+    label: accountName(a),
+    image: a.avatar_url,
+    names: accountNames(a),
+  }));
 
 export const visibleAccountIds = (accounts: AccountSnapshotType[], hidden: string[]): string[] =>
   accounts.map((a) => a.id).filter((id) => !hidden.includes(id));

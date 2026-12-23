@@ -8,3 +8,5 @@ phone.
   from this computer only or from the local network; on a server, at the dashboard's address.
 - **Remote access**: the desktop app's dashboard on your phone through a Cloudflare Quick Tunnel
   or Tailscale, in **App settings › Security & proxy**.
+
+<img src="../media/en/local-api.avif" alt="The dashboard password, the proxies, then the local API">

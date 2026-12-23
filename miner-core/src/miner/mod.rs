@@ -17,10 +17,17 @@ pub(crate) fn record_event(
         Err(error) => tracing::warn!(%error, "history write failed"),
     }
 
-    announce(events, event);
+    announce(store, events, event);
 }
 
-fn announce(events: &broadcast::Sender<MinerEvent>, event: MinerEvent) {
+fn announce(store: &Store, events: &broadcast::Sender<MinerEvent>, mut event: MinerEvent) {
+    if !event.account_id.is_empty() {
+        match store.account_nickname(&event.account_id) {
+            Ok(nickname) => event.context.account_nickname = nickname,
+            Err(error) => tracing::warn!(%error, "the account's nickname could not be read"),
+        }
+    }
+
     let account = Some(event.account_login.as_str()).filter(|login| !login.is_empty());
 
     match event.kind {

@@ -62,3 +62,52 @@ pub fn format_local(at: Timestamp, zone: &TimeZone) -> String {
         .strftime("%Y-%m-%d %H:%M:%S %:z")
         .to_string()
 }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DateOrder {
+    DayMonthYear,
+    MonthDayYear,
+    YearMonthDay,
+}
+
+// ! How a message the app sends writes a moment: as the dashboard does (`formatShortDateTime`),
+// in the user's own zone, order and clock, the language's where none is chosen.
+#[derive(Debug, Clone)]
+pub struct MomentFormat {
+    pub zone: TimeZone,
+    pub order: Option<DateOrder>,
+    pub hour12: Option<bool>,
+}
+
+impl MomentFormat {
+    pub fn write(&self, language: &str, at: Timestamp) -> String {
+        let date = match self.order {
+            Some(DateOrder::DayMonthYear) => "%d/%m/%y",
+            Some(DateOrder::MonthDayYear) => "%m/%d/%y",
+            Some(DateOrder::YearMonthDay) => "%y-%m-%d",
+            None => language_date(language),
+        };
+        let clock = if self.hour12.unwrap_or(language == "en") {
+            "%I:%M %p"
+        } else {
+            "%H:%M"
+        };
+
+        at.to_zoned(self.zone.clone())
+            .strftime(&format!("{date} {clock}"))
+            .to_string()
+    }
+}
+
+fn language_date(language: &str) -> &'static str {
+    match language {
+        "en" => "%m/%d/%y",
+        "ja" | "zh-CN" | "zh-TW" => "%y/%m/%d",
+        "ko" | "hu" => "%y. %m. %d.",
+        "sv" => "%y-%m-%d",
+        "nl" => "%d-%m-%y",
+        "cs" => "%d. %m. %y",
+        "da" | "de" | "fi" | "nb" | "pl" | "ro" | "ru" | "tr" | "uk" | "bg" => "%d.%m.%y",
+        _ => "%d/%m/%y",
+    }
+}

@@ -1,3 +1,4 @@
+import { accountName } from "./accounts/account-name";
 import type { AccountSnapshotType } from "./bindings/AccountSnapshotType";
 import type { BrandTermType } from "./brands/brand-terms.utils";
 import type { PictureKind } from "../components/ui/picture.constants";
@@ -25,7 +26,7 @@ export type TextPersonType = {
 const PERSON_DELIMITER = "\uE001";
 
 export const accountPerson = (account: AccountSnapshotType): TextPersonType => ({
-  name: account.display_name,
+  name: accountName(account),
   avatar: account.avatar_url,
   channel: null,
 });

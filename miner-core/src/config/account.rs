@@ -3,7 +3,8 @@ use super::*;
 use std::collections::BTreeSet;
 
 use jiff::Timestamp;
-use serde::{Deserialize, Serialize};
+use miner_kit::follow_sync::{FollowSyncInterval, Listed};
+use serde::{Deserialize, Deserializer, Serialize};
 use ts_rs::TS;
 
 use crate::error::{Error, Result};
@@ -164,6 +165,63 @@ pub struct FollowsSettings {
     pub enabled: bool,
 }
 
+// ! What every channel added by « Add the channels I follow » is watched with, but what was
+// changed by hand on one of them: a listed channel's options, apart from its switch and its goals.
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize, TS)]
+#[serde(default)]
+#[ts(rename = "FollowSyncOptionsType")]
+pub struct FollowSyncOptions {
+    pub predictions: PredictionSettings,
+}
+
+impl Listed for StreamerSettings {
+    // ! Kick has no read of several channels at once: each listed one costs about 64 requests an
+    // hour, and a refusal for too many pauses every account behind the same address.
+    const SYNCED_MAX: Option<usize> = Some(100);
+
+    type Options = FollowSyncOptions;
+
+    fn added(login: &str, options: &FollowSyncOptions) -> Self {
+        let mut streamer = Self::new(login);
+
+        streamer.set_options(options.clone());
+
+        streamer
+    }
+
+    fn login(&self) -> &str {
+        &self.login
+    }
+
+    fn set_login(&mut self, login: String) {
+        self.login = login;
+    }
+
+    fn options(&self) -> FollowSyncOptions {
+        FollowSyncOptions {
+            predictions: self.predictions.clone(),
+        }
+    }
+
+    fn set_options(&mut self, options: FollowSyncOptions) {
+        self.predictions = options.predictions;
+    }
+}
+
+// ! « Add the channels I follow »: the followed channels enter the list by themselves, and leave
+// it once unfollowed. What it did is kept apart (`miner_kit::follow_sync`).
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize, TS)]
+#[serde(default)]
+#[ts(rename = "FollowSyncSettingsType")]
+pub struct FollowSyncSettings {
+    pub enabled: bool,
+    pub interval: FollowSyncInterval,
+    pub options: FollowSyncOptions,
+    // ! The core's own count of the changes it made to the list, sent back as read: a page whose
+    // copy is older never undoes them. 0 for a list copied from another account or a file.
+    pub revision: u32,
+}
+
 // ! A rule of « Watch order »: the live listed channels compare rule by rule
 // from the top, a rule deciding only between the channels the rules above it
 // tie. Kick has no watch streak.
@@ -171,6 +229,8 @@ pub struct FollowsSettings {
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 #[ts(repr(enum = name))]
 pub enum PointsRule {
+    // ! A channel with a channel points goal of the user's not reached yet.
+    Goal,
     Subscribed,
     ListOrder,
     MilestoneReached,
@@ -178,7 +238,27 @@ pub enum PointsRule {
 
 impl PointsRule {
     // ! A new account's order.
-    pub const ALL: [Self; 3] = [Self::Subscribed, Self::ListOrder, Self::MilestoneReached];
+    pub const ALL: [Self; 4] = [
+        Self::Goal,
+        Self::Subscribed,
+        Self::ListOrder,
+        Self::MilestoneReached,
+    ];
+
+    // ! An order from before `Goal` takes it first.
+    pub(super) fn complete(mut order: Vec<Self>) -> Vec<Self> {
+        if !order.contains(&Self::Goal) {
+            order.insert(0, Self::Goal);
+        }
+
+        order
+    }
+}
+
+pub(super) fn complete_rules<'de, D: Deserializer<'de>>(
+    deserializer: D,
+) -> std::result::Result<Vec<PointsRule>, D::Error> {
+    Vec::deserialize(deserializer).map(PointsRule::complete)
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -190,12 +270,15 @@ pub struct ChannelPointsSettings {
     pub enabled: bool,
     pub streamers: Vec<StreamerSettings>,
     // ! « Watch order »: each rule exactly once, in the user's order.
+    #[serde(deserialize_with = "complete_rules")]
     pub rule_order: Vec<PointsRule>,
+    pub goal_priority: bool,
     pub subscriber_priority: bool,
     // ! Every prediction this account sees, bet on or not, kept for its export
     // as long as `history_retention` keeps the journal.
     pub prediction_history: bool,
     pub follows: FollowsSettings,
+    pub follow_sync: FollowSyncSettings,
 }
 
 impl Default for ChannelPointsSettings {
@@ -204,9 +287,11 @@ impl Default for ChannelPointsSettings {
             enabled: true,
             streamers: Vec::new(),
             rule_order: PointsRule::ALL.to_vec(),
+            goal_priority: true,
             subscriber_priority: true,
             prediction_history: false,
             follows: FollowsSettings::default(),
+            follow_sync: FollowSyncSettings::default(),
         }
     }
 }
@@ -214,15 +299,25 @@ impl Default for ChannelPointsSettings {
 impl ChannelPointsSettings {
     // ! Whether these settings let the account spend points by itself where
     // `stored` did not: a bet turned on for a watched streamer (new or turned
-    // back on), or a bet's own settings changed while it is on.
+    // back on) or for the followed channels to come, or a bet's own settings
+    // changed while it is on.
     pub fn widens_spending(&self, stored: &Self) -> bool {
         let bets = |s: &StreamerSettings| s.enabled && s.predictions.enabled;
-
-        self.streamers.iter().any(|next| {
-            let before = stored.streamers.iter().find(|s| s.login == next.login);
-
+        let to_come = |points: &Self| StreamerSettings {
+            enabled: points.follow_sync.enabled,
+            ..StreamerSettings::added("", &points.follow_sync.options)
+        };
+        let widens = |next: &StreamerSettings, before: Option<&StreamerSettings>| {
             bets(next) && before.is_none_or(|b| !bets(b) || b.predictions != next.predictions)
-        })
+        };
+
+        widens(&to_come(self), Some(&to_come(stored)))
+            || self.streamers.iter().any(|next| {
+                widens(
+                    next,
+                    stored.streamers.iter().find(|s| s.login == next.login),
+                )
+            })
     }
 }
 
@@ -248,6 +343,8 @@ pub enum NoticeKey {
     PredictionHistory,
     // ! A campaign's link problem, told in its own sheet.
     CampaignLink,
+    // ! What a pin and « Only my pinned campaigns » farm changed with an update.
+    PinnedRules,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -383,6 +480,16 @@ impl AccountSettings {
             return Err(Error::InvalidRequest(
                 "single_priority must hold each kind once".into(),
             ));
+        }
+
+        if let Some(field) = self
+            .channel_points
+            .follow_sync
+            .options
+            .predictions
+            .invalid_field()
+        {
+            return invalid(field);
         }
 
         self.channel_points

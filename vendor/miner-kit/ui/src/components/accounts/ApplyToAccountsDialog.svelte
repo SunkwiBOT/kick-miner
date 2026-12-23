@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { accountName } from "../../lib/accounts/account-name";
   import { untrack } from "svelte";
 
   import { t } from "../../lib/i18n/i18n.svelte";
@@ -6,7 +7,7 @@
   import { wouldChange } from "../../lib/state/bulk.utils";
   import { account, app } from "../../lib/state/app.svelte";
   import TextButton from "../ui/TextButton.svelte";
-  import { personMarker, strong } from "../../lib/text.utils";
+  import { accountPerson, personMarker, strong } from "../../lib/text.utils";
   import ActionButton from "../ui/ActionButton.svelte";
   import CheckList from "../ui/CheckList.svelte";
   import Dialog from "../ui/Dialog.svelte";
@@ -29,7 +30,7 @@
       .sort((a, b) => Number(applicableAtOpen.get(b.id)) - Number(applicableAtOpen.get(a.id)))
       .map((a) => ({
         value: a.id,
-        label: a.display_name,
+        label: accountName(a),
         image: a.avatar_url,
         hint: applicableAtOpen.get(a.id) ? "" : t.bulk_nothing_to_change(),
         channel: null,
@@ -37,9 +38,7 @@
       })),
   );
 
-  const applicableCount = $derived(items.filter((item) => !item.disabled).length);
-
-  // ! Kept until the dialog is gone: its closing animation must not show the emptied offer.
+  // ! Read once, as it opens: what it offers never changes under the user.
   $effect(() => {
     if (bulk.open) {
       untrack(() => {
@@ -77,7 +76,7 @@
             changeCount: strong(count),
             account: personMarker(0),
           })}
-          people={[{ name: source.display_name, avatar: source.avatar_url, channel: null }]}
+          people={[accountPerson(source)]}
         />
       {:else}
         <RichText text={t.bulk_hint_chosen({ changeCount: strong(count) })} />
@@ -89,10 +88,6 @@
       label={t.bulk_accounts()}
       allLabel={t.common_select_all()}
       noneLabel={t.common_select_none()}
-      countLabel={t.common_selected_count({
-        selectedCount: strong(selected.length),
-        total: strong(applicableCount),
-      })}
       empty={t.bulk_no_accounts()}
       onchange={(value) => (selected = value)}
     />
@@ -110,6 +105,7 @@
     <ActionButton
       icon={IconName.CHECK}
       label={t.bulk_apply({ changeCount: strong(selected.length) })}
+      widest={[t.bulk_apply({ changeCount: strong(items.length) })]}
       busyLabel={t.bulk_applying()}
       busy={applying}
       disabled={selected.length === 0}

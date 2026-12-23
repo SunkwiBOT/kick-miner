@@ -8,6 +8,7 @@
   import Part from "./Part.svelte";
   import Parts from "./Parts.svelte";
   import RichText from "./RichText.svelte";
+  import { holdOffscreen } from "./onscreen";
   import {
     PROGRESS_COUNT_CLASSES,
     ProgressFill,
@@ -23,6 +24,9 @@
     // ! What a full bar says beside its count, the count kept written: a goal whose full bar is a
     // moment to act (the support pass), never « Done » in its place.
     reached?: string;
+    // ! A badge beside the bar already says its state: the count stays once full, never « Done »
+    // a second time.
+    stated?: boolean;
     layout: ProgressLayout;
     look: ProgressLook;
     fill?: ProgressFill;
@@ -33,6 +37,7 @@
     required,
     label,
     reached,
+    stated = false,
     layout,
     look,
     fill = ProgressFill.PRIMARY,
@@ -40,8 +45,12 @@
 
   const beside = $derived(layout === ProgressLayout.BESIDE);
 
+  const keepsCount = $derived(stated || reached !== undefined);
+
   const value = $derived(percent(current, required));
   const done = $derived(required > 0 && current >= required);
+
+  const moving = $derived(look === ProgressLook.MINED && !done);
 
   // ! The completion plays only when this bar was seen below its count: one already done when it
   // mounts shows the done state still, however often it is shown again.
@@ -92,11 +101,12 @@
   )}
   data-progress-line
   data-fill={fill}
-  data-active={look === ProgressLook.MINED && !done ? "" : undefined}
+  data-active={moving ? "" : undefined}
+  {@attach moving && holdOffscreen}
   data-idle={look === ProgressLook.IDLE && !done ? "" : undefined}
   data-done={done ? "" : undefined}
   data-completing={completing ? "" : undefined}
-  data-keeps-count={reached === undefined ? undefined : ""}
+  data-keeps-count={keepsCount ? "" : undefined}
 >
   <!-- ! A count toward premium days is the taller bar, as in the support row it belongs to. -->
   <span
@@ -115,7 +125,7 @@
       <span class="progress-done" aria-hidden="true"></span>
       <span class="progress-blink" aria-hidden="true"></span>
     </Progress>
-    <span class="progress-edge" aria-hidden="true">
+    <span class="progress-edge progress-slide" aria-hidden="true">
       <span class="progress-head">
         <span class="progress-glow"></span>
         <span class="progress-ring"></span>
@@ -132,24 +142,21 @@
       PROGRESS_COUNT_CLASSES[layout],
     )}
   >
-    {#if !done || completing || reached !== undefined}
-      <span
-        class="progress-count min-w-0"
-        aria-hidden={done && reached === undefined ? "true" : undefined}
-      >
+    {#if !done || completing || keepsCount}
+      <span class="progress-count min-w-0" aria-hidden={done && !keepsCount ? "true" : undefined}>
         {#if remaining === null}
           <RichText {text} />
         {:else}
           <Parts
             class={layout === ProgressLayout.CENTRED ? "[&>.parts-row]:justify-center" : undefined}
           >
-            <Part><LiveText live={counted} /></Part>
+            <Part><LiveText live={counted} class="justify-items-end" /></Part>
             <Part data-progress-remaining><LiveText live={remaining} /></Part>
           </Parts>
         {/if}
       </span>
     {/if}
-    {#if done}
+    {#if done && !stated}
       <span
         class="progress-check inline-flex items-center gap-1 font-semibold text-success-emphasis"
       >
@@ -176,89 +183,12 @@
      overrides it below. */
   [data-progress-line] {
     --progress-fill-color: var(--primary);
-    /* ! The dot riding the fill's tip: its disc (2.5 px radius, 1.15 times that at the top of its
-       pulse) fits inside, only its glow spreads past it. */
-    --progress-head: 6px;
   }
 
   /* ! Every layer below moves by transform or opacity only, and a still bar hides its effects. */
   .progress-count,
   .progress-check {
     grid-area: 1 / 1;
-  }
-
-  /* ! The head travels the track less its own size: flush with the track's start at 0 %, with its
-     end at 100 %, never past either, whatever the bar's width or direction. */
-  .progress-edge {
-    position: absolute;
-    inset-block: 0;
-    inset-inline-start: 0;
-    inset-inline-end: var(--progress-head);
-    pointer-events: none;
-    transform: translateX(calc((var(--progress) - 100) * 1% * var(--progress-dir)));
-    transition: transform var(--progress-fill-duration) var(--progress-fill-ease);
-  }
-
-  @starting-style {
-    .progress-edge {
-      transform: translateX(calc(-100% * var(--progress-dir)));
-    }
-  }
-
-  .progress-head {
-    position: absolute;
-    top: 50%;
-    inset-inline-start: 100%;
-    width: var(--progress-head);
-    height: var(--progress-head);
-    margin-top: calc(var(--progress-head) / -2);
-  }
-
-  /* ! The filled part of the indicator, its end: the stripes never slide off-screen. */
-  .progress-stripes {
-    display: none;
-    position: absolute;
-    inset-block: 0;
-    inset-inline-end: 0;
-    width: calc(var(--progress) * 1%);
-    overflow: hidden;
-    border-radius: inherit;
-  }
-
-  .progress-stripes > span {
-    --stripe: color-mix(in oklab, var(--primary-foreground) 18%, transparent);
-    position: absolute;
-    inset-block: 0;
-    inset-inline-start: -12px;
-    inset-inline-end: 0;
-    background-image: linear-gradient(
-      calc(90deg + 45deg * var(--progress-dir)),
-      var(--stripe) 25%,
-      transparent 25% 50%,
-      var(--stripe) 50% 75%,
-      transparent 75%
-    );
-    background-size: 12px 12px;
-    animation: progress-stripes 1.6s linear infinite;
-  }
-
-  .progress-glow {
-    display: none;
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 16px;
-    height: 16px;
-    margin: -8px;
-    border-radius: 50%;
-    background: radial-gradient(
-      circle,
-      color-mix(in oklab, var(--progress-fill-color) 20%, white) 0 1.5px,
-      color-mix(in oklab, var(--progress-fill-color) 85%, transparent) 2.5px,
-      color-mix(in oklab, var(--progress-fill-color) 30%, transparent) 5px,
-      transparent 8px
-    );
-    animation: progress-glow 1.8s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
   }
 
   /* ! The gradient spans the filled part alone: the indicator is the bar's whole width slid back, so
@@ -297,11 +227,6 @@
 
   [data-idle] :global([data-slot="progress-indicator"]) {
     background: var(--muted-foreground);
-  }
-
-  [data-active] .progress-stripes,
-  [data-active] .progress-glow {
-    display: block;
   }
 
   /* ! Done, the fill is green and the count a check. Reached while shown, the fill blinks white
@@ -375,23 +300,6 @@
   [data-completing] .progress-check path {
     animation: progress-check-draw 320ms var(--progress-fill-ease)
       calc(var(--progress-fill-duration) + 200ms) backwards;
-  }
-
-  @keyframes progress-stripes {
-    to {
-      transform: translateX(calc(12px * var(--progress-dir)));
-    }
-  }
-
-  @keyframes progress-glow {
-    from {
-      opacity: 0.25;
-      transform: scale(0.7);
-    }
-    to {
-      opacity: 1;
-      transform: scale(1.15);
-    }
   }
 
   @keyframes progress-done {

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { accountName } from "../../lib/accounts/account-name";
   import { farmSwitches, farmsCampaigns, farmsPoints } from "../../lib/accounts/farm-switches";
   import { PLATFORM_FARM_ROWS } from "../../platform/farm";
   import type { AccountSettingsType } from "../../lib/bindings/AccountSettingsType";
@@ -31,7 +32,7 @@
     {#if source}
       <Meta
         label={t.login_setup_from()}
-        value={source.display_name}
+        value={accountName(source)}
         layout={MetaLayout.ROW}
         mono={false}
       />

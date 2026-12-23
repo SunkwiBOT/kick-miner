@@ -12,7 +12,6 @@
   } from "../../lib/catalogue/campaign.utils";
   import { BoxArtSize } from "../../lib/format.constants";
   import { boxArt, number } from "../../lib/format.utils";
-  import { t } from "../../lib/i18n/i18n.svelte";
   import { openCampaignSheet } from "../../lib/state/sheets";
   import { ticker } from "../../lib/state/ticker.svelte";
   import { nameText } from "../../lib/text.utils";
@@ -62,7 +61,7 @@
           />
         {/snippet}
         {#snippet badges()}
-          <WhyBadge title={t.overview_why_campaign()} reasons={why.reasons} delays={why.delays} />
+          <WhyBadge reasons={why.reasons} delays={why.delays} />
         {/snippet}
         {#snippet below()}
           {#if campaign}

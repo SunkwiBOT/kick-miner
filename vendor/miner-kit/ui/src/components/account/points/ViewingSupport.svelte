@@ -70,7 +70,9 @@
     </span>
   </div>
   <p class={cn("text-hint text-muted-foreground", !on && "opacity-75")} data-rule="SUPPORT">
-    {#if last}<RichText text={view.text()} />{:else}<span data-support-in-list>
+    {#if last}<RichText
+        text={(on && view.lifted?.(account, login) && view.goalText?.()) || view.text()}
+      />{:else}<span data-support-in-list>
         <RichText text={view.placeText(place)} />
       </span>{/if}
   </p>

@@ -17,6 +17,8 @@ each Drop's progress, its problems and the next campaigns in its queue, shown in
 the site. It is on by default for an account added from 1.0.1, and sent only while the app is
 signed in. No Kick token, cookie, proxy or host name is ever sent.
 
+<img src="../media/en/site-stats.avif" alt="An account's “Sync with Kick Alerts”">
+
 The account card in **App settings** links to your profile on kick-alerts.com (“Edit profile”).
 **Name shown on Kick Alerts**, in the app settings, names this installation in “My miners” and in
 its notifications; the installation type by default, never the computer's name.

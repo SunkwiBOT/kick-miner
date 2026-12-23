@@ -279,6 +279,14 @@ pub struct Context {
     pub avatar: Option<String>,
     pub art: Option<String>,
     pub reward: Option<String>,
+    // ! One more thing to know, on its own line or field: until when a Drop can be claimed.
+    pub fact: Option<Fact>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Fact {
+    pub name: String,
+    pub value: String,
 }
 
 // ! An app's event, in the language it is sent in.

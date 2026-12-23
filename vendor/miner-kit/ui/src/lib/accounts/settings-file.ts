@@ -1,6 +1,7 @@
 import type { AccountSettingsType } from "../bindings/AccountSettingsType";
 import type { AccountSnapshotType } from "../bindings/AccountSnapshotType";
 import { sameValue } from "../compare.utils";
+import { fromElsewhere } from "../points/follow-sync.utils";
 import { BINARY_NAME } from "../../platform/platform.constants";
 
 // ! One shape for the export and the import of accounts' settings.
@@ -77,10 +78,26 @@ const isSettingsFile = (value: unknown): value is SettingsFileType =>
   Array.isArray(Reflect.get(value, "accounts")) &&
   (Reflect.get(value, "accounts") as unknown[]).length > 0;
 
+// ! A file from an older version lacks the settings added since: the account keeps its own there.
 const imported = (
   account: AccountSnapshotType,
   entry: SettingsFileEntryType,
-): AccountSettingsType => ({ ...jsonCopy(account.settings), ...withoutOwnData(entry.settings) });
+): AccountSettingsType => {
+  const own = jsonCopy(account.settings);
+  const file = withoutOwnData(entry.settings);
+  const points = { ...own.channel_points, ...file.channel_points };
+
+  return { ...own, ...file, channel_points: points };
+};
+
+const sameSettings = (a: AccountSettingsType, b: AccountSettingsType): boolean => {
+  const [left, right] = [jsonCopy(a), jsonCopy(b)];
+
+  fromElsewhere(left);
+  fromElsewhere(right);
+
+  return sameValue(left, right);
+};
 
 // ! One account in the file goes to every target; several go each to the target of its login.
 export const planSettingsImport = (
@@ -114,11 +131,13 @@ export const planSettingsImport = (
     rows: pairs.map(({ account, entry }) => {
       const settings = imported(account, entry);
 
+      fromElsewhere(settings);
+
       return {
         account,
         source: entry.display_name,
         settings,
-        changes: !sameValue(account.settings, settings),
+        changes: !sameSettings(account.settings, settings),
       };
     }),
     skipped:

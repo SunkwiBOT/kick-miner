@@ -29,15 +29,11 @@ export enum NoticeTone {
   DANGER = "DANGER",
 }
 
-// ! A tinted surface or sentence (a notice, a success or an error line, a chip in the accent): its
-// values keep its tint, only bolder (`VALUE_CLASSES`).
-export const TINTED_VALUE_CLASSES = "[--value-color:currentColor]";
-
 export const NOTICE_TONE_CLASSES: Record<NoticeTone, string> = {
-  [NoticeTone.INFO]: `border-info-emphasis/40 bg-info text-info-foreground ${TINTED_VALUE_CLASSES}`,
-  [NoticeTone.TIP]: `border-warning-emphasis/40 bg-warning text-warning-foreground ${TINTED_VALUE_CLASSES}`,
-  [NoticeTone.WARNING]: `border-warning-emphasis/40 bg-warning text-warning-foreground ${TINTED_VALUE_CLASSES}`,
-  [NoticeTone.DANGER]: `border-destructive/40 bg-destructive/10 text-destructive-foreground ${TINTED_VALUE_CLASSES}`,
+  [NoticeTone.INFO]: "border-info-emphasis/40 bg-info text-info-foreground",
+  [NoticeTone.TIP]: "border-warning-emphasis/40 bg-warning text-warning-foreground",
+  [NoticeTone.WARNING]: "border-warning-emphasis/40 bg-warning text-warning-foreground",
+  [NoticeTone.DANGER]: "border-destructive/40 bg-destructive/10 text-destructive-foreground",
 };
 
 // ! Only a danger interrupts a screen reader; a warning waits its turn; a tip or an aside is read in place.
@@ -117,10 +113,9 @@ export const INLINE_PICTURE_END_GAP_CLASSES = "me-[0.25em]";
 export const INLINE_PICTURE_CLASSES =
   "inline-flex shrink-0 self-baseline translate-y-[calc(50%-0.3em)]";
 
-// ! A value in a sentence: its weight follows the text around it (`--value-weight`, values.css), its
-// colour is the main text's, a grey description's value included, unless a tinted notice
-// (`NOTICE_TONE_CLASSES`), a control, a link or a badge holds it (`--value-color`).
-export const VALUE_CLASSES = "font-(--value-weight) [color:var(--value-color,var(--foreground))]";
+// ! A value in a sentence: its weight follows the text around it, its colour is its sentence's, the
+// main text's in a grey one (`--value-weight`, `--value-color`, values.css).
+export const VALUE_CLASSES = "font-(--value-weight) [color:var(--value-color,currentColor)]";
 
 export const TILE_CLASSES = "flex min-w-0 items-center gap-2.5 rounded-lg border p-2";
 

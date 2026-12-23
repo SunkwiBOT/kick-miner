@@ -1,5 +1,6 @@
 import type { AccountSettingsType } from "../bindings/AccountSettingsType";
 import type { AccountSnapshotType } from "../bindings/AccountSnapshotType";
+import type { CampaignType } from "../bindings/CampaignType";
 import type { CategoryEntryType } from "../bindings/CategoryEntryType";
 import type { ExclusionSide } from "../bindings/ExclusionSide";
 import type { FarmSettingsType } from "../bindings/FarmSettingsType";
@@ -7,7 +8,10 @@ import { campaignOf } from "../catalogue/catalogue.svelte";
 import { categoryEntryKey, categoryKeysLike, sameCategory } from "../catalogue/categories.utils";
 import { accountChange, campaignChange, changedWhenSaved } from "../state/bulk.svelte";
 import { updateAccountSettings } from "../state/account-settings.svelte";
-import { ChangeKind } from "../state/state.constants";
+import { ChangeKind, ToastKind } from "../state/state.constants";
+import { toast } from "../state/toasts";
+import { t } from "../i18n/i18n.svelte";
+import { campaignNeedsLink, pinnedUnlinkedText } from "../../platform/campaigns";
 import {
   excludedCategories,
   excludedWords,
@@ -109,6 +113,13 @@ export const editExcludedWords = (
     (settings, word, on) => setWordSides(settings.exclusions, word, sides, on),
   );
 
+// ! Once, as it is pinned: it will be farmed whatever its row, its Drops still wait for the link.
+export const warnPinnedUnlinked = (campaign: CampaignType | undefined): void => {
+  if (campaign?.linked === false && campaignNeedsLink(campaign)) {
+    toast(ToastKind.INFO, t.link_problem_title(), { description: pinnedUnlinkedText() });
+  }
+};
+
 export const setPinned = (
   account: AccountSnapshotType,
   campaignId: string,
@@ -128,6 +139,10 @@ export const setPinned = (
     ),
     apply,
   );
+
+  if (pinned) {
+    warnPinnedUnlinked(campaignOf(account, campaignId));
+  }
 };
 
 export const movePriorityCategory = (

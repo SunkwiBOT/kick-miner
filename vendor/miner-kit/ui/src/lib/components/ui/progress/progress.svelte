@@ -26,23 +26,9 @@
 >
   <div
     data-slot="progress-indicator"
-    class="progress-indicator bg-primary relative size-full flex-1 rounded-full"
+    class="progress-slide bg-primary relative size-full flex-1 rounded-full"
     style:--progress={(100 * (value ?? 0)) / (max ?? 1)}
   >
     {@render children?.()}
   </div>
 </ProgressPrimitive.Root>
-
-<style>
-  /* ! Fills from empty on mount, then glides to each new value: transform only, on the compositor. */
-  .progress-indicator {
-    transform: translateX(calc((var(--progress) - 100) * 1% * var(--progress-dir)));
-    transition: transform var(--progress-fill-duration) var(--progress-fill-ease);
-  }
-
-  @starting-style {
-    .progress-indicator {
-      transform: translateX(calc(-100% * var(--progress-dir)));
-    }
-  }
-</style>

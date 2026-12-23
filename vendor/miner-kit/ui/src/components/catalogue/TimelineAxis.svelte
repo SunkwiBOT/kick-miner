@@ -5,7 +5,6 @@
   import { strong } from "../../lib/text.utils";
   import { formatClock, formatDayMonth, formatWeekdayDay } from "../../lib/time/time.utils";
   import RichText from "../ui/RichText.svelte";
-  import { TINTED_VALUE_CLASSES } from "../ui/ui.constants";
   import { LABEL_ROOM_PX, TimelineZoom } from "../../lib/catalogue/timeline.constants";
 
   type TimelineAxisPropsType = {
@@ -57,10 +56,7 @@
       </div>
     {/each}
     <div
-      class={[
-        "now-tab rounded-r-md bg-primary text-xs font-medium text-primary-foreground",
-        TINTED_VALUE_CLASSES,
-      ]}
+      class="now-tab rounded-r-md bg-primary text-xs font-medium text-primary-foreground"
       style:left="{nowPercent}%"
     >
       <RichText text={t.timeline_now({ nowTime: strong(formatClock(now)) })} />

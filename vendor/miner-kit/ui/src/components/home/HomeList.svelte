@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { accountName } from "../../lib/accounts/account-name";
   import { cn } from "$lib/utils";
   import { PauseScope } from "../../lib/accounts/account-state.constants";
   import { userPaused } from "../../lib/accounts/account-state.utils";
@@ -78,7 +79,7 @@
     <div
       class={cn("@container/home-list border-b last:border-b-0", sortable.rowClass(entry))}
       role="listitem"
-      aria-label={a.display_name}
+      aria-label={accountName(a)}
       data-home-row={a.id}
     >
       <div
@@ -90,7 +91,9 @@
           aria-hidden="true"
           data-home-account-size
         >
-          <span class="text-base font-semibold">{a.display_name}</span>
+          <!-- ! With the pencil's room beside the name while it shows. -->
+          <span class={["text-base font-semibold", editing && "pr-8"]}>{accountName(a)}</span>
+          {#if a.nickname}<span class="text-hint">{a.display_name}</span>{/if}
           {#each switchedMinerGroups(a.settings) as kinds (kinds.join())}
             <Badge
               text={miningBadgeText(kinds)}
@@ -102,7 +105,7 @@
         <div class="flex min-w-0 items-center gap-3" data-home-account>
           {#if editing}<AccountPickGrip account={a} {index} {sortable} />{/if}
           <div class="min-w-0 flex-1">
-            <AccountHeading account={a} />
+            <AccountHeading account={a} renaming={editing} />
           </div>
         </div>
 

@@ -10,12 +10,17 @@ import type { NotificationPreviewRequestType } from "../bindings/NotificationPre
 import type { NotificationPreviewType } from "../bindings/NotificationPreviewType";
 import type { NotificationSampleType } from "../bindings/NotificationSampleType";
 import { Language } from "../i18n/i18n.constants";
+import { DAY_MS } from "../time/time.constants";
+import { formatShortDateTime } from "../time/time.utils";
 import { DEMO_ACCOUNT_CHANNELS } from "./demo-fixtures";
 import { CORE_LIMITS } from "./demo-state";
 import { PREVIEW_FILES, type PreviewVariantsType } from "./demo-preview-files";
 
-// ! The export's own markers (`VERSION_MARKER`, an empty `timestamp`).
+// ! The export's own markers (`VERSION_MARKER`, `DEADLINE_MARKER`, an empty `timestamp`).
 const VERSION_MARKER = "{version}";
+const DEADLINE_MARKER = "{deadline}";
+// ! The miner's own sample waits this long (`SAMPLE_CLAIM_HOURS`).
+const DEADLINE_MS = 3 * DAY_MS;
 const FALLBACK_LANGUAGE = "en";
 
 const fileOf = (language: string): (() => Promise<PreviewVariantsType>) | undefined => {
@@ -34,7 +39,9 @@ const withDemoMoment = (
   moment: string,
 ): NotificationPreviewType => {
   const shown = JSON.parse(
-    JSON.stringify(preview).replaceAll(VERSION_MARKER, __APP_VERSION__),
+    JSON.stringify(preview)
+      .replaceAll(VERSION_MARKER, __APP_VERSION__)
+      .replaceAll(DEADLINE_MARKER, formatShortDateTime(Date.parse(moment) + DEADLINE_MS)),
   ) as NotificationPreviewType;
 
   if (shown.discord.timestamp !== undefined) {

@@ -55,6 +55,7 @@ import type { LocalApiReach } from "../bindings/LocalApiReach";
 import type { LocalApiServerStatusType } from "../bindings/LocalApiServerStatusType";
 import type { SnapshotResponseType } from "../bindings/SnapshotResponseType";
 import type { SnapshotType } from "../bindings/SnapshotType";
+import type { SnapshotPatchMessageType } from "../state/snapshot-patch";
 import type { StartupProblemResponseType } from "../bindings/StartupProblemResponseType";
 import type { ViewStateType } from "../bindings/ViewStateType";
 import type { ViewStateUpdateType } from "../bindings/ViewStateUpdateType";
@@ -166,6 +167,7 @@ export type TauriCommandsType = PlatformTauriCommandsType & {
   [TauriCommand.LOCAL_API_SERVER_STOP]: { args: undefined; result: LocalApiServerStatusType };
   [TauriCommand.CLOSE_WINDOW]: { args: { action: CloseAction }; result: null };
   [TauriCommand.SET_WINDOW_SHOWN]: { args: { shown: boolean }; result: null };
+  [TauriCommand.RESEND_SNAPSHOT]: { args: undefined; result: null };
   [TauriCommand.APP_INFO]: { args: undefined; result: AppInfoResponseType };
   [TauriCommand.STARTUP_PROBLEM]: { args: undefined; result: StartupProblemResponseType };
   [TauriCommand.QUIT]: { args: undefined; result: null };
@@ -201,7 +203,8 @@ export type ArgumentsType<K extends TauriCommand> = TauriCommandsType[K]["args"]
   : [TauriCommandsType[K]["args"]];
 
 type DesktopEventsType = PlatformDesktopEventsType & {
-  [DesktopEvent.SNAPSHOT]: SnapshotType;
+  [DesktopEvent.SNAPSHOT]: { number: number; snapshot: SnapshotType };
+  [DesktopEvent.SNAPSHOT_PATCH]: SnapshotPatchMessageType;
   [DesktopEvent.MINER_EVENT]: MinerEventType;
   [DesktopEvent.CLOSE_REQUESTED]: null;
 };

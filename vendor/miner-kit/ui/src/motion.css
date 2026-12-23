@@ -1,4 +1,6 @@
-/* ! The progress bars' fill: its indicator and the layer riding its tip move together. */
+/* ! The one moving bar: a reward's own (`ProgressLine`) and its stretch of its campaign's
+   (`RewardSegment`) share its fill, stripes and glow. The fill and the layer riding its tip move
+   together. */
 :root {
   --progress-fill-duration: 900ms;
   --progress-fill-ease: cubic-bezier(0.23, 1, 0.32, 1);
@@ -7,12 +9,124 @@
 /* ! The way a progress bar fills along x: from the left, or from the right in a right-to-left
    language, read by each layer that slides with the fill. */
 [data-slot="progress"],
-[data-progress-line] {
+[data-progress-line],
+[data-reward-segment] {
   --progress-dir: 1;
+  /* ! The dot riding the fill's tip: its disc (2.5 units radius, 1.15 times that at the top of its
+     pulse) fits inside, only its glow spreads past it. */
+  --progress-unit: 1px;
+  --progress-head: calc(6 * var(--progress-unit));
 }
 
-:is([data-slot="progress"], [data-progress-line]):dir(rtl) {
+:is([data-slot="progress"], [data-progress-line], [data-reward-segment]):dir(rtl) {
   --progress-dir: -1;
+}
+
+/* ! Fills from empty on mount, then glides to each new value. Every moving layer below moves by
+   transform or opacity only, on the compositor. */
+.progress-slide {
+  transform: translateX(calc((var(--progress) - 100) * 1% * var(--progress-dir)));
+  transition: transform var(--progress-fill-duration) var(--progress-fill-ease);
+}
+
+@starting-style {
+  .progress-slide {
+    transform: translateX(calc(-100% * var(--progress-dir)));
+  }
+}
+
+/* ! The head travels the track less its own size: flush with the track's start at 0 %, with its
+   end at 100 %, never past either, whatever the bar's width or direction. */
+.progress-edge {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inset-inline-end: var(--progress-head);
+  pointer-events: none;
+}
+
+.progress-head {
+  position: absolute;
+  top: 50%;
+  inset-inline-start: 100%;
+  width: var(--progress-head);
+  height: var(--progress-head);
+  margin-top: calc(var(--progress-head) / -2);
+}
+
+/* ! The filled part of the fill, its end: the stripes never slide off-screen. */
+.progress-stripes {
+  display: none;
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  width: calc(var(--progress) * 1%);
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.progress-stripes > span {
+  --stripe: color-mix(in oklab, var(--primary-foreground) 18%, transparent);
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: -12px;
+  inset-inline-end: 0;
+  background-image: linear-gradient(
+    calc(90deg + 45deg * var(--progress-dir)),
+    var(--stripe) 25%,
+    transparent 25% 50%,
+    var(--stripe) 50% 75%,
+    transparent 75%
+  );
+  background-size: 12px 12px;
+  animation: progress-stripes 1.6s linear infinite;
+}
+
+.progress-glow {
+  display: none;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(16 * var(--progress-unit));
+  height: calc(16 * var(--progress-unit));
+  margin: calc(-8 * var(--progress-unit));
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in oklab, var(--progress-fill-color) 20%, white) 0 calc(1.5 * var(--progress-unit)),
+    color-mix(in oklab, var(--progress-fill-color) 85%, transparent)
+      calc(2.5 * var(--progress-unit)),
+    color-mix(in oklab, var(--progress-fill-color) 30%, transparent) calc(5 * var(--progress-unit)),
+    transparent calc(8 * var(--progress-unit))
+  );
+  animation: progress-glow 1.8s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+}
+
+/* ! Only what is farmed now moves (`data-active`), and only while it is in view. */
+:is([data-progress-line], [data-reward-segment])[data-active]
+  :is(.progress-stripes, .progress-glow) {
+  display: block;
+}
+
+[data-offscreen] :is(.progress-stripes > span, .progress-glow) {
+  animation-play-state: paused;
+}
+
+@keyframes progress-stripes {
+  to {
+    transform: translateX(calc(12px * var(--progress-dir)));
+  }
+}
+
+@keyframes progress-glow {
+  from {
+    opacity: 0.25;
+    transform: scale(0.7);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.15);
+  }
 }
 
 /* ! The window is hidden (minimized, in the tray, a background tab: `activity.svelte.ts`): every

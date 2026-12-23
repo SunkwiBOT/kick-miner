@@ -43,8 +43,10 @@ import { app } from "./app.svelte";
 import { overlay } from "./overlay.svelte";
 import { keepPendingPreferences, preferencesPending, showPreferences } from "./preferences.svelte";
 import { followSnapshotAccounts, followViewMemory, startRouting } from "./router";
+import { SCROLL_IDLE_MS, scrolling } from "./scrolling";
 import { closeSheets } from "./sheets";
-import { LIVE_EVENTS_MAX, RELOAD_WAIT_MS, ToastKind } from "./state.constants";
+import { showShared } from "./snapshot-share";
+import { LIVE_EVENTS_MAX, RELOAD_WAIT_MS, SCROLL_HOLD_MAX_MS, ToastKind } from "./state.constants";
 import { dismissToasts, toast } from "./toasts";
 import { forgetViewMemory } from "./view-memory";
 import { PLATFORM_EVENT_TOASTS, PLATFORM_LISTENERS, platformSignIn } from "../../platform/session";
@@ -115,7 +117,7 @@ const applySnapshot = (snapshot: SnapshotType): void => {
   followServerBuild(snapshot);
   keepPendingPreferences(snapshot);
   keepPendingSettings(snapshot);
-  app.snapshot = snapshot;
+  showShared(snapshot);
   showPreferences(snapshot.settings);
   followSnapshotAccounts(snapshot);
   notifyUpdate(snapshot.update_available?.version);
@@ -147,14 +149,25 @@ const signInState = (snapshot: SnapshotType | null): string =>
     snapshot ? platformSignIn(snapshot) : null,
   ]);
 
-// ! Pushed snapshots show at once in front; behind another window at most one per slowed push
-// interval; hidden, only the latest is kept for the return. A lock or an unlock and a sign-in's
-// progress always show at once.
+// ! The latest one waits for the scroll to end, a slow scroll never piling up redraws.
+const showAfterScroll = (): void => {
+  heldTimer = undefined;
+
+  if (scrolling() && Date.now() - pushedAt < SCROLL_HOLD_MAX_MS) {
+    heldTimer = setTimeout(showAfterScroll, SCROLL_IDLE_MS);
+  } else {
+    applyHeld();
+  }
+};
+
+// ! Pushed snapshots show at once in front, once the page stands still; behind another window at
+// most one per slowed push interval; hidden, only the latest is kept for the return. A lock or an
+// unlock and a sign-in's progress always show at once.
 const receiveSnapshot = (snapshot: SnapshotType): void => {
   const delay = activityDelay(snapshot.limits.snapshot_push_ms, ActivityPace.REFRESH);
 
   if (
-    activity.state === ActivityState.ACTIVE ||
+    (activity.state === ActivityState.ACTIVE && !scrolling()) ||
     app.snapshot?.vault.unlocked !== snapshot.vault.unlocked ||
     signInState(app.snapshot) !== signInState(snapshot)
   ) {
@@ -164,6 +177,12 @@ const receiveSnapshot = (snapshot: SnapshotType): void => {
   }
 
   heldSnapshot = snapshot;
+
+  if (activity.state === ActivityState.ACTIVE) {
+    heldTimer ??= setTimeout(showAfterScroll, SCROLL_IDLE_MS);
+
+    return;
+  }
 
   if (delay !== null && heldTimer === undefined) {
     heldTimer = setTimeout(applyHeld, Math.max(0, pushedAt + delay - Date.now()));
@@ -280,6 +299,8 @@ export const checkSession = async (): Promise<boolean> => {
 
 const TOAST_EVENT_KINDS: Partial<Record<EventKind, ToastKind>> = {
   [EventKind.DROP_CLAIMED]: ToastKind.SUCCESS,
+  [EventKind.DROP_READY]: ToastKind.INFO,
+  [EventKind.CAMPAIGN_READY]: ToastKind.INFO,
   [EventKind.DROP_UNLINKED]: ToastKind.INFO,
   [EventKind.CAMPAIGN_UNLINKED]: ToastKind.INFO,
   [EventKind.LOGIN_COMPLETED]: ToastKind.SUCCESS,

@@ -9,11 +9,14 @@ filters and each campaign's details. The list comes from [Kick Alerts](https://k
 every 2 minutes once you sign in to kick-alerts.com (see [Kick Alerts account](kick-alerts-account.md)).
 Every campaign shows its start and end dates, “From 12/16/26 to 12/23/26”, beside its time left.
 
+<img src="../media/en/drops-catalogue.avif" alt="Every campaign as a calendar, as cards, then a campaign's details">
+
 ## What to farm, in order
 
 Each account's **Drops** page has its farm list, “What to farm, in order”: priority categories,
 in-game items, emotes, linked categories and unlinked categories. Drag the rows into your order,
-switch one off, or keep a row to your pinned campaigns. Campaigns placed by hand stay above every
+switch one off, or keep a row to your pinned campaigns: one not pinned then waits, even placed
+by hand, and says so, unless it is one of your priority categories. Campaigns placed by hand stay above every
 row; within a row, the soonest end or the fewest minutes left goes first. Every change saves at
 once, with “Apply to other accounts”. A new account farms every row but “Unlinked categories”.
 
@@ -28,6 +31,8 @@ finished but not claimable, why. The same bar shows on the Home page, on each ca
 farming order and above the rewards of the campaign an account farms; each Drop also says how many
 minutes are left to watch.
 
+<img src="../media/en/drops-order.avif" alt="The farming order, then “What to farm, in order”">
+
 “Watch Drops on my channels for channel points” watches your own channels when their stream counts
 for the campaign. A campaign Kick does not credit for 30 minutes of real watching is set aside and
 tried again after 6 hours, after 1 hour when it ends within 24 hours, never after its end; the
@@ -40,6 +45,8 @@ channel points, and skip the campaigns that cannot finish in time. A campaign le
 exclusion holds it. On the channel points side, a channel streaming an excluded category, or whose
 live title holds an excluded word, is skipped for the next one.
 
+<img src="../media/en/exclusions.avif" alt="A category and a word excluded">
+
 ## Inventory
 
 Each account's **Kick inventory** sorts its rewards into to claim, in progress, waiting for the
@@ -47,3 +54,5 @@ publisher account link, and claimed, sorted as you like. “Claim Drops automati
 default; a reward whose category needs a Kick Connect link waits for it, with a button that opens
 the Connect page. The refresh button reads Kick again, at most once a minute, and the page says
 when it was last read.
+
+<img src="../media/en/drops-inventory.avif" alt="The Kick inventory and its sections">

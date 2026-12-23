@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { accountName } from "../../lib/accounts/account-name";
   import { cn } from "$lib/utils";
   import { noAccountsText } from "../../platform/accounts";
   import { PauseScope } from "../../lib/accounts/account-state.constants";
@@ -39,6 +40,7 @@
   import { IconName } from "../../lib/icons.constants";
   import { MenuAlign } from "../ui/menu.constants";
   import { HOME_VIEW_PARAM, HOME_VIEWS, HomeView, RECENT_MAX } from "./home.constants";
+  import PinnedRulesNotice from "../PinnedRulesNotice.svelte";
   import UpdateNotificationsBanner from "../updates/UpdateNotificationsBanner.svelte";
 
   type HomePropsType = { snapshot: SnapshotType };
@@ -59,7 +61,7 @@
   const sortable = new Sortable<AccountSnapshotType>({
     items: () => snapshot.accounts,
     key: (account) => account.id,
-    name: (account) => account.display_name,
+    name: (account) => accountName(account),
     onreorder: (next) =>
       void run({ command: CommandName.REORDER_ACCOUNTS, account_ids: order(next) }),
     pinned: () => false,
@@ -170,6 +172,7 @@
       {/snippet}
     </PageHeader>
     <UpdateNotificationsBanner />
+    <PinnedRulesNotice accounts={snapshot.accounts} />
     <div class="@container/home-view" bind:clientWidth={room} data-home-view={view.toLowerCase()}>
       <span class="hidden @4xl/home-view:inline" bind:this={probe} aria-hidden="true"></span>
       {#if view === HomeView.LIST}
@@ -189,7 +192,7 @@
             <div
               class={cn("break-inside-avoid pb-5 last:pb-0", sortable.rowClass(entry))}
               role="listitem"
-              aria-label={a.display_name}
+              aria-label={accountName(a)}
               data-home-card={a.id}
             >
               <HomeCard account={a} {index} {editing} {sortable} />

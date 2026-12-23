@@ -9,10 +9,22 @@ added through the search, imported from a list, another account or the channels 
 follows. Each channel of the list shows its place. An account never watches its own channel,
 where Kick credits neither channel points nor Drops.
 
+<img src="../media/en/channel-points.avif" alt="A channel found by search joins the list">
+
+## Add the channels I follow
+
+Off until you turn it on. The channels the account follows on Kick then join the end of the list by
+themselves, checked every 30 minutes, hour, 6 hours or 24 hours, or with “Refresh now”. One you stop
+following leaves with its settings, only if it had been added this way; one you remove by hand never
+comes back. Kick Miner adds at most 100 channels by itself, and says so when the account follows
+more; those you add by hand are not counted. One set of betting options covers them all, and what you change on one of them stays.
+Betting spends channel points: it is off until you turn it on.
+
 ## Watch order
 
-Beside the list, the **Watch order** decides which live channels come first: subscribed channels
-first, as Kick gives them ×2 channel points, then the list's order. Drag a rule or switch it off;
+Beside the list, the **Watch order** decides which live channels come first: those with a
+goal of yours under way, subscribed channels, as Kick gives them ×2 channel points, then the list's
+order. Drag a rule or switch it off;
 the rules apply strictly from top to bottom.
 
 ## Goals

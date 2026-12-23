@@ -1,6 +1,7 @@
 <script lang="ts">
   import { Button } from "$lib/components/ui/button";
   import { cn } from "$lib/utils";
+  import { warnPinnedUnlinked } from "../../lib/accounts/drops-edits.utils";
   import { t } from "../../lib/i18n/i18n.svelte";
   import { IconName } from "../../lib/icons.constants";
   import { accountOptions } from "../../lib/accounts/account-filter.utils";
@@ -116,6 +117,10 @@
       change(settings, id),
     );
     busy = null;
+
+    if (kind === ChangeKind.SELECTED) {
+      warnPinnedUnlinked(campaign);
+    }
   };
 
   const ignoreCampaign = (): Promise<void> =>

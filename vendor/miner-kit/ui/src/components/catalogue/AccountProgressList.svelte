@@ -1,4 +1,5 @@
 <script lang="ts" generics="T extends AccountProgressType">
+  import { accountName, accountNames } from "../../lib/accounts/account-name";
   import type { Snippet } from "svelte";
 
   import {
@@ -45,9 +46,7 @@
     return entries.filter(
       (entry) =>
         (filter === ALL_PROGRESS || entry.state === filter) &&
-        (!needle ||
-          matchesSearch(entry.account.display_name, needle) ||
-          matchesSearch(entry.account.login, needle)),
+        (!needle || accountNames(entry.account).some((name) => matchesSearch(name, needle))),
     );
   });
 </script>
@@ -91,11 +90,11 @@
       <li class="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 px-2.5 py-2">
         <Avatar
           url={entry.account.avatar_url}
-          name={entry.account.display_name}
+          name={accountName(entry.account)}
           size={AvatarSize.XS}
         />
         <span class="flex min-w-0 flex-[1_1_14rem] flex-wrap items-center gap-x-2 gap-y-1">
-          <span class="truncate text-sm font-semibold">{entry.account.display_name}</span>
+          <span class="truncate text-sm font-semibold">{accountName(entry.account)}</span>
           <Badge
             text={badge.text()}
             meaning={badge.meaning}
@@ -110,6 +109,7 @@
             <ProgressLine
               current={entry.current}
               required={entry.required}
+              stated={true}
               layout={ProgressLayout.BESIDE}
               look={dropLook(
                 entry.state === ProgressState.MINING && accountEarning(entry.account, ticker.now),

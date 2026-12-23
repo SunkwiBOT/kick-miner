@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { accountOptions } from "../../lib/accounts/account-filter.utils";
   import { untrack } from "svelte";
   import { Skeleton } from "$lib/components/ui/skeleton";
   import { fetchHistoryCurve } from "../../lib/api/client";
@@ -86,10 +87,6 @@
   const account = $derived(snapshot.accounts.find((a) => a.id === accountId) ?? null);
   const retentionDays = $derived(snapshot.history_retention_days ?? null);
   const period = $derived(clampPeriod(selectedPeriod, retentionDays));
-
-  const accountOptions = $derived(
-    snapshot.accounts.map((a) => ({ value: a.id, label: a.display_name, image: a.avatar_url })),
-  );
 
   // ! Keeps the requested streamer as an option even when it is no longer in
   // the account's live `streamers` list, so a reload or a direct link never
@@ -251,7 +248,7 @@
         <Filter>
           <Select
             value={accountId}
-            options={accountOptions}
+            options={accountOptions(snapshot.accounts)}
             label={t.common_account()}
             align={MenuAlign.LEFT}
             searchable={true}

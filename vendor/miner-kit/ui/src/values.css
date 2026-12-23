@@ -1,6 +1,5 @@
-/* ! A value or an account's name in a sentence (`VALUE_CLASSES`) is visibly bold, in the main text
-   colour even inside a grey description or hint: bold in plain text, extra-bold in a medium label or
-   a semibold title. */
+/* ! A value or an account's name in a sentence (`VALUE_CLASSES`) is visibly bold, in its sentence's
+   colour: bold in plain text, extra-bold in a medium label or a semibold title. */
 :root,
 .font-normal {
   --value-weight: var(--font-weight-bold);
@@ -11,9 +10,9 @@
   --value-weight: var(--font-weight-extrabold);
 }
 
-/* ! A control, a link or a badge draws its values in its own colour, only bolder, as a tinted
-   notice does (`NOTICE_TONE_CLASSES`): `currentColor` resolves on the value itself, so to its
-   parent's colour. A badge with a tip is the tip's trigger: `data-meaning` marks it. */
+/* ! In a grey text only, a value takes the main text colour; a control, a link, a badge or a tinted
+   text inside it goes back to its own (`currentColor` is the value's parent's). A badge with a tip
+   is the tip's trigger: `data-meaning` marks it. */
 :is(
   button,
   a,
@@ -22,13 +21,17 @@
   [role="menuitemcheckbox"],
   [role="menuitemradio"],
   [data-slot="badge"],
-  [data-meaning]
+  [data-meaning],
+  [class*="text-success"],
+  [class*="text-warning"],
+  [class*="text-info"],
+  [class*="text-destructive"],
+  [class*="text-live"],
+  [class*="text-primary"]
 ) {
   --value-color: currentColor;
 }
 
-/* ! A grey description or hint, a control's included, shows its values in the main text colour:
-   `initial` drops the control's colour, so `VALUE_CLASSES` falls back to `--foreground`. */
 .text-muted-foreground {
-  --value-color: initial;
+  --value-color: var(--foreground);
 }

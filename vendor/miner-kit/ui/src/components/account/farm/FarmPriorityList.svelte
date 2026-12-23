@@ -90,6 +90,19 @@
         />
       </span>
     </div>
+    <div
+      class="flex flex-col gap-1 rounded-lg border bg-muted/40 px-3 py-2.5"
+      data-farm-row="PINNED"
+    >
+      <span class="flex items-center gap-1.5 font-semibold">
+        {t.farm_pins_title()}
+        <Badge
+          text={strong(number(farm.pinned_campaign_ids.length))}
+          meaning={BadgeMeaning.COUNT}
+        />
+      </span>
+      <span class="text-hint text-muted-foreground"><RichText text={t.pin_rule()} /></span>
+    </div>
     <SortableList
       items={farm.rows}
       key={(row: FarmRowType) => row.kind}
@@ -170,7 +183,7 @@
                   )}
                 options={[
                   { value: "ALL", label: choice.all() },
-                  { value: "PINNED", label: choice.only(), description: choice.onlyHint() },
+                  { value: "PINNED", label: choice.only(), description: choice.onlyHint(farm) },
                 ]}
               />
             </span>

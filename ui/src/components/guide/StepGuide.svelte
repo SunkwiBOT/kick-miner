@@ -3,7 +3,7 @@
 
   import { t } from "../../lib/i18n/i18n.svelte";
   import { IconName } from "../../lib/icons.constants";
-  import { StoreBrowser } from "../../lib/browsers/store-browser.constants";
+  import { StoreBrowser, userStoreBrowser } from "../../lib/browsers/store-browser.constants";
   import { GUIDE_BROWSERS } from "../../lib/guide/step-guide.constants";
   import {
     getBeatIndexAt,
@@ -45,12 +45,8 @@
   // and the step's bar all read it, so pausing freezes them together and playing resumes them.
   let elapsed = $state(0);
   let playing = $state(true);
-  // ! Firefox's steps for a Firefox user, the first listed store's for every other browser.
   let chosen = $state(
-    GUIDE_BROWSERS.find(
-      (choice) =>
-        (choice.browser === StoreBrowser.FIREFOX) === navigator.userAgent.includes("Firefox"),
-    ) ?? GUIDE_BROWSERS[0],
+    GUIDE_BROWSERS.find((choice) => choice.browser === userStoreBrowser()) ?? GUIDE_BROWSERS[0],
   );
   const browser = $derived(chosen.browser);
 

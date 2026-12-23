@@ -13,6 +13,7 @@ pub enum Permission {
     DropsWrite,
     PointsRead,
     PointsWrite,
+    PointsRedeem,
     PointsDelete,
     SettingsRead,
     SettingsWrite,
@@ -25,6 +26,8 @@ pub enum Action {
     Read,
     Write,
     Delete,
+    // ! Spends something once, on the account's behalf: never in a preset but the admin's.
+    Spend,
     Admin,
 }
 
@@ -33,7 +36,7 @@ pub enum Action {
 pub struct PermissionError(pub String);
 
 impl Permission {
-    pub const ALL: [Self; 12] = [
+    pub const ALL: [Self; 13] = [
         Self::AccountsRead,
         Self::AccountsWrite,
         Self::AccountsDelete,
@@ -41,6 +44,7 @@ impl Permission {
         Self::DropsWrite,
         Self::PointsRead,
         Self::PointsWrite,
+        Self::PointsRedeem,
         Self::PointsDelete,
         Self::SettingsRead,
         Self::SettingsWrite,
@@ -57,6 +61,7 @@ impl Permission {
             Self::DropsWrite => "drops:write",
             Self::PointsRead => "points:read",
             Self::PointsWrite => "points:write",
+            Self::PointsRedeem => "points:redeem",
             Self::PointsDelete => "points:delete",
             Self::SettingsRead => "settings:read",
             Self::SettingsWrite => "settings:write",
@@ -75,6 +80,7 @@ impl Permission {
             Self::AccountsWrite | Self::DropsWrite | Self::PointsWrite | Self::SettingsWrite => {
                 Action::Write
             }
+            Self::PointsRedeem => Action::Spend,
             Self::AccountsDelete | Self::PointsDelete => Action::Delete,
             Self::Admin => Action::Admin,
         }

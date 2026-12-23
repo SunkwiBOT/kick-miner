@@ -6,12 +6,14 @@ use ts_rs::TS;
 
 use crate::config::{ExclusionList, ExclusionSide, FarmRowKind};
 
-// ! What placed a campaign in the queue: by hand, or the row that took it.
+// ! What placed a campaign in the queue: by hand, its pin, or the row that took it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 #[ts(repr(enum = name))]
 pub enum QueueReason {
     Ordered,
+    // ! Pinned, while the row it belongs to is off.
+    Pinned,
     PriorityCategories,
     InGameItems,
     Emotes,

@@ -25,7 +25,7 @@
       accounts={[account]}
       notice={NoticeKey.CAMPAIGN_LINK}
       tone={NoticeTone.WARNING}
-      label={notice.dropId === null ? t.overview_why_campaign() : t.overview_why_reward()}
+      label={t.link_problem_title()}
       text={notice.text}
       links={notice.links}
       {actions}

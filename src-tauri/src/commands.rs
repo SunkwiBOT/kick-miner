@@ -461,6 +461,12 @@ pub(super) fn set_window_shown(app: AppHandle, shown: bool) {
     window_shown(&app, shown);
 }
 
+// ! The window listens from now on: the next push is the whole snapshot.
+#[tauri::command]
+pub(super) fn resend_snapshot(asked: tauri::State<'_, SnapshotAsked>) {
+    asked.0.notify_one();
+}
+
 #[tauri::command]
 pub(super) async fn close_window(
     app: AppHandle,

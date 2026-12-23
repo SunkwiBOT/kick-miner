@@ -313,6 +313,7 @@ impl Manager {
             login: session.username.clone(),
             display_name: session.username.clone(),
             avatar_url: session.avatar_url.clone(),
+            nickname: existing.as_ref().and_then(|e| e.nickname.clone()),
             settings: match existing.as_ref() {
                 Some(existing) => match outcome.existing_patch {
                     Some(patch) => patch.clone().apply(existing.settings.clone()),

@@ -19,7 +19,7 @@ export type DropsPlatformTabType = {
   dropsOnly: boolean;
 };
 
-// ! The app's own column of the farm order tab, between the queue and the list ordering it;
+// ! The app's own column of the queue's tab, beside the queue, above it on a narrow page;
 // `shown` says whether it holds anything for this account, so an empty one takes no column.
 export type OrderColumnType = {
   component: Component<{ account: AccountSnapshotType }>;

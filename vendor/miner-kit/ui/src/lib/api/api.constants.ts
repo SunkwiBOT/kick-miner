@@ -59,6 +59,7 @@ const SHARED_TAURI_COMMANDS = {
   LOCAL_API_SERVER_STOP: "local_api_server_stop",
   CLOSE_WINDOW: "close_window",
   SET_WINDOW_SHOWN: "set_window_shown",
+  RESEND_SNAPSHOT: "resend_snapshot",
   APP_INFO: "app_info",
   STARTUP_PROBLEM: "startup_problem",
   QUIT: "quit",

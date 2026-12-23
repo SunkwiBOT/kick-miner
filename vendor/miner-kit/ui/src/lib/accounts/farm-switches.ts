@@ -14,7 +14,7 @@ import { Page } from "../state/state.constants";
 import { PLATFORM_FARM_MASTERS } from "../../platform/farm";
 
 // ! What an account farms comes from its master switches alone: each campaign side's
-// (`farm.masters`, at the top of the Drops page's farm order) and channel points'
+// (`farm.masters`, at the top of the Drops page's « Order » tab) and channel points'
 // (`channel_points.enabled`, at the top of the Channel points page).
 export const farmsCampaigns = (settings: AccountSettingsType): boolean =>
   Object.values(settings.farm.masters).some(Boolean);
@@ -65,13 +65,13 @@ export const FARM_MASTERS_SELECTOR = "[data-farm-masters]";
 export const POINTS_MASTER_SELECTOR = "[data-points-master]";
 
 export const openCampaignMasters = (accountId: string): void => {
-  navigateTab(Page.ACCOUNT_DROPS, ACCOUNT_DROPS_TAB_PARAM, AccountDropsTab.ORDER, accountId);
+  navigateTab(Page.ACCOUNT_DROPS, ACCOUNT_DROPS_TAB_PARAM, AccountDropsTab.RULES, accountId);
   void showSpotlight([FARM_MASTERS_SELECTOR]);
 };
 
 // ! One row of « What to farm, in order », its panel in the spotlight.
 export const openFarmRow = (accountId: string, kind: FarmRowKind): void => {
-  navigateTab(Page.ACCOUNT_DROPS, ACCOUNT_DROPS_TAB_PARAM, AccountDropsTab.ORDER, accountId);
+  navigateTab(Page.ACCOUNT_DROPS, ACCOUNT_DROPS_TAB_PARAM, AccountDropsTab.RULES, accountId);
   void showSpotlight([`[data-farm-row="${kind}"]`]);
 };
 

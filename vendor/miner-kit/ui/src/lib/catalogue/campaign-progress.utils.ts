@@ -12,7 +12,12 @@ import {
   dropNeedsSub,
   dropOwned,
   dropRepeats,
+  dropSubsCounted,
+  dropSubsRequired,
 } from "../../platform/drops";
+import { number } from "../format.utils";
+import { t } from "../i18n/i18n.svelte";
+import { strong } from "../text.utils";
 import { dropTotals } from "./campaign.utils";
 import { ProgressState, type AccountProgressType } from "./progress.constants";
 
@@ -51,6 +56,37 @@ export const shownRewards = (
   return campaign.drops
     .filter((drop) => !ignored.includes(drop.id))
     .toSorted((a, b) => a.required_minutes - b.required_minutes);
+};
+
+export type RewardCountType = { current: number; required: number; label: string | undefined };
+
+// ! What a reward's own bar counts: its minutes, or its subscriptions (`label`) when watching never
+// earns it. The platform may forget the count of a reward already claimed: it stays full.
+export const rewardCount = (drop: TimedDropType): RewardCountType => {
+  const subs = dropSubsRequired(drop);
+
+  if (drop.required_minutes > 0 || subs === 0) {
+    const { current, required } = dropTotals(drop);
+
+    return { current: Math.min(current, required), required, label: undefined };
+  }
+
+  const current = dropDone(drop) ? subs : Math.min(dropSubsCounted(drop), subs);
+
+  return {
+    current,
+    required: subs,
+    label: t.milestone_progress({
+      current: strong(number(current)),
+      required: strong(number(subs)),
+    }),
+  };
+};
+
+export const rewardDone = (drop: TimedDropType): boolean => {
+  const { current, required } = rewardCount(drop);
+
+  return required > 0 && current >= required;
 };
 
 // ! What the campaign's whole bar counts: a reward taking a subscription is never earned by watching.

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { accountName } from "../../lib/accounts/account-name";
   import { NoticeKey } from "../../lib/bindings/NoticeKey";
   import { peopleMarkers } from "../../lib/format.utils";
   import { t } from "../../lib/i18n/i18n.svelte";
@@ -46,7 +47,7 @@
   ]);
   const people = $derived<TextPersonType[]>(
     named.map((account) => ({
-      name: account.display_name,
+      name: accountName(account),
       avatar: account.avatar_url,
       channel: null,
     })),

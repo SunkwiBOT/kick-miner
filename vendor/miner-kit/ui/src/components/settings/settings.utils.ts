@@ -20,6 +20,7 @@ export const proxyHint = (): string =>
 
 export const NOTIFY_LABELS: Record<keyof NotificationEventsType, () => string> = {
   drop_claimed: () => t.notify_drop_claimed(),
+  drop_ready: () => t.notify_drop_ready(),
   drop_progress: () => t.notify_drop_progress(),
   campaign_set_aside: () => t.notify_campaign_set_aside(),
   ...PLATFORM_NOTIFY_AFTER_CAMPAIGNS,

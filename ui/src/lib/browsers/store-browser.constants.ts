@@ -7,3 +7,7 @@ export enum StoreBrowser {
 }
 
 export type StoreUrlsType = Record<StoreBrowser, string>;
+
+// ! The desktop app's own window is never Firefox: it gets the Chrome Web Store.
+export const userStoreBrowser = (): StoreBrowser =>
+  navigator.userAgent.includes("Firefox") ? StoreBrowser.FIREFOX : StoreBrowser.CHROME;

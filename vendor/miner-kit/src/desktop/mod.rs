@@ -7,6 +7,7 @@ pub mod open_url;
 pub mod remote_access;
 pub mod tray;
 pub mod updates;
+pub mod window_place;
 
 use std::future::Future;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -49,6 +50,7 @@ pub fn miner_stopped<S: DesktopState, R: Runtime>(app: &AppHandle<R>) -> bool {
 
 pub async fn quit<S: DesktopState, R: Runtime>(app: AppHandle<R>) {
     if let Some(window) = app.get_webview_window("main") {
+        window_place::save_before_hiding(&app, &window);
         let _ = window.hide();
     }
 

@@ -1,3 +1,4 @@
+import { accountName } from "../accounts/account-name";
 import { NotificationStyle } from "../bindings/NotificationStyle";
 import type { NotificationSampleType } from "../bindings/NotificationSampleType";
 import type { SnapshotType } from "../bindings/SnapshotType";
@@ -241,7 +242,7 @@ export const notificationSamples = (
 
     return {
       account_id: account?.id,
-      account_name: account?.display_name,
+      account_name: account && accountName(account),
       account_avatar: account?.avatar_url,
       channel: channel?.login,
       channel_name: channel?.display_name,

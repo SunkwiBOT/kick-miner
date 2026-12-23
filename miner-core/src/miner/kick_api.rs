@@ -5,7 +5,7 @@ use tokio_util::sync::CancellationToken;
 
 use crate::error::Result;
 use crate::kick::auth::Session;
-use crate::kick::channels::{Channel as KickChannel, FollowedChannel, LiveChannel};
+use crate::kick::channels::{Channel as KickChannel, FollowsRead, LiveChannel};
 use crate::kick::chat::Chat;
 use crate::kick::drops::{ClaimOutcome, DropProgress};
 use crate::kick::gamification::{Challenge, ChallengeClaim, Streak, UserLevel};
@@ -49,7 +49,7 @@ pub(crate) trait KickApi {
 
     async fn claim_challenge(&self, id: &str) -> Result<ChallengeClaim>;
 
-    async fn followed_channels(&self, max: usize) -> Result<Vec<FollowedChannel>>;
+    async fn followed_channels(&self, max: usize) -> Result<FollowsRead>;
 
     // ! Confirms a catalogue-level channel is actually live in the campaign's
     // category, and reads the `channel_id`/`livestream_id` the viewer socket
@@ -159,13 +159,14 @@ impl KickApi for KickClient {
         .await
     }
 
-    async fn followed_channels(&self, max: usize) -> Result<Vec<FollowedChannel>> {
+    async fn followed_channels(&self, max: usize) -> Result<FollowsRead> {
         let token = self.token();
-        let mut all = Vec::new();
+        let mut read = FollowsRead::default();
+        let mut understood = true;
         let mut cursor: Option<String> = None;
 
         for _ in 0..FOLLOWS_PAGES_MAX {
-            let (page, next) = crate::kick::channels::followed_page(
+            let page = crate::kick::channels::followed_page(
                 &self.http,
                 token,
                 cursor.as_deref(),
@@ -173,18 +174,25 @@ impl KickApi for KickClient {
             )
             .await?;
 
-            all.extend(page);
+            understood &= page.complete;
+            read.channels.extend(page.channels);
 
-            if all.len() >= max || next.is_none() {
+            if page.next.is_none() {
+                read.complete = understood && read.channels.len() < max;
+
                 break;
             }
 
-            cursor = next;
+            if read.channels.len() >= max {
+                break;
+            }
+
+            cursor = page.next;
         }
 
-        all.truncate(max);
+        read.channels.truncate(max);
 
-        Ok(all)
+        Ok(read)
     }
 
     async fn channel(&self, slug: &str) -> Result<KickChannel> {

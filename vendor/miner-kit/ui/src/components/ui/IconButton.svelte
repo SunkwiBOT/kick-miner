@@ -18,7 +18,8 @@
   type IconButtonPropsType = {
     icon: IconName;
     label: string;
-    tooltip?: string;
+    // ! Several texts are parts of one line, as in `Tip`.
+    tooltip?: string | string[];
     busy: boolean;
     disabled: boolean;
     // ! Disabled through `aria-disabled`, not `disabled`: the tip must still open on hover and focus.
@@ -53,7 +54,7 @@
   const iconSize = $derived(ICON_BUTTON_ICON_SIZES[size]);
 </script>
 
-<Tip text={reason ?? escapeEmphasis(tooltip ?? label)}>
+<Tip text={reason ?? [tooltip ?? label].flat().map(escapeEmphasis)}>
   {#snippet children(props)}
     <Button
       {...props}

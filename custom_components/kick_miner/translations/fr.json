@@ -266,6 +266,7 @@
   "device_automation": {
     "trigger_type": {
       "drop_claimed": "Drop récupéré",
+      "drop_ready": "Drop prêt à récupérer",
       "campaign_finished": "Campagne de Drops terminée",
       "reward_claimed": "Récompense de défi récupérée",
       "level_up": "Niveau atteint",

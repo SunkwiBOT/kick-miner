@@ -37,6 +37,7 @@ import {
 type ShortLongTextType = [short: () => string, long: (args: { channel: string }) => string];
 
 const WATCH_POINTS_TEXTS: Record<PointsReason, ShortLongTextType> = {
+  [PointsReason.GOAL]: [t.ev_watch_points_goal_short, t.ev_watch_points_goal],
   [PointsReason.SUBSCRIBED]: [t.ev_watch_points_subscribed_short, t.ev_watch_points_subscribed],
   [PointsReason.LIST_ORDER]: [t.ev_watch_points_list_order_short, t.ev_watch_points_list_order],
   [PointsReason.MILESTONE_REACHED]: [
@@ -176,6 +177,29 @@ export const eventText = (
         return channelOnly([t.ev_watch_stopped_short, t.ev_watch_stopped]);
       case EventKind.DROP_CLAIMED:
         return drop && campaign ? t.ev_drop_claimed({ drop, campaign }) : fallback;
+      case EventKind.DROP_READY:
+      case EventKind.CAMPAIGN_READY: {
+        const drops = bold(context.count ?? 1) ?? "";
+        const time = strong(relativeTime(context.ends_at, new Date(event.at).getTime()));
+
+        if (context.reminder) {
+          return drop
+            ? t.ev_drop_ready_reminder({ drop, time })
+            : t.ev_drops_ready_reminder({ drops, time });
+        }
+
+        if (!campaign) {
+          return t.ev_drops_ready_many({ drops });
+        }
+
+        if (drop) {
+          return t.ev_drop_ready({ drop, campaign });
+        }
+
+        return event.kind === EventKind.CAMPAIGN_READY
+          ? t.ev_campaign_ready({ drops, campaign })
+          : t.ev_drops_ready({ drops, campaign });
+      }
       case EventKind.CAMPAIGN_FINISHED:
         return campaign ? t.ev_campaign_finished({ campaign }) : fallback;
       case EventKind.CAMPAIGN_SET_ASIDE:
@@ -465,6 +489,20 @@ export const eventNotice = (event: MinerEventType): EventTextType => {
     ? named(context.campaign_name, ownImage ? { url: ownImage, kind: PictureKind.TILE } : undefined)
     : "";
 
+  // ! Its box art is listed only where a sentence names it.
+  const gameMarker = (): string =>
+    context.category
+      ? categoryMarker(
+          categories.push(
+            textCategory({
+              name: context.category,
+              box_art_url: context.art,
+              slug: context.category_slug,
+            }),
+          ) - 1,
+        )
+      : "";
+
   const text = ((): string | undefined => {
     switch (event.kind) {
       case EventKind.DROP_CLAIMED: {
@@ -472,21 +510,34 @@ export const eventNotice = (event: MinerEventType): EventTextType => {
           return undefined;
         }
 
-        const game = context.category
-          ? categoryMarker(
-              categories.push(
-                textCategory({
-                  name: context.category,
-                  box_art_url: context.art,
-                  slug: context.category_slug,
-                }),
-              ) - 1,
-            )
-          : "";
+        const game = gameMarker();
 
         return game
           ? t.ev_notice_drop_claimed({ account: who, drop, campaign, game })
           : t.ev_notice_drop_claimed_no_game({ account: who, drop, campaign });
+      }
+      case EventKind.DROP_READY:
+      case EventKind.CAMPAIGN_READY: {
+        const drops = strong(number(context.count ?? 1));
+        const time = strong(relativeTime(context.ends_at, new Date(event.at).getTime()));
+
+        if (context.reminder) {
+          return drop
+            ? t.ev_notice_drop_ready_reminder({ account: who, drop, time })
+            : t.ev_notice_drops_ready_reminder({ account: who, drops, time });
+        }
+
+        if (drop && campaign && context.category) {
+          return t.ev_notice_drop_ready({ account: who, drop, campaign, game: gameMarker() });
+        }
+
+        if (!campaign || drop) {
+          return t.ev_notice_drops_ready_many({ account: who, drops });
+        }
+
+        return event.kind === EventKind.CAMPAIGN_READY
+          ? t.ev_notice_campaign_ready({ account: who, drops, campaign })
+          : t.ev_notice_drops_ready({ account: who, drops, campaign });
       }
       case EventKind.DROP_UNLINKED:
         return drop && campaign

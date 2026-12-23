@@ -11,7 +11,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use miner_core::api::{InstallKind, NotificationPreviewEntry, NotificationPreviewRequest};
-use miner_core::config::NotificationSettings;
+use miner_core::config::GlobalSettings;
 use miner_core::events::MinerEvent;
 use miner_core::i18n;
 use miner_core::notifications::{preview_kinds, Notifier, Recent};
@@ -94,6 +94,26 @@ fn without_moment(value: &mut serde_json::Value) {
     }
 }
 
+// ! `demo-previews.ts` puts a moment of the demo's own in its place.
+const DEADLINE_MARKER: &str = "{deadline}";
+
+// ! A Drop's claim deadline is counted from now: written as it is, every export would differ.
+fn without_deadline(entries: &mut [NotificationPreviewEntry], name: &str) {
+    for preview in entries.iter_mut().flat_map(|entry| &mut entry.previews) {
+        let Some(field) = preview
+            .discord
+            .fields
+            .iter_mut()
+            .find(|field| field.name == name)
+        else {
+            continue;
+        };
+
+        preview.telegram.text = preview.telegram.text.replace(&field.value, DEADLINE_MARKER);
+        field.value = DEADLINE_MARKER.to_owned();
+    }
+}
+
 fn main() {
     let mut args = std::env::args().skip(1);
     let usage =
@@ -102,8 +122,10 @@ fn main() {
     let (samples, recent) = demo_data(Path::new(&args.next().expect(usage)));
     let out = PathBuf::from(args.next().expect(usage));
     let notifier = Notifier::new(
-        NotificationSettings::default(),
-        i18n::FALLBACK,
+        &GlobalSettings {
+            language: i18n::FALLBACK.to_owned(),
+            ..GlobalSettings::default()
+        },
         miner_core::requests::log(None),
         InstallKind::Server,
     )
@@ -158,10 +180,13 @@ fn main() {
                         samples: samples.clone(),
                     };
 
-                    variants.insert(
-                        variant_key(mode, show_image, identity),
-                        notifier.preview(&request, resolved, &recent),
+                    let mut entries = notifier.preview(&request, resolved, &recent);
+
+                    without_deadline(
+                        &mut entries,
+                        &i18n::text(resolved, "notify_claim_before", &[]),
                     );
+                    variants.insert(variant_key(mode, show_image, identity), entries);
                 }
             }
         }

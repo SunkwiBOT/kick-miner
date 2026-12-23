@@ -39,7 +39,11 @@
     value: T;
     label: string;
     description?: string;
-    image?: string;
+    // ! Set, even to nothing, for an option that is an account or a channel: its initials then stand
+    // for the picture it lacks.
+    image?: string | undefined;
+    // ! What else a search finds it by, beside its label (an account's own name under its nickname).
+    names?: string[];
     icon?: IconName;
     group?: string;
   };
@@ -115,7 +119,7 @@
 
   const pictures = $derived(
     options
-      .filter((option) => option.image && values.includes(option.value))
+      .filter((option) => "image" in option && values.includes(option.value))
       .slice(0, MULTI_PICTURES_MAX),
   );
 
@@ -163,13 +167,13 @@
   {@const on = values.includes(option.value)}
   <CommandItem
     value={option.value}
-    keywords={option.description ? [option.label, option.description] : [option.label]}
+    keywords={[option.label, option.description ?? "", ...(option.names ?? [])]}
     aria-checked={on}
     class={MULTI_ITEM_CLASSES}
     onSelect={() => toggle(option.value)}
   >
     {@render box(on, false)}
-    {#if option.image}
+    {#if "image" in option}
       <Avatar url={option.image} name={option.label} size={AvatarSize.XS} />
     {:else if option.icon}
       <Icon name={option.icon} size={14} />

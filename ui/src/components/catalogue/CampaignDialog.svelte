@@ -195,7 +195,16 @@
               meaning={BadgeMeaning.COUNT}
               icon={IconName.GIFT}
             />
-            <LinkBadge link={linkFacet(view)} />
+            <LinkBadge
+              link={linkFacet(view)}
+              problem={picked.length === 1
+                ? {
+                    account: picked[0],
+                    campaign: campaignOf(picked[0], view.id) ?? view,
+                    inSheet: true,
+                  }
+                : undefined}
+            />
             {#if view.in_inventory}<Badge
                 text={t.campaigns_filter_in_progress()}
                 meaning={BadgeMeaning.PENDING}
@@ -374,6 +383,11 @@
         {#snippet tags(entry)}
           {#if linkFacet(view, entry.linked) !== LinkFacet.LINKED}<LinkBadge
               link={linkFacet(view, entry.linked)}
+              problem={{
+                account: entry.account,
+                campaign: campaignOf(entry.account, view.id) ?? view,
+                inSheet: true,
+              }}
             />{/if}
           {#if entry.state === ProgressState.SET_ASIDE && entry.setAsideUntil}
             <Badge

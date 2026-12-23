@@ -29,7 +29,11 @@
 </script>
 
 {#snippet field(item: DiscordEmbedFieldType, span: number)}
-  <div class="min-w-0" style:grid-column={`span ${span} / span ${span}`}>
+  <!-- ! Side by side only where they have room: Discord's phone app lists them one under the other. -->
+  <div
+    class="col-span-full min-w-0 @[12rem]:[grid-column:var(--field-span)]"
+    style:--field-span={`span ${span} / span ${span}`}
+  >
     <div class="mb-0.5 text-[0.875rem] leading-[1.125rem] font-semibold text-[#f2f3f5]">
       <PreviewText segments={discordSegments(item.name)} linkClass={DISCORD_LINK_CLASSES} />
     </div>
@@ -111,15 +115,17 @@ a copy of Discord draws names as Discord does (`data-brand-exempt`). -->
           </div>
         {/if}
         {#if embed.fields.length > 0}
-          <div
-            class="mt-2 grid gap-2"
-            style:grid-template-columns={`repeat(${DISCORD_FIELD_COLUMNS}, minmax(0, 1fr))`}
-          >
-            {#each rows as row, index (index)}
-              {#each row as item, at (at)}
-                {@render field(item, DISCORD_FIELD_COLUMNS / row.length)}
+          <div class="@container mt-2">
+            <div
+              class="grid gap-y-2 @[12rem]:gap-x-2"
+              style:grid-template-columns={`repeat(${DISCORD_FIELD_COLUMNS}, minmax(0, 1fr))`}
+            >
+              {#each rows as row, index (index)}
+                {#each row as item, at (at)}
+                  {@render field(item, DISCORD_FIELD_COLUMNS / row.length)}
+                {/each}
               {/each}
-            {/each}
+            </div>
           </div>
         {/if}
       </div>

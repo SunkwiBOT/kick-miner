@@ -10,8 +10,6 @@
   import DropNow from "./DropNow.svelte";
   import SlotWatched from "./SlotWatched.svelte";
   import type { CampaignRewards } from "./account/campaign-rewards.constants";
-  import Part from "./ui/Part.svelte";
-  import Parts from "./ui/Parts.svelte";
   import TextLink from "./ui/TextLink.svelte";
   import CategoryName from "./ui/CategoryName.svelte";
   import LinkPair from "./ui/LinkPair.svelte";
@@ -70,11 +68,14 @@
             {@render points(
               slot.purpose.kind === SlotPurposeKind.POINTS ? slot.purpose.reason : null,
             )}
-            <!-- ! One line, the name with its viewers right of it · the category, wrapping between the
-                 parts only when the card has no room: the count never leaves its name's line. -->
+            <!-- ! One line, the name with its viewers right of it then the category, wrapping between
+                 the two only when the card has no room: the count never leaves its name's line, and
+                 keeps the room of a longer one, so no « · » follows it. -->
             <span class="contents" data-slot="streamer-meta">
-              <Parts class="text-hint text-muted-foreground">
-                <Part class="flex min-w-0 items-center gap-1.5">
+              <span
+                class="flex min-w-0 flex-wrap items-center gap-x-3 text-hint text-muted-foreground"
+              >
+                <span class="flex min-w-0 items-center gap-1.5">
                   <TextLink
                     text={slot.channel.display_name}
                     target={{ url: channelUrl(slot.channel.login), mark: LinkMark.END }}
@@ -83,7 +84,8 @@
                   {#if slot.channel.viewers !== undefined}<ViewerCount
                       count={slot.channel.viewers}
                     />{/if}
-                </Part>{#if slot.channel.category}<Part class="flex min-w-0 items-center">
+                </span>
+                {#if slot.channel.category}<span class="flex min-w-0 items-center">
                     <CategoryName
                       name={slot.channel.category.name}
                       url={categoryPageUrl(slot.channel.category.name, slot.channel.category.slug)}
@@ -93,8 +95,8 @@
                       )}
                       size={ThumbSize.XS}
                     />
-                  </Part>{/if}
-              </Parts>
+                  </span>{/if}
+              </span>
             </span>
           </div>
         </LinkPair>

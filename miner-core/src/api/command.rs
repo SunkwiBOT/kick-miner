@@ -62,6 +62,11 @@ commands! {
         RefreshInventory {
             account_id: String,
         },
+        // ! Reads the followed channels now for « Add the channels I follow »; what came of it is
+        // the account's `follow_sync`.
+        SyncFollows {
+            account_id: String,
+        },
         ClaimDrop {
             account_id: String,
             drop_instance_id: String,
@@ -102,6 +107,11 @@ commands! {
             notice: NoticeKey,
         },
         DisarmKickLogin {},
+        // ! The user's own name for the account; `None` or blank goes back to the platform's.
+        SetAccountNickname {
+            account_id: String,
+            nickname: Option<String>,
+        },
         CancelAccountSignIn {},
         // ! Revokes the sign-in on kick-alerts.com too; the local sign-in goes
         // even when the site cannot be reached.
@@ -158,6 +168,10 @@ impl std::fmt::Debug for Command {
                 .debug_struct("RefreshInventory")
                 .field("account_id", account_id)
                 .finish(),
+            Self::SyncFollows { account_id } => f
+                .debug_struct("SyncFollows")
+                .field("account_id", account_id)
+                .finish(),
             Self::ClaimDrop {
                 account_id,
                 drop_instance_id,
@@ -195,6 +209,14 @@ impl std::fmt::Debug for Command {
                 .field("until", until)
                 .finish(),
             Self::DisarmKickLogin {} => f.write_str("DisarmKickLogin"),
+            Self::SetAccountNickname {
+                account_id,
+                nickname,
+            } => f
+                .debug_struct("SetAccountNickname")
+                .field("account_id", account_id)
+                .field("nickname", nickname)
+                .finish(),
             Self::CancelAccountSignIn {} => f.write_str("CancelAccountSignIn"),
             Self::SignOutAccount {} => f.write_str("SignOutAccount"),
             Self::SetMinerName { name } => {

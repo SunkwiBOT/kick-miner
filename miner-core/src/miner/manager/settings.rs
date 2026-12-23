@@ -293,10 +293,9 @@ impl Manager {
         };
 
         self.store.save_global_settings(&settings)?;
-        self.notifier.update(
-            settings.notifications.clone(),
-            settings.notification_language(),
-        );
+        self.notifier.update(&settings);
+        self.drop_ready
+            .send_replace(settings.notifications.drop_ready);
         *self.settings.write().await = settings;
 
         // ! The default proxy below is swapped whatever happens to this one:

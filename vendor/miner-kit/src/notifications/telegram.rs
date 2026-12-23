@@ -271,6 +271,12 @@ fn text<K: RequestKind>(shared: &Shared<K>, notice: &Notice, max: usize) -> Stri
         head.push_str(&format!("\n<b>{}</b>", escape_within(lead, HEADING_MAX)));
     }
 
+    if let Some(fact) = &notice.context.fact {
+        let fact = format!("{} {}", fact.name, fact.value);
+
+        head.push_str(&format!("\n{}", escape_within(&fact, HEADING_MAX)));
+    }
+
     let place = place(shared, notice);
     let signature = signature(shared);
     let mut used = visible_units(&head)

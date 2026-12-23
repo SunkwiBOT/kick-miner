@@ -6,7 +6,7 @@
   import { run } from "../../lib/state/session";
   import { ToastKind } from "../../lib/state/state.constants";
   import { toast } from "../../lib/state/toasts";
-  import { strong, type TextPersonType } from "../../lib/text.utils";
+  import { accountPerson, strong, type TextPersonType } from "../../lib/text.utils";
   import { accountRemoval } from "../../platform/accounts";
   import ConfirmDialog from "../ui/ConfirmDialog.svelte";
   import Setting from "../ui/Setting.svelte";
@@ -28,9 +28,7 @@
 
   const single = $derived(accounts.length === 1);
   const revocable = $derived(accounts.some(accountRemoval.revocable));
-  const people = $derived<TextPersonType[]>(
-    accounts.map((a) => ({ name: a.display_name, avatar: a.avatar_url, channel: null })),
-  );
+  const people = $derived<TextPersonType[]>(accounts.map((a) => accountPerson(a)));
 
   const remove = async (): Promise<void> => {
     removing = true;

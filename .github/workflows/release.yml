@@ -169,8 +169,6 @@ jobs:
             platform: ubuntu-22.04
           - name: Windows
             platform: windows-latest
-          - name: macOS
-            platform: macos-latest
     runs-on: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -189,8 +187,6 @@ jobs:
         with:
           toolchain: "1.100.1"
           components: rustfmt, clippy
-          # ! A universal macOS binary is linked from both architectures.
-          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -271,6 +267,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           toolchain: "1.100.1"
+          components: clippy
           targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -279,6 +276,14 @@ jobs:
 
       - name: Install the interface dependencies
         run: npm ci
+
+      # ! Checked on the machine that builds: GitHub often has no second Mac free, and one
+      # missing Mac withdraws the whole release.
+      - name: Check Rust
+        if: runner.os == 'macOS'
+        run: |
+          npm run build
+          cargo clippy --workspace --all-targets --locked -- -D warnings
 
       # ! The updater key the `version` job checked against the signing secret, and the feed of the
       # repository publishing this release: its latest.json is signed with that key's secret.

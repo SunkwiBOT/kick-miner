@@ -3,6 +3,7 @@
   import { cn } from "$lib/utils";
   import { REWARD_KINDS } from "../../lib/accounts/reward-priority.utils";
   import type { BenefitKind } from "../../lib/bindings/BenefitKind";
+  import type { RewardCountType } from "../../lib/catalogue/campaign-progress.utils";
   import { shownName } from "../../lib/i18n/i18n.svelte";
   import Badge from "../ui/Badge.svelte";
   import ProgressLine from "../ui/ProgressLine.svelte";
@@ -19,35 +20,23 @@
 
   // ! One reward and its own bar (the « Now » block, a Drops order row, a Drop of a campaign not
   // known yet): its picture, its name, its type, then the bar and its count. With `open`, the
-  // whole row opens its campaign's sheet, its own controls (`extra`, a « Why? ») raised above. A
-  // row too narrow for the bar and its count beside the picture puts the bar under both.
+  // whole row opens its campaign's sheet, its own badges (`extra`) raised above. A row
+  // too narrow for the bar and its count beside the picture puts the bar under both.
   type RewardRowPropsType = {
     id: string;
     name: string;
     image: string | undefined;
     imageName: string;
     kind: BenefitKind | undefined;
-    current: number;
-    required: number;
+    count: RewardCountType;
     farmed: boolean;
     fill: ProgressFill;
     open: { label: string; open: () => void } | null;
     extra?: Snippet;
   };
 
-  let {
-    id,
-    name,
-    image,
-    imageName,
-    kind,
-    current,
-    required,
-    farmed,
-    fill,
-    open,
-    extra,
-  }: RewardRowPropsType = $props();
+  let { id, name, image, imageName, kind, count, farmed, fill, open, extra }: RewardRowPropsType =
+    $props();
 
   const kindView = $derived(kind ? REWARD_KINDS[kind] : null);
 </script>
@@ -100,8 +89,9 @@
     </span>
     <span class="min-w-0 @max-[14rem]:col-span-2">
       <ProgressLine
-        current={Math.min(current, required)}
-        {required}
+        current={count.current}
+        required={count.required}
+        label={count.label}
         layout={ProgressLayout.BESIDE}
         look={dropLook(farmed)}
         {fill}

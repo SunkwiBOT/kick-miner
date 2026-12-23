@@ -9,7 +9,9 @@
   import Parts from "./ui/Parts.svelte";
   import RichText from "./ui/RichText.svelte";
 
-  // ! Since when a slot's stream is watched, and what the platform adds about its last minutes.
+  // ! Since when a slot's stream is watched, and what the platform adds about its last minutes. A
+  // live text keeps the room of its longest form, so no « · » ever follows one: the segments
+  // stand apart.
   type SlotWatchedPropsType = { slot: SlotViewType };
 
   let { slot }: SlotWatchedPropsType = $props();
@@ -18,10 +20,11 @@
   const segments = $derived(slotSegments(slot));
 </script>
 
-<Parts class="text-xs text-muted-foreground">
-  <Part>
-    <RichText text={t.dashboard_watching_since({ sinceTime: strong(formatClock(slot.since)) })} />
-  </Part>{#if lastMinute}<Part><LiveText live={lastMinute} /></Part>{/if}{#if segments}<Part>
-      <LiveText live={segments} />
-    </Part>{/if}
-</Parts>
+<span class="flex min-w-0 flex-wrap gap-x-4 text-xs text-muted-foreground">
+  <Parts>
+    <Part>
+      <RichText text={t.dashboard_watching_since({ sinceTime: strong(formatClock(slot.since)) })} />
+    </Part>{#if lastMinute}<Part><LiveText live={lastMinute} /></Part>{/if}
+  </Parts>
+  {#if segments}<LiveText live={segments} />{/if}
+</span>

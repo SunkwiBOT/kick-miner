@@ -2,12 +2,15 @@ use std::collections::HashMap;
 
 use jiff::Timestamp;
 use miner_kit::account::status::AccountState;
+use miner_kit::follow_sync::FollowSyncView;
 use miner_kit::predictions;
 use miner_kit::updates::AvailableUpdate;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::config::{AccountSettings, AccountSettingsPatch, GlobalSettings, StreamerSettings};
+use crate::config::{
+    AccountSettings, AccountSettingsPatch, FarmRowKind, GlobalSettings, StreamerSettings,
+};
 use crate::domain::{Campaign, Channel, PointsState};
 use crate::error::ErrorCode;
 use crate::events::{MinerEvent, MinerKind};
@@ -94,6 +97,10 @@ pub struct StreamerView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub paused_by: Option<ExcludedBy>,
+    // ! A channel points goal of the user's is under way there: the viewing order's `GOAL` rule takes
+    // it while it is live.
+    #[serde(default)]
+    pub goal_pending: bool,
     // ! The streamer's milestones already reached, kept until changed or removed.
     #[serde(default)]
     pub milestones_reached: Vec<ReachedMilestone>,
@@ -127,6 +134,11 @@ pub struct AccountSnapshot {
     #[ts(optional)]
     pub own_channel: Option<String>,
     pub display_name: String,
+    // ! The user's own name for the account, shown for `display_name` inside the app. Set centrally
+    // in `Manager::snapshot`, never by the account's own task.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub nickname: Option<String>,
     pub source: AccountSource,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -169,6 +181,27 @@ pub struct AccountSnapshot {
     // in `Manager::snapshot`, from `SiteAccount::elsewhere`, never by the account's own task.
     #[serde(default)]
     pub duplicate_elsewhere: bool,
+    // ! The rows « Only my pinned campaigns » switched off and gives back once it is left. Set
+    // centrally in `Manager::snapshot`.
+    #[serde(default)]
+    pub farm_rows_set_aside: Vec<FarmRowKind>,
+    // ! What this account farms otherwise since the update, told once (`NoticeKey::PinnedRules`).
+    // Set centrally in `Manager::snapshot`, as `duplicate_elsewhere`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub pinned_rules: Option<PinnedRulesView>,
+    // ! What « Add the channels I follow » did, set centrally in `Manager::snapshot`.
+    #[serde(default)]
+    pub follow_sync: FollowSyncView,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(rename = "PinnedRulesType")]
+pub struct PinnedRulesView {
+    // ! « Only my pinned campaigns » now holds for the reward rows and the campaigns placed by hand.
+    pub narrowed: bool,
+    // ! The campaigns pinned before the update that are farmed though their row is off.
+    pub farmed: u32,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -397,6 +430,7 @@ pub struct CoreLimits {
     pub interface_scale_default: u16,
     pub notify_template_max_chars: u32,
     pub drop_milestones_max: u32,
+    pub drop_ready_reminder_hours: u32,
     pub notify_preview_samples_max: u32,
     pub kick_login_default_port: u16,
     // ! How long a one-time Miner Connect session lasts: the dialog writes its end into the
@@ -414,6 +448,7 @@ pub struct CoreLimits {
     pub bet_gap_percent_max: u32,
     pub bet_min_bettors_min: u32,
     pub bet_min_bettors_max: u32,
+    pub nickname_max_length: u32,
     pub milestones_max: u32,
     pub milestone_points_max: u32,
     pub snapshot_push_ms: u32,
@@ -434,6 +469,7 @@ impl CoreLimits {
         interface_scale_default: miner_kit::interface_scale::DEFAULT_INTERFACE_SCALE,
         notify_template_max_chars: miner_kit::notifications::format::TEMPLATE_MAX_CHARS as u32,
         drop_milestones_max: miner_kit::notifications::format::MILESTONES_MAX as u32,
+        drop_ready_reminder_hours: miner_kit::ready_drops::REMINDER_HOURS,
         notify_preview_samples_max: miner_kit::notifications::PREVIEW_SAMPLES_MAX as u32,
         snapshot_push_ms: crate::api::SNAPSHOT_PUSH_DEBOUNCE_MS as u32,
         kick_login_default_port: crate::config::KICK_LOGIN_DEFAULT_PORT,
@@ -450,6 +486,7 @@ impl CoreLimits {
         bet_gap_percent_max: *predictions::BET_GAP_PERCENT.end() as u32,
         bet_min_bettors_min: *predictions::BET_MIN_BETTORS.start(),
         bet_min_bettors_max: *predictions::BET_MIN_BETTORS.end(),
+        nickname_max_length: miner_kit::nickname::NICKNAME_MAX_LENGTH as u32,
         milestones_max: crate::config::MILESTONES_MAX as u32,
         milestone_points_max: *crate::config::MILESTONE_POINTS.end(),
     };

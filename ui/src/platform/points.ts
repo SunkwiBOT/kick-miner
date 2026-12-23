@@ -52,10 +52,23 @@ export const PLATFORM_MILESTONE_KINDS: Record<MilestoneKind, MilestoneKindSpecTy
 // ! The viewing order's rules, each with the setting that switches it when it has one. Kick has no
 // watch streak.
 export const PLATFORM_POINTS_RULES: Record<PointsRule, PointsRuleViewType> = {
+  [PointsRule.GOAL]: {
+    reasons: [PointsReason.GOAL],
+    title: () => t.channel_points_reason_goal(),
+    info: () => t.channel_points_goal_priority_info(),
+    text: () => t.channel_points_goal_priority_hint(),
+    summary: () => t.channel_points_reason_goal(),
+    toggle: {
+      on: (settings) => settings.channel_points.goal_priority,
+      set: (settings, on) => (settings.channel_points.goal_priority = on),
+    },
+    takes: (account, login) => streamerView(account, login)?.goal_pending === true,
+  },
   [PointsRule.SUBSCRIBED]: {
     reasons: [PointsReason.SUBSCRIBED],
     title: () => t.channel_points_subscriber_priority(),
     text: () => subscriberPriorityHint(SUB_POINTS_MULTIPLIERS),
+    summary: () => t.channel_points_order_subscriptions(),
     toggle: {
       on: (settings) => settings.channel_points.subscriber_priority,
       set: (settings, on) => (settings.channel_points.subscriber_priority = on),
@@ -66,6 +79,7 @@ export const PLATFORM_POINTS_RULES: Record<PointsRule, PointsRuleViewType> = {
     reasons: [PointsReason.LIST_ORDER],
     title: null,
     text: () => t.farm_viewing_list_order(),
+    summary: () => t.channel_points_order_list(),
     toggle: null,
     takes: () => true,
   },
@@ -73,6 +87,7 @@ export const PLATFORM_POINTS_RULES: Record<PointsRule, PointsRuleViewType> = {
     reasons: [PointsReason.MILESTONE_REACHED],
     title: null,
     text: () => t.farm_viewing_milestone(),
+    summary: null,
     toggle: null,
     takes: (account, login) => (streamerView(account, login)?.milestones_reached.length ?? 0) > 0,
   },

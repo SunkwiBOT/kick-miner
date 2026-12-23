@@ -1,4 +1,5 @@
 mod accounts;
+mod follow_sync;
 mod history;
 mod milestones;
 mod predictions;
@@ -72,7 +73,8 @@ CREATE TABLE IF NOT EXISTS account (
     avatar_url   TEXT,
     settings     TEXT NOT NULL,
     position     INTEGER NOT NULL,
-    created_at   INTEGER NOT NULL
+    created_at   INTEGER NOT NULL,
+    nickname     TEXT
 ) STRICT;
 
 CREATE TABLE IF NOT EXISTS credential (
@@ -113,6 +115,11 @@ CREATE TABLE IF NOT EXISTS request (
 CREATE TABLE IF NOT EXISTS account_source (
     account_id TEXT PRIMARY KEY REFERENCES account(id) ON DELETE CASCADE,
     source     TEXT NOT NULL
+) STRICT;
+
+CREATE TABLE IF NOT EXISTS follow_sync (
+    account_id TEXT PRIMARY KEY REFERENCES account(id) ON DELETE CASCADE,
+    state      TEXT NOT NULL
 ) STRICT;
 
 CREATE TABLE IF NOT EXISTS streamer_milestone (
@@ -283,6 +290,21 @@ fn back_up_and_check_version(dir: &Path, connection: &Connection, app_version: &
     }
 }
 
+// ! The releases before the nickname created the table without its column.
+fn add_account_nickname(connection: &Connection) -> Result<()> {
+    let present: bool = connection.query_row(
+        "SELECT EXISTS(SELECT 1 FROM pragma_table_info('account') WHERE name = 'nickname')",
+        [],
+        |row| row.get(0),
+    )?;
+
+    if !present {
+        connection.execute_batch("ALTER TABLE account ADD COLUMN nickname TEXT")?;
+    }
+
+    Ok(())
+}
+
 impl Store {
     pub fn open(dir: &Path) -> Result<Self> {
         miner_kit::fs::private_dir(dir).map_err(|e| Error::Storage(e.to_string()))?;
@@ -314,6 +336,7 @@ impl Store {
         back_up_and_check_version(dir, &connection, app_version)?;
         connection.execute_batch("BEGIN IMMEDIATE")?;
         connection.execute_batch(SCHEMA)?;
+        add_account_nickname(&connection)?;
 
         let settings_key = SettingsKey::load_or_create(dir).map_err(|error| {
             use miner_kit::settings_key::SettingsKeyError;

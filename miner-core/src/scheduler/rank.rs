@@ -119,10 +119,9 @@ pub(super) fn rank_key(
         (Some(_), Err(LeftOutReason::NotPinned)) => Err(LeftOutReason::NotPinned.into()),
         (Some(index), _) => Ok((QueueReason::Ordered, (0, index as i64, 0, 0))),
         (None, Err(reason)) => Err(reason.into()),
-        (None, Ok((kind, position, place))) => Ok((
-            QueueReason::from(kind),
-            (1 + position as u8, place, sort, reward),
-        )),
+        (None, Ok((reason, position, place))) => {
+            Ok((reason, (1 + position as u8, place, sort, reward)))
+        }
     }
 }
 

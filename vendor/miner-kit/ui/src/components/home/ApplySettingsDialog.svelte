@@ -1,13 +1,16 @@
 <script lang="ts">
+  import { accountOptions } from "../../lib/accounts/account-filter.utils";
   import type { AccountSettingsType } from "../../lib/bindings/AccountSettingsType";
   import type { AccountSnapshotType } from "../../lib/bindings/AccountSnapshotType";
   import { peopleMarkers } from "../../lib/format.utils";
   import { t } from "../../lib/i18n/i18n.svelte";
   import { IconName } from "../../lib/icons.constants";
+  import { fromElsewhere } from "../../lib/points/follow-sync.utils";
   import { app } from "../../lib/state/app.svelte";
   import { allSettingsCopied, changeAccounts, settingsCopied } from "../../lib/state/bulk.svelte";
-  import { strong, type TextPersonType } from "../../lib/text.utils";
+  import { accountPerson, strong } from "../../lib/text.utils";
   import { copyFarmSettings } from "../../platform/farm";
+  import ActionButton from "../ui/ActionButton.svelte";
   import Dialog from "../ui/Dialog.svelte";
   import FormField from "../ui/FormField.svelte";
   import RichText from "../ui/RichText.svelte";
@@ -39,12 +42,6 @@
   let drops = $state(true);
   let points = $state(true);
 
-  const person = (a: AccountSnapshotType): TextPersonType => ({
-    name: a.display_name,
-    avatar: a.avatar_url,
-    channel: null,
-  });
-
   const close = (): void => {
     sourceId = null;
     drops = true;
@@ -68,14 +65,15 @@
 
       if (copyPoints) {
         settings.channel_points = structuredClone(copied.channel_points);
+        fromElsewhere(settings);
       }
     };
 
     void changeAccounts(
       targets.map((a) => a.id),
       copyDrops && copyPoints
-        ? allSettingsCopied(person(source))
-        : settingsCopied(copyDrops, person(source)),
+        ? allSettingsCopied(accountPerson(source))
+        : settingsCopied(copyDrops, accountPerson(source)),
       take,
     );
     close();
@@ -97,7 +95,7 @@
       <Select
         id="apply-from"
         value={source?.id ?? ""}
-        options={all.map((a) => ({ value: a.id, label: a.display_name, image: a.avatar_url }))}
+        options={accountOptions(all)}
         label={t.import_from()}
         align={MenuAlign.LEFT}
         searchable={true}
@@ -114,6 +112,9 @@
       />
       <Setting
         title={t.nav_account_channel_points()}
+        description={source?.settings.channel_points.follow_sync.enabled
+          ? t.follow_sync_copy_note({ setting: strong(t.follow_sync_title()) })
+          : undefined}
         checked={points}
         disabled={false}
         onchange={(value) => (points = value)}
@@ -123,7 +124,7 @@
       {#if targets.length > 0}
         <RichText
           text={t.home_apply_hint({ account: peopleMarkers(0, targets.length) })}
-          people={targets.map(person)}
+          people={targets.map(accountPerson)}
         />
       {:else}
         {t.home_apply_no_target()}
@@ -140,12 +141,15 @@
       disabled={false}
       onclick={close}
     />
-    <TextButton
+    <ActionButton
       label={t.bulk_apply({ changeCount: strong(targets.length) })}
+      widest={[t.bulk_apply({ changeCount: strong(all.length) })]}
       icon={IconName.COPY}
       variant={ButtonVariant.PRIMARY}
       size={ButtonSize.MD}
       type={ButtonType.BUTTON}
+      busyLabel=""
+      busy={false}
       disabled={!source || targets.length === 0 || (!drops && !points)}
       onclick={apply}
     />

@@ -13,7 +13,7 @@
   import { run } from "../../lib/state/session";
   import { ToastKind } from "../../lib/state/state.constants";
   import { toast } from "../../lib/state/toasts";
-  import { personMarker, strong } from "../../lib/text.utils";
+  import { accountPerson, personMarker, strong } from "../../lib/text.utils";
   import { number } from "../../lib/format.utils";
   import Notice from "../ui/Notice.svelte";
   import Segmented from "../ui/Segmented.svelte";
@@ -98,7 +98,7 @@
           formattedCount: strong(number(done)),
           account: personMarker(0),
         }),
-        people: [{ name: account.display_name, avatar: account.avatar_url, channel: null }],
+        people: [accountPerson(account)],
       });
     }
   };

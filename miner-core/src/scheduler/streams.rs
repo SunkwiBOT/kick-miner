@@ -12,6 +12,8 @@ use crate::domain::{Campaign, Channel, PointsState};
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 #[ts(repr(enum = name))]
 pub enum PointsReason {
+    // ! A channel points goal of the user's under way there.
+    Goal,
     Subscribed,
     ListOrder,
     // ! A listed streamer one of whose reached milestones lowers it.
@@ -79,6 +81,7 @@ pub struct StreamerState<'a> {
     pub tier: WatchTier,
     pub channel: Option<&'a Channel>,
     pub points: &'a PointsState,
+    pub goal_pending: bool,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -284,6 +287,11 @@ fn rule_rank(
     let lowered = streamer.tier == WatchTier::Lowered;
 
     match rule {
+        PointsRule::Goal
+            if !lowered && settings.channel_points.goal_priority && streamer.goal_pending =>
+        {
+            (0, Some(PointsReason::Goal))
+        }
         PointsRule::Subscribed
             if !lowered
                 && settings.channel_points.subscriber_priority
@@ -294,7 +302,7 @@ fn rule_rank(
         PointsRule::ListOrder if !lowered => (place, Some(PointsReason::ListOrder)),
         PointsRule::MilestoneReached if lowered => (0, Some(PointsReason::MilestoneReached)),
         PointsRule::ListOrder => (usize::MAX, None),
-        PointsRule::Subscribed | PointsRule::MilestoneReached => (1, None),
+        PointsRule::Goal | PointsRule::Subscribed | PointsRule::MilestoneReached => (1, None),
     }
 }
 

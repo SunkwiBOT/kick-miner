@@ -44,7 +44,7 @@ The dashboard calls the same backend two ways, through `transport`
   request and answer types. `ROUTES` maps each command that has a route to it.
 
 The window's own commands have no route, on purpose: `close_window`,
-`set_window_shown`, `quit`, `startup_problem`, `open_logs_directory`,
+`set_window_shown`, `resend_snapshot`, `quit`, `startup_problem`, `open_logs_directory`,
 `open_data_directory`, `autostart_status`, `set_autostart`,
 `save_journal_file`, `found_update`, `take_failed_update`,
 `download_update`, `apply_update`, `open_url`, `open_campaign_link`, the
@@ -68,7 +68,8 @@ own origin). Each message is one `ServerMessageType` as JSON:
 
 | `type` | Carries |
 |---|---|
-| `SNAPSHOT` | `snapshot`: the whole state, as `GET /api/snapshot`, on connecting and on every change |
+| `SNAPSHOT` | `snapshot`: the whole state, as `GET /api/snapshot`, and its `number`: on connecting, when an account comes or goes, and when the page asks for it by sending the text `SNAPSHOT` |
+| `SNAPSHOT_PATCH` | `patch`: what changed `from` the snapshot of that number to the one numbered `number`: `{"v": …}` a whole value, `{"o": {key: patch}, "d": [removed keys]}` an object, `{"i": {index: patch}}` an array of the same length. Sent only to a page that said it understands them, by sending the text `SNAPSHOT_PATCH`; any other gets a whole `SNAPSHOT` each time. A page that has another number asks for the whole snapshot |
 | `EVENT` | `event`: one journal entry as it happens |
 | `NOTICE` | `notice`: a browser notification to show, per the notification settings |
 

@@ -5,21 +5,22 @@
   import Parts from "./Parts.svelte";
   import RichText from "./RichText.svelte";
 
+  // ! `live` closes the line: a text that changes keeps the room of its longest form, which would
+  // read as a hole before the next « · ».
   type DetailLinePropsType = {
-    parts: (string | LiveTextType)[];
+    parts: string[];
+    live?: LiveTextType;
     links?: TextLinkType[];
     categories: TextCategoryType[];
   };
 
-  let { parts, links = [], categories }: DetailLinePropsType = $props();
+  let { parts, live, links = [], categories }: DetailLinePropsType = $props();
 
   const shown = $derived(parts.filter(Boolean));
 </script>
 
 <Parts class="text-xs text-muted-foreground">
   {#each shown as part, index (index)}<Part>
-      {#if typeof part === "string"}<RichText text={part} {links} {categories} />{:else}<LiveText
-          live={part}
-        />{/if}
-    </Part>{/each}
+      <RichText text={part} {links} {categories} />
+    </Part>{/each}{#if live}<Part><LiveText {live} /></Part>{/if}
 </Parts>

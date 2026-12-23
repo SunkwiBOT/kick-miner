@@ -83,10 +83,18 @@ const findSoon = async (targets: readonly SpotlightTargetType[]): Promise<Elemen
       return found;
     }
 
+    unfold(targets);
     await sleep(FIND_POLL_MS);
   }
 
   return null;
+};
+
+// ! A module folded into its title (`Panel`'s `fold`) opens before what it holds is looked for.
+const unfold = (targets: readonly SpotlightTargetType[]): void => {
+  const folds = [...document.querySelectorAll<HTMLElement>("[data-holds]")];
+
+  folds.find((fold) => targets.includes(fold.dataset.holds ?? ""))?.click();
 };
 
 const measure = (element: Element): SpotlightRectType => {

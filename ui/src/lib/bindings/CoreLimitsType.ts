@@ -15,6 +15,7 @@ export type CoreLimitsType = {
   interface_scale_default: number;
   notify_template_max_chars: number;
   drop_milestones_max: number;
+  drop_ready_reminder_hours: number;
   notify_preview_samples_max: number;
   kick_login_default_port: number;
   kick_login_session_minutes: number;
@@ -30,6 +31,7 @@ export type CoreLimitsType = {
   bet_gap_percent_max: number;
   bet_min_bettors_min: number;
   bet_min_bettors_max: number;
+  nickname_max_length: number;
   milestones_max: number;
   milestone_points_max: number;
   snapshot_push_ms: number;

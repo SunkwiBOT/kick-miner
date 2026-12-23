@@ -55,10 +55,7 @@ impl LiveMessages {
         if notifications::browser_wanted(&settings.notifications, &event)
             && notifications::told_once(&mut self.told, &event)
         {
-            self.notice = Some(notifications::browser_notice(
-                event.clone(),
-                settings.notification_language(),
-            ));
+            self.notice = Some(notifications::browser_notice(event.clone(), &settings));
         }
 
         Pushed::Message(ServerMessage::Event {

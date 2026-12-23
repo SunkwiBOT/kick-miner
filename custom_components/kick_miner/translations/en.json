@@ -266,6 +266,7 @@
   "device_automation": {
     "trigger_type": {
       "drop_claimed": "Drop claimed",
+      "drop_ready": "Drop ready to claim",
       "campaign_finished": "Drop campaign finished",
       "reward_claimed": "Challenge reward claimed",
       "level_up": "Level reached",

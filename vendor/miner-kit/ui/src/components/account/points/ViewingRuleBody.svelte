@@ -4,6 +4,7 @@
   import { t } from "../../../lib/i18n/i18n.svelte";
   import type { PointsRuleViewType } from "../../../lib/points/viewing-order";
   import ChannelLink from "../../ui/ChannelLink.svelte";
+  import InfoTip from "../../ui/InfoTip.svelte";
   import OverflowNames from "../../ui/OverflowNames.svelte";
   import PointsReasonBadge from "../../ui/PointsReasonBadge.svelte";
   import RichText from "../../ui/RichText.svelte";
@@ -12,7 +13,7 @@
   // ! One rule of the viewing order or of what is watched when no listed channel is live: its
   // badges, its title, its text and the live channels it takes.
   type ViewingRuleBodyPropsType = {
-    view: PointsRuleViewType;
+    view: Omit<PointsRuleViewType, "summary">;
     text: string;
     on: boolean;
     logins: string[];
@@ -32,10 +33,20 @@
   <span class="flex flex-wrap items-center gap-1.5">
     {#each view.reasons as reason (reason)}<PointsReasonBadge {reason} />{/each}
   </span>
-  {#if title}<span class="text-sm font-semibold">{title}</span>{/if}
+  {#if title}<span class="flex items-center gap-1.5 text-sm font-semibold">
+      {title}{#if view.info}<InfoTip {title} text={view.info()} />{/if}
+    </span>{/if}
   <span class={cn("leading-snug", title ? "text-hint text-muted-foreground" : "text-sm")}>
     <RichText {text} />
   </span>
+  {#if view.note}
+    <span
+      class="border-l-2 border-border-strong pl-2 text-xs leading-snug text-muted-foreground"
+      data-rule-note
+    >
+      <RichText text={view.note()} />
+    </span>
+  {/if}
   {#if logins.length > 0}
     <span class="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
       {t.farm_viewing_live()}

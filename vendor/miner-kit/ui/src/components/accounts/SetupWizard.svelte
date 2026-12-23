@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { accountName } from "../../lib/accounts/account-name";
   import type { Snippet } from "svelte";
 
   import { SetupEnd, SetupSource, SetupStep } from "../../lib/accounts/accounts.constants";
@@ -143,7 +144,7 @@
     { value: SetupSource.DEFAULTS, label: t.login_setup_defaults() },
     ...others.map((a) => ({
       value: a.id,
-      label: t.login_setup_copy_from({ account: a.display_name }),
+      label: t.login_setup_copy_from({ account: accountName(a) }),
       image: a.avatar_url,
     })),
     ...(customized ? [{ value: SetupSource.CUSTOM, label: t.login_setup_custom() }] : []),
@@ -279,7 +280,7 @@
         <RichText
           text={t.login_setup_for({ account: personMarker(0) })}
           people={[
-            { name: accounts[0].display_name, avatar: accounts[0].avatar_url, channel: null },
+            { name: accountName(accounts[0]), avatar: accounts[0].avatar_url, channel: null },
           ]}
         />
       {:else}
@@ -287,7 +288,7 @@
           people={accounts.slice(0, 5).map((subject) => ({
             key: subject.id,
             url: subject.avatar_url,
-            name: subject.display_name,
+            name: accountName(subject),
           }))}
           size={AvatarSize.SM}
         />

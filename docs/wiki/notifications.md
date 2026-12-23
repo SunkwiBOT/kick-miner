@@ -9,5 +9,11 @@ on its top line, with the event's sentence as its title. Drop progress can notif
 choose. On a server with a public address (`MINER_PUBLIC_URL`), a webhook reaches an address of the
 server's own network (Home Assistant, n8n…) only once “Allow local network addresses” is on.
 
+<img src="../media/en/notifications.avif" alt="The message formats and their live preview">
+
+“Drop ready to claim” is for the accounts where “Claim Drops automatically” is off: a message for each
+Drop, or one when the whole campaign is ready, with the date it can be claimed until, then a single
+reminder 24 hours before the end if it is still not claimed.
+
 Kick Miner also shows desktop notifications, and on a server, browser notifications while the
 dashboard is open.

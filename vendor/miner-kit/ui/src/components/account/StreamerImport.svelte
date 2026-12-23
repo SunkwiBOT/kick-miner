@@ -114,6 +114,7 @@
     if (offered && items.length > 0) {
       return {
         label: t.import_add({ entryCount: strong(selected.length) }),
+        widest: [t.import_add({ entryCount: strong(items.length) })],
         icon: IconName.PLUS,
         busy: false,
         busyLabel: "",
@@ -157,10 +158,6 @@
       label={t.import_title()}
       allLabel={t.common_select_all()}
       noneLabel={t.common_select_none()}
-      countLabel={t.common_selected_count({
-        selectedCount: strong(selected.length),
-        total: strong(items.length),
-      })}
       empty={already > 0 ? t.import_none_new() : t.import_nothing()}
       onchange={(logins) => (picked = { offered: offeredLogins, logins })}
     />

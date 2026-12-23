@@ -56,12 +56,14 @@ impl<T: KickApi> AccountMiner<T> {
                     .streamer_points
                     .get(&settings.login)
                     .expect("seeded above"),
+                goal_pending: self.goal_pending(settings),
             })
             .chain(followed.iter().map(|(channel, settings)| StreamerState {
                 settings,
                 tier: WatchTier::Followed,
                 channel: Some(*channel),
                 points: &empty,
+                goal_pending: false,
             }))
             .collect();
 

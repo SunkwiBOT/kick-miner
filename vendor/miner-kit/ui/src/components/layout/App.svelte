@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { accountName } from "../../lib/accounts/account-name";
   import { TooltipProvider } from "$lib/components/ui/tooltip";
   import { isTauri } from "../../lib/api/tauri";
   import { t } from "../../lib/i18n/i18n.svelte";
@@ -78,7 +79,7 @@
       case Page.SETTINGS:
         return t.settings_title();
       default:
-        return PLATFORM_PAGE_VIEWS[app.page]?.title() ?? current?.display_name ?? "";
+        return PLATFORM_PAGE_VIEWS[app.page]?.title() ?? (current ? accountName(current) : "");
     }
   });
 

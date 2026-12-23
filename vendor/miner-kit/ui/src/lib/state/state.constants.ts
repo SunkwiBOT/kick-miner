@@ -186,3 +186,6 @@ export const LOCK_WARNING_LEAD_MS = 60_000;
 
 // ! Tailwind's `md`: the sidebar and the phone drawer switch where the `max-md:` rules do.
 export const WIDE_LAYOUT_QUERY = "min-width: 48rem";
+
+// ! A long scroll shows the latest snapshot at least this often.
+export const SCROLL_HOLD_MAX_MS = 2000;

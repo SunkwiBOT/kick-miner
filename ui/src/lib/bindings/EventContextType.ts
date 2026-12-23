@@ -14,6 +14,7 @@ import type { StopReason } from "./StopReason";
 
 export type EventContextType = {
   account_name?: string;
+  account_nickname?: string;
   miner?: MinerKind;
   account_avatar?: string;
   channel?: string;
@@ -29,6 +30,8 @@ export type EventContextType = {
   drop_id?: string;
   drop_name?: string;
   set_aside_until?: string;
+  ends_at?: string;
+  reminder?: boolean;
   maybe_elsewhere?: boolean;
   watch_reason?: PointsReason;
   queue_block?: QueueBlock;

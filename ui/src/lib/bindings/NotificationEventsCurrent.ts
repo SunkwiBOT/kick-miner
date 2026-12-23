@@ -22,6 +22,22 @@ export const NOTIFICATION_EVENTS: ReadonlyArray<{
     ],
   },
   {
+    event: "drop_ready",
+    variables: [
+      "account",
+      "channel",
+      "game",
+      "event",
+      "message",
+      "campaign",
+      "reward",
+      "minutes",
+      "required",
+      "progress",
+      "link",
+    ],
+  },
+  {
     event: "drop_progress",
     variables: [
       "account",

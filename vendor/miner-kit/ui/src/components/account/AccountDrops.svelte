@@ -37,7 +37,7 @@
   import FeatureOff from "../ui/FeatureOff.svelte";
   import Notice from "../ui/Notice.svelte";
   import PageBody from "../ui/PageBody.svelte";
-  import Panel from "../ui/Panel.svelte";
+  import Panel, { type PanelFoldType } from "../ui/Panel.svelte";
   import Segmented from "../ui/Segmented.svelte";
   import { ButtonSize, ButtonType, ButtonVariant } from "../ui/button.constants";
   import { IconName } from "../../lib/icons.constants";
@@ -49,8 +49,12 @@
   import PriorityCategories from "./farm/PriorityCategories.svelte";
   import CategoryPicker from "./CategoryPicker.svelte";
   import { editPriorityCategories } from "../../lib/accounts/drops-edits.utils";
+  import { farmOrder } from "../../lib/accounts/farm-order.utils";
+  import { farmSummary } from "../../lib/accounts/farm.utils";
+  import { PLATFORM_FARM_ROWS } from "../../platform/farm";
   import RewardsTab from "./rewards/RewardsTab.svelte";
-  import RailColumns, { type RailColumnType } from "../ui/RailColumns.svelte";
+  import OrderLine from "../ui/OrderLine.svelte";
+  import RailColumns from "../ui/RailColumns.svelte";
   import {
     PLATFORM_ACCOUNT_DROPS_TABS,
     PLATFORM_CAMPAIGN_KINDS,
@@ -145,6 +149,11 @@
       icon: IconName.LIST_ORDERED,
       dropsOnly: true,
     },
+    [AccountDropsTab.RULES]: {
+      label: () => t.order_tab(),
+      icon: IconName.LIST_ORDERED,
+      dropsOnly: false,
+    },
     [AccountDropsTab.CAMPAIGNS]: {
       label: () => t.drops_tab_campaigns(),
       icon: IconName.GRID,
@@ -163,7 +172,8 @@
   };
 
   const sharedCounts = $derived<Record<AccountDropsTab, number | undefined>>({
-    [AccountDropsTab.ORDER]: account.queue.length,
+    [AccountDropsTab.ORDER]: farmOrder(account).length,
+    [AccountDropsTab.RULES]: undefined,
     [AccountDropsTab.CAMPAIGNS]: groupsCount(shownGroups),
     [AccountDropsTab.INVENTORY]: undefined,
     [AccountDropsTab.PRIORITIES_EXCLUSIONS]:
@@ -176,7 +186,6 @@
   const isShared = (value: string): value is AccountDropsTab =>
     Object.values<string>(AccountDropsTab).includes(value);
 
-  // ! On the farm order the switches stay beside the message: they are what turns it back on.
   const dropsOff = $derived(
     !farmsCampaigns(account.settings) &&
       (isShared(tab) ? sharedLabels[tab].dropsOnly : (platformTab?.dropsOnly ?? false)),
@@ -214,8 +223,10 @@
   };
 </script>
 
-{#snippet priorityPanel()}
+{#snippet priorityPanel(fold: PanelFoldType | undefined)}
   <Panel
+    {fold}
+    count={fold ? account.settings.farm.priority_categories.length : undefined}
     title={t.farm_row_priority_categories()}
     description={t.farm_row_priority_categories_hint()}
   >
@@ -240,6 +251,7 @@
     <Segmented value={tab} label={t.drops_tabs_label()} onchange={choose} options={tabOptions} />
     <TextButton
       label={t.copy_drops_from_account()}
+      class="h-auto min-h-8 max-w-full py-1.5 whitespace-normal"
       icon={IconName.COPY}
       variant={ButtonVariant.OUTLINE}
       size={ButtonSize.MD}
@@ -250,36 +262,25 @@
     />
   </div>
 
-  {#if dropsOff && tab !== AccountDropsTab.ORDER}
+  {#if dropsOff}
     {@render dropsOffMessage()}
   {:else if tab === AccountDropsTab.ORDER}
-    {@const orderRails = [
-      ...(!dropsOff && PLATFORM_ORDER_COLUMN?.shown(account)
-        ? [{ key: "platform", panel: platformColumn }]
-        : []),
-      { key: "farm", panel: farmColumn },
-    ] satisfies RailColumnType[]}
-    <!-- ! The queue beside the platform's own column and the list that orders it, each a rail of
-         the same width; they stack when the page is narrow. -->
-    <RailColumns rails={orderRails}>
+    <OrderLine
+      title={t.farm_order_title()}
+      summary={farmSummary(account, PLATFORM_FARM_ROWS)}
+      onopen={() => showTab(TAB_PARAM, AccountDropsTab.RULES)}
+    />
+    <RailColumns rail={PLATFORM_ORDER_COLUMN?.shown(account) ? platformColumn : undefined}>
       {#snippet main()}
         <div class="min-w-0" data-queue-column>
-          {#if dropsOff}
-            {@render dropsOffMessage()}
-          {:else}
-            <DropsOrderTab {account} onopen={openCampaign} />
-          {/if}
+          <DropsOrderTab {account} onopen={openCampaign} />
         </div>
       {/snippet}
     </RailColumns>
-    {#snippet platformColumn()}
-      {#if PLATFORM_ORDER_COLUMN}<PLATFORM_ORDER_COLUMN.component {account} />{/if}
-    {/snippet}
-    {#snippet farmColumn()}
-      <div class="min-w-0" data-farm-column>
-        <FarmPriorityList {account} />
-      </div>
-    {/snippet}
+  {:else if tab === AccountDropsTab.RULES}
+    <div class="max-w-4xl" data-farm-column>
+      <FarmPriorityList {account} />
+    </div>
   {:else if tab === AccountDropsTab.CAMPAIGNS}
     <div class="flex flex-wrap items-center gap-3" data-campaign-kinds>
       {#if PLATFORM_CAMPAIGN_KINDS.length > 0}
@@ -310,17 +311,8 @@
         options={groupOptions(shownGroups)}
       />
     </div>
-    <RewardsTab
-      {account}
-      {group}
-      entries={groups[group]}
-      icon={platformKind?.icon ?? IconName.GIFT}
-      {query}
-      {hidden}
-      onopen={openCampaign}
-    />
-    <p class="text-sm text-muted-foreground">{t.rewards_finished_hint()}</p>
-    <div class="flex flex-wrap gap-2">
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-2" data-finished-campaigns>
+      <p class="text-sm text-muted-foreground">{t.rewards_finished_hint()}</p>
       <TextButton
         label={t.nav_account_inventory()}
         icon={PLATFORM_INVENTORY_ICON}
@@ -343,6 +335,15 @@
         />
       {/if}
     </div>
+    <RewardsTab
+      {account}
+      {group}
+      entries={groups[group]}
+      icon={platformKind?.icon ?? IconName.GIFT}
+      {query}
+      {hidden}
+      onopen={openCampaign}
+    />
   {:else if tab === AccountDropsTab.INVENTORY}
     <AccountInventory {account} />
   {:else if tab === AccountDropsTab.PRIORITIES_EXCLUSIONS}
@@ -350,7 +351,14 @@
       <ExclusionModules
         {account}
         focus={CAMPAIGN_PAGE_SIDES}
-        before={[{ key: "priority", wide: false, panel: priorityPanel }]}
+        before={[
+          {
+            key: "priority",
+            wide: false,
+            folds: { holds: "[data-priority-categories]" },
+            panel: priorityPanel,
+          },
+        ]}
       />
     </div>
   {:else if platformTab}
@@ -359,6 +367,10 @@
   {/if}
   <AccountSaveBar {account} page={Page.ACCOUNT_DROPS} />
 </PageBody>
+
+{#snippet platformColumn()}
+  {#if PLATFORM_ORDER_COLUMN}<PLATFORM_ORDER_COLUMN.component {account} />{/if}
+{/snippet}
 
 {#snippet dropsOffMessage()}
   <FeatureOff

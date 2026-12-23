@@ -1,5 +1,10 @@
 use super::*;
 
+use miner_core::api::Snapshot;
+use miner_kit::snapshot_patch::NumberedSnapshot;
+use serde::Serialize;
+use serde_json::value::RawValue;
+
 pub(super) async fn open_desktop_notifier(app: &AppHandle, manager: &Manager) -> DesktopNotifier {
     let data_dir = app.state::<DataFolder>().path.clone();
 
@@ -16,6 +21,61 @@ pub(super) async fn open_desktop_notifier(app: &AppHandle, manager: &Manager) ->
     .await
 }
 
+// ! The whole snapshot when the window asks for it, then what changed since the last one it got.
+#[derive(Default)]
+struct Sent {
+    number: u64,
+    last: Option<NumberedSnapshot>,
+}
+
+#[derive(Clone, Serialize)]
+struct WholePayload {
+    number: u64,
+    snapshot: Box<RawValue>,
+}
+
+#[derive(Clone, Serialize)]
+struct PatchPayload {
+    from: u64,
+    number: u64,
+    patch: Box<RawValue>,
+}
+
+impl Sent {
+    fn push(&mut self, app: &AppHandle, snapshot: &Snapshot) -> serde_json::Result<()> {
+        self.number += 1;
+
+        let number = self.number;
+        let next = NumberedSnapshot::new(number, snapshot)?;
+        let patch = self
+            .last
+            .as_ref()
+            .and_then(|last| Some((last.number(), next.patch_from(last)?)));
+
+        let _ = match patch {
+            Some((from, patch)) => app.emit(
+                DesktopEvent::SnapshotPatch.name(),
+                PatchPayload {
+                    from,
+                    number,
+                    patch: RawValue::from_string(patch)?,
+                },
+            ),
+            None => app.emit(
+                DesktopEvent::Snapshot.name(),
+                WholePayload {
+                    number,
+                    snapshot: RawValue::from_string(next.text().to_owned())?,
+                },
+            ),
+        };
+
+        self.last = Some(next);
+
+        Ok(())
+    }
+}
+
 pub(super) async fn forward_events(
     app: AppHandle,
     manager: Arc<Manager>,
@@ -23,6 +83,8 @@ pub(super) async fn forward_events(
     desktop: DesktopNotifier,
 ) {
     let window = app.state::<WindowShown>().0.subscribe();
+    let asked = app.state::<SnapshotAsked>();
+    let mut sent = Sent::default();
     let mut dirty = false;
     let mut held = false;
     let mut sent_unlocked: Option<bool> = None;
@@ -44,6 +106,10 @@ pub(super) async fn forward_events(
                 dirty = true;
                 changed.set(manager.changed.notified());
                 changed.as_mut().enable();
+            }
+            _ = asked.0.notified() => {
+                sent.last = None;
+                dirty = true;
             }
             _ = debounce.tick() => {
                 if !dirty && !held {
@@ -75,7 +141,10 @@ pub(super) async fn forward_events(
                     if shown || sent_unlocked != Some(snapshot.vault.unlocked) {
                         sent_unlocked = Some(snapshot.vault.unlocked);
                         held = false;
-                        let _ = app.emit(DesktopEvent::Snapshot.name(), snapshot);
+
+                        if let Err(error) = sent.push(&app, &snapshot) {
+                            tracing::warn!(%error, "snapshot not serialised");
+                        }
                     } else {
                         held = true;
                     }
@@ -90,7 +159,7 @@ pub(super) async fn forward_events(
                     {
                         desktop.notify(miner_core::notifications::notice(
                             event.clone(),
-                            settings.notification_language(),
+                            &settings,
                         ));
                     }
 

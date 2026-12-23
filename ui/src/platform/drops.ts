@@ -15,6 +15,8 @@ export const dropNeedsSub: (drop: TimedDropType) => boolean = () => false;
 
 export const dropSubsRequired: (drop: TimedDropType) => number = () => 0;
 
+export const dropSubsCounted: (drop: TimedDropType) => number = () => 0;
+
 export const dropWatched = (drop: TimedDropType): boolean =>
   drop.current_minutes >= drop.required_minutes;
 

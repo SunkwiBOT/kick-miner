@@ -10,7 +10,7 @@ use std::time::Duration;
 use axum::extract::ws::{close_code, CloseFrame, Message, Utf8Bytes, WebSocket, WebSocketUpgrade};
 use serde::Serialize;
 
-use super::feed::{SnapshotFeed, SnapshotSource};
+use super::feed::{Published, SnapshotFeed, SnapshotSource};
 use super::sessions::{SessionLease, SocketClose};
 
 // ! A client that stops reading would otherwise hold its push channel, and
@@ -38,7 +38,7 @@ pub trait PushSource: Send + 'static {
     fn next(&mut self) -> impl Future<Output = Pushed<Self::Message>> + Send;
 }
 
-// ! The client only answers pings and closes: anything bigger is refused.
+// ! The client only answers pings, closes and asks for a snapshot: anything bigger is refused.
 pub fn limit(upgrade: WebSocketUpgrade) -> WebSocketUpgrade {
     upgrade
         .max_message_size(INCOMING_MESSAGE_MAX_BYTES)
@@ -52,11 +52,27 @@ async fn send_message(socket: &mut WebSocket, message: Message) -> bool {
     )
 }
 
-async fn send_snapshot(socket: &mut WebSocket, text: Option<Utf8Bytes>) -> bool {
-    match text {
-        Some(text) => send_message(socket, Message::Text(text)).await,
-        None => true,
-    }
+// ! A page that misses the snapshot a patch applies to asks for the whole one with this text.
+const SNAPSHOT_ASKED: &str = "SNAPSHOT";
+// ! A page that understands patches says so with this text. One left open from an older version
+// never does, and keeps getting whole snapshots.
+const PATCHES_UNDERSTOOD: &str = "SNAPSHOT_PATCH";
+
+// ! The whole snapshot first, then for a page that `patches`, what changed since the one it got last.
+async fn send_snapshot(
+    socket: &mut WebSocket,
+    sent: &mut Option<u64>,
+    patches: bool,
+    published: Option<Arc<Published>>,
+) -> bool {
+    let Some(published) = published else {
+        return true;
+    };
+    let text = published.page_message(sent.filter(|_| patches));
+
+    *sent = Some(published.number());
+
+    send_message(socket, Message::Text(text)).await
 }
 
 pub async fn stream<S, P>(
@@ -65,16 +81,19 @@ pub async fn stream<S, P>(
     lease: SessionLease,
     mut source: P,
 ) where
-    S: SnapshotSource<Message = Utf8Bytes>,
+    S: SnapshotSource,
     P: PushSource,
 {
+    let mut page = None;
     let mut published = snapshots.subscribe();
 
     snapshots.publish().await;
 
     let first = published.borrow_and_update().clone();
 
-    if !send_snapshot(&mut socket, first).await {
+    let mut sent = None;
+
+    if !send_snapshot(&mut socket, &mut sent, false, first).await {
         return;
     }
 
@@ -119,7 +138,7 @@ pub async fn stream<S, P>(
 
                 let text = published.borrow_and_update().clone();
 
-                if !send_snapshot(&mut socket, text).await {
+                if !send_snapshot(&mut socket, &mut sent, page.is_some(), text).await {
                     return;
                 }
             }
@@ -146,6 +165,20 @@ pub async fn stream<S, P>(
             }
             incoming = socket.recv() => match incoming {
                 Some(Ok(Message::Close(_))) | None | Some(Err(_)) => return,
+                Some(Ok(Message::Text(text))) if text.as_str() == SNAPSHOT_ASKED => {
+                    answered = true;
+                    sent = None;
+
+                    let latest = published.borrow_and_update().clone();
+
+                    if !send_snapshot(&mut socket, &mut sent, page.is_some(), latest).await {
+                        return;
+                    }
+                }
+                Some(Ok(Message::Text(text))) if text.as_str() == PATCHES_UNDERSTOOD => {
+                    answered = true;
+                    page.get_or_insert_with(|| snapshots.page());
+                }
                 Some(Ok(_)) => answered = true,
             }
         }

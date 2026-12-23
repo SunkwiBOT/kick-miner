@@ -1,6 +1,7 @@
 import type { AccountSettingsType } from "../bindings/AccountSettingsType";
 import type { AccountSnapshotType } from "../bindings/AccountSnapshotType";
-import type { PointsRule } from "../bindings/PointsRule";
+import { PointsRule } from "../bindings/PointsRule";
+import { orderSentence } from "../format.utils";
 import { type LabelledPointsReasonType, POINTS_REASONS } from "./points-reasons";
 import { moveLike, placeOf } from "../accounts/changes.utils";
 import { saveSwitch } from "../accounts/farm-edits";
@@ -19,6 +20,11 @@ export type PointsRuleViewType = {
   reasons: LabelledPointsReasonType[];
   title: (() => string) | null;
   text: () => string;
+  // ! Its channels in the order's one-line summary; none for a rule that ranks no channel first.
+  summary: (() => string) | null;
+  // ! More on the rule behind an « i » beside its title, and an exception to it under its text.
+  info?: () => string;
+  note?: () => string;
   toggle: PointsToggleType | null;
   takes: (account: AccountSnapshotType, login: string) => boolean;
 };
@@ -30,7 +36,7 @@ export type PointsOptionViewType = {
   toggle: PointsToggleType;
 };
 
-export type PointsFallbackViewType = PointsRuleViewType & {
+export type PointsFallbackViewType = Omit<PointsRuleViewType, "summary"> & {
   options: { text: () => string; switches: PointsOptionViewType[] } | null;
 };
 
@@ -40,13 +46,28 @@ export type PointsSupportViewType = {
   // ! Its card's title and the gold rule above it.
   title: () => string;
   text: () => string;
+  // ! While the user's own goal ranks it with the list instead (`lifted`).
+  goalText?: () => string;
   switchLabel: () => string;
   placeText: (place: number) => string;
+  // ! Last of the list, yet ranked by the rules above for now.
+  lifted?: (account: AccountSnapshotType, login: string) => boolean;
 };
 
 // ! A rule is named by its setting when it is one, else by the reason its channels are watched for.
-export const ruleName = (view: PointsRuleViewType): string =>
+export const ruleName = (view: Pick<PointsRuleViewType, "title" | "reasons">): string =>
   view.title?.() ?? POINTS_REASONS[view.reasons[0]].label();
+
+// ! The rules that are on, down to the list's own order, which takes every channel left.
+export const viewingSummary = (settings: AccountSettingsType): string => {
+  const order = settings.channel_points.rule_order;
+  const rules = order
+    .slice(0, order.indexOf(PointsRule.LIST_ORDER) + 1)
+    .map((rule) => PLATFORM_POINTS_RULES[rule])
+    .filter((view) => view.toggle?.on(settings) ?? true);
+
+  return orderSentence(rules.flatMap((view) => view.summary?.() ?? []));
+};
 
 // ! The order and each switch save at once, with their toast and « Apply to other accounts ».
 export const moveRule = (
@@ -72,7 +93,7 @@ export const moveRule = (
 
 export const switchRule = (
   account: AccountSnapshotType,
-  view: PointsRuleViewType,
+  view: Omit<PointsRuleViewType, "summary">,
   on: boolean,
 ): Promise<void> =>
   view.toggle && view.title

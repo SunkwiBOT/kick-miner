@@ -17,6 +17,7 @@
   type ActionButtonPropsType = {
     icon: IconName;
     label: string;
+    widest?: string[];
     ariaLabel?: string;
     busyLabel: string;
     busy: boolean;
@@ -33,6 +34,7 @@
   let {
     icon,
     label,
+    widest,
     ariaLabel,
     busyLabel,
     busy,
@@ -64,7 +66,7 @@
     aria-disabled={reason ? true : undefined}
   >
     <!-- ! Never cut, as no button label is: a brand's logo in it stays whole. -->
-    <ButtonFaces {icon} size={iconSize} {label} {busyLabel} {busy} />
+    <ButtonFaces {icon} size={iconSize} {label} {widest} {busyLabel} {busy} />
   </Button>
 {/snippet}
 

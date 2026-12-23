@@ -300,8 +300,8 @@ impl<T: KickApi> AccountMiner<T> {
             .is_none_or(|at| now.duration_since(at) >= FOLLOWS_INTERVAL)
         {
             match self.client.followed_channels(FOLLOWS_MAX).await {
-                Ok(channels) => {
-                    self.followed = channels.into_iter().map(|c| c.slug).collect();
+                Ok(read) => {
+                    self.followed = read.channels.into_iter().map(|c| c.slug).collect();
                     self.followed_at = Some(now);
                     self.followed_live_at = None;
                 }

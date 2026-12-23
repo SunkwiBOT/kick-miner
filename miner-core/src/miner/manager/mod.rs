@@ -1,11 +1,13 @@
 mod accounts;
 mod channels;
 mod feeds;
+mod follow_sync;
 mod history;
 mod import;
 mod local_api;
 mod login;
 mod pause;
+mod pins;
 mod settings;
 mod snapshot;
 mod vault;
@@ -361,6 +363,7 @@ pub struct Manager {
     // go, so none of them can clobber another's change with a stale copy, in the store
     // or in the running account.
     account_settings: Mutex<()>,
+    follow_syncs: follow_sync::FollowSyncs,
     // ! One global settings save at a time: two would each read the current
     // proxies, and the slower one could swap in clients the store no longer
     // names.
@@ -396,6 +399,7 @@ pub struct Manager {
     // journal line on an actual transition, not every tick it stays the same.
     // ! Every running account follows it: an edge reaches each one without a command queued.
     quiet_window: watch::Sender<bool>,
+    drop_ready: watch::Sender<crate::config::DropReadyNotice>,
     proxy_test_at: std::sync::Mutex<Option<tokio::time::Instant>>,
     // ! One gate per target: testing Discord does not block Telegram.
     notification_test_at: std::sync::Mutex<HashMap<NotificationTarget, tokio::time::Instant>>,
@@ -451,6 +455,8 @@ impl Manager {
         let whats_new = WhatsNew::open(&store, crate::VERSION, last_run.as_deref())
             .map_err(|error| Error::Storage(error.to_string()))?;
 
+        pins::note_before(&store, last_run.is_some())?;
+
         let vault: SharedVault = Arc::new(std::sync::RwLock::new(store.open_default_vault()?));
 
         let catalog: Catalog = miner_kit::feed::cached(&store);
@@ -458,6 +464,7 @@ impl Manager {
         let box_arts = BoxArts::default();
         box_arts.remember_categories(catalog.campaigns.iter().flat_map(Campaign::played));
         let recent = read_recent(&store)?;
+        let follow_syncs = follow_sync::FollowSyncs::open(&store)?;
         let (events, _) = broadcast::channel(512);
         let changed = Arc::new(Notify::new());
         let cancel = CancellationToken::new();
@@ -487,12 +494,7 @@ impl Manager {
         );
 
         Ok(Arc::new(Self {
-            notifier: Notifier::new(
-                settings.notifications.clone(),
-                settings.notification_language(),
-                requests.clone(),
-                installation.kind,
-            )?,
+            notifier: Notifier::new(&settings, requests.clone(), installation.kind)?,
             store,
             _data_lock: data_lock,
             vault,
@@ -503,9 +505,11 @@ impl Manager {
             box_arts,
             site_account,
             installation,
+            drop_ready: watch::Sender::new(settings.notifications.drop_ready),
             settings: RwLock::new(settings),
             accounts: Mutex::new(HashMap::new()),
             account_settings: Mutex::new(()),
+            follow_syncs,
             global_settings: Mutex::new(()),
             carried_stats: std::sync::Mutex::new(HashMap::new()),
             events,
@@ -553,6 +557,9 @@ impl Manager {
 
         let this = self.clone();
         tokio::spawn(async move { this.catalog_loop().await });
+
+        let this = self.clone();
+        tokio::spawn(async move { this.follow_sync_loop().await });
 
         let this = self.clone();
         tokio::spawn(async move { this.event_loop(event_receiver).await });

@@ -1,3 +1,4 @@
+import type { FarmRowKind } from "../bindings/FarmRowKind";
 import type { GlobalSettingsType } from "../bindings/GlobalSettingsType";
 import type { AccountSettingsType } from "../bindings/AccountSettingsType";
 import type { AccountSource } from "../bindings/AccountSource";
@@ -29,6 +30,8 @@ export type DemoAccountType = {
   id: string;
   login: string;
   displayName: string;
+  nickname?: string;
+  rowsSetAside?: FarmRowKind[];
   avatarUrl?: string;
   source: AccountSource;
   settings: AccountSettingsType;

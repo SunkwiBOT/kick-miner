@@ -34,6 +34,12 @@ impl FarmRowKind {
         matches!(self, Self::Linked | Self::Unlinked)
     }
 
+    // ! The rows « Only my pinned campaigns » switches off when it is chosen: they take campaigns the
+    // user did not pin.
+    pub const fn set_aside_by_pins(self) -> bool {
+        matches!(self, Self::PriorityCategories)
+    }
+
     const fn enabled_by_default(self) -> bool {
         // ! A campaign waiting for the game account to be linked is not farmed
         // until the user links it (the « Drop waiting for account linking »
@@ -142,6 +148,57 @@ impl FarmSettings {
 
     pub fn pinned(&self, campaign_id: &str) -> bool {
         self.pinned_campaign_ids.iter().any(|id| id == campaign_id)
+    }
+
+    fn only_pinned(&self) -> bool {
+        self.row(FarmRowKind::Linked)
+            .is_some_and(|row| row.pinned_only)
+    }
+
+    // ! « Only my pinned campaigns » says true the moment it is chosen: the rows that take others go
+    // off in the same save, kept in `set_aside`, and come back with « All these campaigns ». One the
+    // user turned back on meanwhile is theirs again.
+    pub fn follow_pinned_only(&mut self, before: &Self, set_aside: &mut Vec<FarmRowKind>) {
+        match (before.only_pinned(), self.only_pinned()) {
+            (false, true) => {
+                set_aside.clear();
+
+                for row in self
+                    .rows
+                    .iter_mut()
+                    .filter(|row| row.kind.set_aside_by_pins())
+                {
+                    if row.enabled || before.row(row.kind).is_some_and(|row| row.enabled) {
+                        set_aside.push(row.kind);
+                    }
+
+                    row.enabled = false;
+                }
+            }
+            (true, true) => {
+                set_aside.retain(|kind| self.row(*kind).is_some_and(|row| !row.enabled));
+            }
+            (true, false) => {
+                for row in &mut self.rows {
+                    row.enabled |= set_aside.contains(&row.kind);
+                }
+
+                set_aside.clear();
+            }
+            (false, false) => set_aside.clear(),
+        }
+    }
+
+    // ! Farms less since a reward's row and the campaigns placed by hand follow « Only my pinned
+    // campaigns » too.
+    pub fn narrowed_by_pins(&self) -> bool {
+        let on = |kind| self.row(kind).is_some_and(|row| row.enabled);
+        let only = |kind| self.row(kind).is_some_and(|row| row.pinned_only);
+
+        (only(FarmRowKind::Linked) || only(FarmRowKind::Unlinked))
+            && (on(FarmRowKind::InGameItems)
+                || on(FarmRowKind::Emotes)
+                || self.campaign_order.iter().any(|id| !self.pinned(id)))
     }
 
     // ! The reward kinds in the order their rows are listed, then every other

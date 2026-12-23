@@ -6,6 +6,7 @@ mod gamification;
 mod milestones;
 mod points;
 mod progress;
+mod ready;
 mod registry;
 mod session;
 mod setaside;
@@ -14,6 +15,8 @@ mod sheet;
 mod slots;
 mod snapshot;
 mod unlinked;
+
+pub(crate) use ready::store_key as ready_drops_key;
 
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -51,6 +54,7 @@ use miner_kit::account::site_events::{
 };
 
 use miner_kit::account::sheet::AccountSheet;
+use miner_kit::ready_drops::ReadyDrops;
 use miner_kit::sync::sleep_until_some;
 use registry::{ClaimRegistry, RefusalKind};
 
@@ -208,6 +212,8 @@ pub struct AccountContext {
     // ! The global quiet window's state, never persisted on the account: read at spawn, so a
     // freshly spawned account never runs a first pass in it, then followed as it changes.
     pub quiet_window: watch::Receiver<bool>,
+    // ! Whether the user's messages tell each Drop ready to claim, or whole campaigns.
+    pub drop_ready: watch::Receiver<crate::config::DropReadyNotice>,
     pub site_account: Arc<crate::account::SiteAccount>,
     // ! The device's clock against Kick's: one for every account.
     pub clock: &'static miner_kit::clock::Clock,
@@ -229,6 +235,7 @@ struct AccountMiner<T> {
     noticed: HashMap<ErrorCode, u64>,
     // ! Campaigns already told as not farmed until their game account is linked.
     unlinked_told: HashSet<String>,
+    ready_drops: ReadyDrops,
     // ! `WatchSocketBlocked` or `WatchSocketUnreachable`, kept over any other
     // problem until a viewer socket connects again: nothing is credited meanwhile.
     watch_socket_problem: Option<ErrorCode>,
@@ -359,6 +366,7 @@ impl<T: KickApi> AccountMiner<T> {
             login: record.login.clone(),
             own_channel: None,
             display_name: record.display_name.clone(),
+            nickname: None,
             source: record.source,
             avatar_url: record.avatar_url.clone(),
             settings: record.settings.clone(),
@@ -381,6 +389,9 @@ impl<T: KickApi> AccountMiner<T> {
             updated_at: Timestamp::now(),
             // ! Overwritten centrally by `Manager::snapshot`, never known this early.
             duplicate_elsewhere: false,
+            farm_rows_set_aside: Vec::new(),
+            pinned_rules: None,
+            follow_sync: Default::default(),
         };
         let (snapshot, receiver) = watch::channel(initial);
         let mut milestones_reached: HashMap<String, Vec<ReachedMilestone>> = HashMap::new();
@@ -406,6 +417,21 @@ impl<T: KickApi> AccountMiner<T> {
 
         let (viewer_events_tx, viewer_events) = mpsc::channel(256);
         let stats = context.stats.clone();
+        let ready_drops = context
+            .store
+            .get_setting(&ready::store_key(&record.id))
+            .map_err(|error| error.to_string())
+            .and_then(|stored| {
+                stored.map_or(Ok(ReadyDrops::default()), |text| {
+                    serde_json::from_str(&text).map_err(|error| error.to_string())
+                })
+            })
+            .unwrap_or_else(|error| {
+                tracing::warn!(account = %record.login, %error, "the Drops told as ready could not be read");
+
+                ReadyDrops::default()
+            });
+
         let quiet_window = *context.quiet_window.borrow();
         let miner = Self {
             id: record.id,
@@ -421,6 +447,7 @@ impl<T: KickApi> AccountMiner<T> {
             reported: HashSet::new(),
             noticed: HashMap::new(),
             unlinked_told: HashSet::new(),
+            ready_drops,
             watch_socket_problem: None,
             watched_seconds: 0,
             passes: 0,

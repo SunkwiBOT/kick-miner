@@ -2,9 +2,6 @@
 // for the miner's texts that name it.
 export const MINER_CONNECT_NAME = "Miner Connect";
 
-// ! Its user guide and threat model, in the miner's repository.
-export const MINER_CONNECT_DOCS_PATH = "/blob/main/docs/MINER-CONNECT.md";
-
 // ! Where a miner sends a user to install the extension: Firefox's page by the add-on's slug,
 // Chrome's by the item id the Web Store gave at its first upload.
 export const CHROME_WEB_STORE_URL =

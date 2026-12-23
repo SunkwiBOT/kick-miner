@@ -1,3 +1,4 @@
+import { accountName } from "../accounts/account-name";
 import { type RedeemedRewardType, redeemedReward } from "../../platform/events";
 import type { AccountSnapshotType } from "../bindings/AccountSnapshotType";
 import type { MinerKind } from "../bindings/MinerKind";
@@ -61,7 +62,7 @@ export const historyView = (
 
   return {
     owner,
-    accountName: owner?.display_name ?? event.account_login,
+    accountName: owner ? accountName(owner) : event.account_login,
     login: event.context.channel,
     miner: event.context.miner,
     sentence: eventText(event, { channelShown: true, linked: true, gameShown: true }),

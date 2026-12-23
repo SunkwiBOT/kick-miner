@@ -4,10 +4,12 @@
   import { t } from "../../lib/i18n/i18n.svelte";
   import { strong } from "../../lib/text.utils";
   import { secondClock } from "../../lib/time/clock.svelte";
+  import { BadgeMeaning } from "../../lib/badge-meanings.constants";
   import { IconName } from "../../lib/icons.constants";
   import { installSources } from "../../lib/browsers/browsers.constants";
-  import { MINER_CONNECT_STORES } from "../../lib/guide/token-extension-guide.constants";
+  import { MINER_CONNECT_STORES } from "../../lib/browsers/miner-connect.constants";
   import ActionButton from "../ui/ActionButton.svelte";
+  import Badge from "../ui/Badge.svelte";
   import ExternalButton from "../ui/ExternalButton.svelte";
   import Notice from "../ui/Notice.svelte";
   import RichText from "../ui/RichText.svelte";
@@ -49,6 +51,7 @@
   const oneClick = $derived(secureContext && !plainBehind);
   const copy = $derived(strong(t.extension_copy()));
   const offReasonId = $props.id();
+  const recommendedId = `${offReasonId}-recommended`;
 
   // ! No countdown is shown: the clock only notices the session's end, which brings the button
   // back alone.
@@ -89,18 +92,30 @@
   {#if oneClick && error}
     <p class="text-destructive" role="alert"><RichText text={error} /></p>
   {/if}
-  <ActionButton
-    icon={IconName.PLUS}
-    label={button}
-    busyLabel={button}
-    busy={arming}
-    disabled={!oneClick}
-    describedby={oneClick ? undefined : offReasonId}
-    variant={ButtonVariant.PRIMARY}
-    size={ButtonSize.MD}
-    type={ButtonType.BUTTON}
-    onclick={onconnect}
-  />
+  <!-- ! « Recommended » as on the sites' sign-in page: on the button's top edge, over an opaque
+  backing, never in its row. A way this page cannot use is not recommended. -->
+  <div class="relative flex flex-col" data-recommended={oneClick}>
+    <ActionButton
+      icon={IconName.PLUS}
+      label={button}
+      busyLabel={button}
+      busy={arming}
+      disabled={!oneClick}
+      describedby={oneClick ? recommendedId : offReasonId}
+      variant={ButtonVariant.PRIMARY}
+      size={ButtonSize.MD}
+      type={ButtonType.BUTTON}
+      onclick={onconnect}
+    />
+    {#if oneClick}
+      <span
+        id={recommendedId}
+        class="pointer-events-none absolute end-3 -top-2.5 inline-flex rounded-md bg-popover"
+      >
+        <Badge text={t.login_recommended()} meaning={BadgeMeaning.SELECTED} />
+      </span>
+    {/if}
+  </div>
   {#if !oneClick}
     <div id={offReasonId} data-one-click-off>
       <Notice

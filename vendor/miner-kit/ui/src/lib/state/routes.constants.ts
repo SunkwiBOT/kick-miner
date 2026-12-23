@@ -68,6 +68,8 @@ export const APP_PARAMS: readonly string[] = [DEMO_SCENARIO_PARAM];
 // platform adds its own (`PLATFORM_ACCOUNT_DROPS_TABS`).
 export enum AccountDropsTab {
   ORDER = "order",
+  // ! What decides the queue's order: the rows of « What to farm, in order ».
+  RULES = "rules",
   CAMPAIGNS = "campaigns",
   INVENTORY = "inventory",
   // ! The priority categories (with their Steam ownership, where the platform has one), beside
@@ -80,6 +82,7 @@ export const ACCOUNT_DROPS_TAB_PARAM: TabGroupType<AccountDropsTab> = {
   param: RouteParam.TAB,
   slugs: {
     [AccountDropsTab.ORDER]: AccountDropsTab.ORDER,
+    [AccountDropsTab.RULES]: AccountDropsTab.RULES,
     [AccountDropsTab.CAMPAIGNS]: AccountDropsTab.CAMPAIGNS,
     [AccountDropsTab.INVENTORY]: AccountDropsTab.INVENTORY,
     [AccountDropsTab.PRIORITIES_EXCLUSIONS]: AccountDropsTab.PRIORITIES_EXCLUSIONS,
@@ -88,6 +91,8 @@ export const ACCOUNT_DROPS_TAB_PARAM: TabGroupType<AccountDropsTab> = {
 
 export enum AccountPointsTab {
   STREAMERS = "streamers",
+  // ! The viewing order.
+  RULES = "rules",
   EXCLUSIONS = "exclusions",
 }
 
@@ -95,6 +100,7 @@ export const ACCOUNT_POINTS_TAB_PARAM: TabGroupType<AccountPointsTab> = {
   param: RouteParam.TAB,
   slugs: {
     [AccountPointsTab.STREAMERS]: AccountPointsTab.STREAMERS,
+    [AccountPointsTab.RULES]: AccountPointsTab.RULES,
     [AccountPointsTab.EXCLUSIONS]: AccountPointsTab.EXCLUSIONS,
   },
 };
@@ -126,6 +132,11 @@ export enum AccountSettingsSection {
 }
 
 // ! An account setting's row (`data-setting-row`) another page opens, its panel in the spotlight.
+// ! A row of the app's settings another page opens (`openSetting`).
+export enum AppSettingRow {
+  DROP_READY = "drop_ready",
+}
+
 export enum AccountSettingRow {
   PREDICTION_HISTORY = "prediction_history",
 }

@@ -31,7 +31,6 @@
   import { ButtonSize, ButtonType, ButtonVariant } from "../../ui/button.constants";
   import { IconName } from "../../../lib/icons.constants";
   import { edgeFade } from "../../ui/edge-fade.utils";
-  import { TINTED_VALUE_CLASSES } from "../../ui/ui.constants";
 
   type PasteImportPropsType = {
     open: boolean;
@@ -298,10 +297,7 @@
         </div>
       {/if}
     </div>
-    {#if problem}<p
-        class={["text-hint text-destructive-foreground", TINTED_VALUE_CLASSES]}
-        role="alert"
-      >
+    {#if problem}<p class="text-hint text-destructive-foreground" role="alert">
         <RichText text={problem} />
       </p>{/if}
   </form>

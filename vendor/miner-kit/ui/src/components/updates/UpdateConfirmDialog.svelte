@@ -14,6 +14,7 @@
   import { megabytes } from "../../lib/updates/updates.utils";
   import ActionButton from "../ui/ActionButton.svelte";
   import Dialog from "../ui/Dialog.svelte";
+  import LiveText from "../ui/LiveText.svelte";
   import ProgressLine from "../ui/ProgressLine.svelte";
   import { ProgressLayout, ProgressLook } from "../ui/ui.constants";
   import RichText from "../ui/RichText.svelte";
@@ -24,7 +25,13 @@
 
   const version = $derived(availableVersion() ?? "");
   const busy = $derived(updates.stage !== UpdateStage.IDLE);
-  const status = $derived(installStatus(version));
+  const status = $derived({
+    text: installStatus(version) ?? "",
+    widest: [
+      t.updates_downloading_percent({ version: strong(version), percent: strong(100) }),
+      t.updates_restarting({ version: strong(version) }),
+    ],
+  });
 
   const download = $derived.by(() => {
     const progress = updates.progress;
@@ -73,21 +80,18 @@
     {/if}
     <ReleaseNotes class="mt-3" />
     <p class="sr-only" aria-live="polite"><RichText text={spoken} /></p>
-    <div>
-      {#if status}
-        <div class="mt-3 flex flex-col gap-2">
-          <p class="text-hint"><RichText text={status} /></p>
-          {#if download}
-            <ProgressLine
-              current={download.done}
-              required={download.total}
-              label={download.label}
-              layout={ProgressLayout.BESIDE}
-              look={ProgressLook.PLAIN}
-            />
-          {/if}
-        </div>
-      {/if}
+    <!-- ! Its room is kept from the start: the window never grows once the download begins. -->
+    <div class="mt-3 flex flex-col gap-2" data-install-status>
+      <LiveText live={status} class="text-hint" />
+      <div class={download ? undefined : "invisible"} aria-hidden={!download}>
+        <ProgressLine
+          current={download?.done ?? 0}
+          required={download?.total ?? 1}
+          label={download?.label ?? strong(megabytes(0))}
+          layout={ProgressLayout.BESIDE}
+          look={ProgressLook.PLAIN}
+        />
+      </div>
     </div>
   </div>
 

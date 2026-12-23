@@ -3,6 +3,7 @@
   import { testNotificationTarget } from "../../lib/api/client";
   import type { GlobalSettingsType } from "../../lib/bindings/GlobalSettingsType";
   import type { SnapshotType } from "../../lib/bindings/SnapshotType";
+  import { DropReadyNotice } from "../../lib/bindings/DropReadyNotice";
   import type { NotificationTestRequestType } from "../../lib/bindings/NotificationTestRequestType";
   import { NotificationTarget } from "../../lib/bindings/NotificationTarget";
   import { describeCode, describeError } from "../../lib/errors/errors.utils";
@@ -26,12 +27,17 @@
   import SecretInput from "../ui/SecretInput.svelte";
   import MultiSelect from "../ui/MultiSelect.svelte";
   import RichText from "../ui/RichText.svelte";
+  import Select from "../ui/Select.svelte";
   import Setting from "../ui/Setting.svelte";
   import TextButton from "../ui/TextButton.svelte";
   import { ButtonSize, ButtonType, ButtonVariant } from "../ui/button.constants";
   import { IconName } from "../../lib/icons.constants";
   import { MenuAlign } from "../ui/menu.constants";
   import { FIELD_GRID_CLASSES } from "./settings.constants";
+  import { AppSettingRow } from "../../lib/state/routes.constants";
+  import { coreLimits } from "../../lib/state/limits";
+  import { shortDuration } from "../../lib/format.utils";
+  import { HOUR_MS } from "../../lib/time/time.constants";
   import { NOTIFY_KEYS, NOTIFY_LABELS, SITE_NOTIFY_LABELS, TARGET_NAMES } from "./settings.utils";
 
   type SettingsNotificationsPropsType = {
@@ -46,6 +52,7 @@
     invalid = $bindable(),
   }: SettingsNotificationsPropsType = $props();
 
+  const limits = $derived(coreLimits());
   const siteSignedIn = $derived(isSignedIn(snapshot.site_account.connection));
 
   let testing = $state<Record<NotificationTarget, boolean>>({
@@ -400,12 +407,47 @@
       {/if}
       <div class="grid items-start gap-x-8 *:border-t @3xl:grid-cols-2" data-notify-events>
         {#each NOTIFY_KEYS as key (key)}
-          <Setting
-            title={NOTIFY_LABELS[key]()}
-            checked={draft.notifications.events[key]}
-            disabled={false}
-            onchange={(enabled) => (draft.notifications.events[key] = enabled)}
-          />
+          {#if key === "drop_ready"}
+            <div data-setting-row={AppSettingRow.DROP_READY}>
+              <Setting
+                title={NOTIFY_LABELS[key]()}
+                info={t.notify_drop_ready_info({ setting: strong(t.account_drops_auto_claim()) })}
+                checked={draft.notifications.events[key]}
+                disabled={false}
+                onchange={(enabled) => (draft.notifications.events[key] = enabled)}
+              />
+              {#if draft.notifications.events[key]}
+                <div class="flex flex-col gap-1.5 pb-3">
+                  <div class="w-full max-w-72">
+                    <Select
+                      value={draft.notifications.drop_ready}
+                      options={[
+                        { value: DropReadyNotice.EACH, label: t.notify_drop_ready_each() },
+                        { value: DropReadyNotice.CAMPAIGN, label: t.notify_drop_ready_campaign() },
+                      ]}
+                      label={NOTIFY_LABELS[key]()}
+                      align={MenuAlign.LEFT}
+                      onchange={(notice) => (draft.notifications.drop_ready = notice)}
+                    />
+                  </div>
+                  <p class="text-hint text-muted-foreground">
+                    <RichText
+                      text={t.notify_drop_ready_reminder({
+                        hours: strong(shortDuration(limits.drop_ready_reminder_hours * HOUR_MS)),
+                      })}
+                    />
+                  </p>
+                </div>
+              {/if}
+            </div>
+          {:else}
+            <Setting
+              title={NOTIFY_LABELS[key]()}
+              checked={draft.notifications.events[key]}
+              disabled={false}
+              onchange={(enabled) => (draft.notifications.events[key] = enabled)}
+            />
+          {/if}
         {/each}
       </div>
     </section>

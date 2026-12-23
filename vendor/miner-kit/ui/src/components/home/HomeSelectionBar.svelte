@@ -8,6 +8,7 @@
   import PauseControl from "../ui/PauseControl.svelte";
   import SelectionBar from "../ui/SelectionBar.svelte";
   import { MenuAlign } from "../ui/menu.constants";
+  import { liveSelection } from "../ui/selection.utils";
   import BulkMenu from "./BulkMenu.svelte";
 
   // ! « Cancel » puts the accounts back in the order they had when the mode began.
@@ -26,12 +27,9 @@
 <SelectionBar
   chosen={chosen.length}
   total={accounts.length}
-  count={none
-    ? t.home_selected_none()
-    : t.home_selected_count({
-        count: chosen.length,
-        formattedCount: strong(number(chosen.length)),
-      })}
+  count={liveSelection(chosen.length, accounts.length, t.home_selected_none(), (count) =>
+    t.home_selected_count({ count, formattedCount: strong(number(count)) }),
+  )}
   onall={(all) => setHomeSelected(all ? accounts.map((a) => a.id) : [])}
   {oncancel}
   {ondone}

@@ -1,6 +1,6 @@
 // ! What a campaign's bar shows under it: every reward's own bar (`LIST`), the same behind a toggle
-// that opens by itself on a reward with a notice (`FOLDS`), or the reward in progress named with
-// its step and minutes (`STEP`, the Home).
+// open for the campaign being farmed (`FOLDS`, `rewardsUnfolded`), or the reward in progress named
+// with its step and minutes (`STEP`, the Home).
 export enum CampaignRewards {
   LIST = "LIST",
   FOLDS = "FOLDS",

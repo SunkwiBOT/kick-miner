@@ -1,6 +1,9 @@
 import { sendCommand } from "../api/client";
+import { PLATFORM_FARM_ROWS } from "../../platform/farm";
+import { followPinnedOnly, pinnedOnlyChanged } from "../accounts/farm.utils";
 import type { AccountSettingsType } from "../bindings/AccountSettingsType";
 import { CommandName } from "../bindings/CommandName";
+import type { FarmRowKind } from "../bindings/FarmRowKind";
 import type { SnapshotType } from "../bindings/SnapshotType";
 import { t } from "../i18n/i18n.svelte";
 import { app } from "./app.svelte";
@@ -9,6 +12,10 @@ import { SETTINGS_SAVE_DELAY_MS, SETTINGS_SETTLE_MS } from "./state.constants";
 
 type PendingSaveType = {
   settings: AccountSettingsType;
+  setAside: FarmRowKind[];
+  // ! « Only my pinned campaigns » chosen or left goes alone, before what follows it: in one save
+  // with a row changed after it, the core would undo that row.
+  steps: { settings: AccountSettingsType; version: number }[];
   timer: ReturnType<typeof setTimeout> | null;
   saving: boolean;
   version: number;
@@ -75,13 +82,13 @@ const flushSettings = async (accountId: string): Promise<void> => {
 
   entry.saving = true;
 
-  const sent = entry.version;
+  const { settings, version: sent } = entry.steps.shift() ?? entry;
 
   try {
     await sendCommand({
       command: CommandName.SET_ACCOUNT_SETTINGS,
       account_id: accountId,
-      settings: withoutServerOwned(entry.settings),
+      settings: withoutServerOwned(settings),
     });
     entry.saving = false;
     entry.saved = sent;
@@ -132,10 +139,23 @@ export const updateAccountSettings = (
   const settings = $state.snapshot(target.settings);
 
   mutate(settings);
+
+  const before = target.settings.farm;
+  const setAside = followPinnedOnly(
+    before,
+    settings.farm,
+    target.farm_rows_set_aside,
+    PLATFORM_FARM_ROWS,
+  );
+  const alone = pinnedOnlyChanged(before, settings.farm);
+
   target.settings = settings;
+  target.farm_rows_set_aside = setAside;
 
   const entry = pendingSettings.get(accountId) ?? {
     settings,
+    setAside,
+    steps: [],
     timer: null,
     saving: false,
     version: 0,
@@ -144,15 +164,23 @@ export const updateAccountSettings = (
   };
 
   entry.settings = settings;
+  entry.setAside = setAside;
   entry.version += 1;
   pendingSettings.set(accountId, entry);
 
   clearTimeout(entry.timer ?? undefined);
 
-  entry.timer = setTimeout(() => {
-    entry.timer = null;
-    void flushSettings(accountId);
-  }, SETTINGS_SAVE_DELAY_MS);
+  if (alone) {
+    entry.steps.push({ settings, version: entry.version });
+  }
+
+  entry.timer = setTimeout(
+    () => {
+      entry.timer = null;
+      void flushSettings(accountId);
+    },
+    alone ? 0 : SETTINGS_SAVE_DELAY_MS,
+  );
 
   return new Promise((resolve) => entry.waiters.push(resolve));
 };
@@ -181,6 +209,7 @@ export const keepPendingSettings = (snapshot: SnapshotType): void => {
 
     if (entry) {
       item.settings = { ...entry.settings, ...serverOwned(item.settings) };
+      item.farm_rows_set_aside = entry.setAside;
     }
   }
 };

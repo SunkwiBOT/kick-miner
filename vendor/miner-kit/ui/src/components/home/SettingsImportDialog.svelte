@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { accountName } from "../../lib/accounts/account-name";
   import {
     planSettingsImport,
     SettingsFileProblem,
@@ -127,7 +128,7 @@
       <CheckList
         items={rows.map((row) => ({
           value: row.account.id,
-          label: row.account.display_name,
+          label: accountName(row.account),
           image: row.account.avatar_url,
           hint: row.changes
             ? t.home_import_from({ account: strong(row.source) })
@@ -139,10 +140,6 @@
         label={t.bulk_accounts()}
         allLabel={t.common_select_all()}
         noneLabel={t.common_select_none()}
-        countLabel={t.common_selected_count({
-          selectedCount: strong(selected.length),
-          total: strong(rows.filter((row) => row.changes).length),
-        })}
         empty={t.home_import_no_match()}
         onchange={(value) => (picked = value)}
       />
@@ -166,6 +163,7 @@
     <ActionButton
       icon={IconName.CHECK}
       label={t.bulk_apply({ changeCount: strong(selected.length) })}
+      widest={[t.bulk_apply({ changeCount: strong(rows.length) })]}
       busyLabel={t.bulk_applying()}
       busy={applying}
       disabled={selected.length === 0}

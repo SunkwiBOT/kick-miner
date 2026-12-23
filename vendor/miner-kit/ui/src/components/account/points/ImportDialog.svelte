@@ -126,6 +126,7 @@
       <ActionButton
         icon={importAction.icon}
         label={importAction.label}
+        widest={importAction.widest}
         busyLabel={importAction.busyLabel}
         busy={importAction.busy}
         disabled={importAction.disabled}

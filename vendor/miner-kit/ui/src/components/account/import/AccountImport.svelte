@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { accountOptions } from "../../../lib/accounts/account-filter.utils";
   import type { ImportCandidateType } from "../../../lib/accounts/import.svelte";
   import type { AccountSnapshotType } from "../../../lib/bindings/AccountSnapshotType";
   import { accountChannel } from "../../../lib/channels/channels.svelte";
@@ -19,9 +20,7 @@
   let fromId = $state<string | null>(null);
   const from = $derived(others.find((a) => a.id === fromId) ?? others[0] ?? null);
 
-  const accountOptions = $derived(
-    others.map((a) => ({ value: a.id, label: a.display_name, image: a.avatar_url })),
-  );
+  const options = $derived(accountOptions(others));
 
   const candidates = $derived(
     from
@@ -43,7 +42,7 @@
       <Select
         id="import-from"
         value={from?.id ?? ""}
-        options={accountOptions}
+        {options}
         label={t.import_from()}
         align={MenuAlign.LEFT}
         searchable={true}

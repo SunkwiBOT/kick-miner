@@ -43,7 +43,7 @@
   <header class="flex items-center gap-3 border-b px-5 py-4">
     {#if editing}<AccountPickGrip account={a} {index} {sortable} />{/if}
     <div class="min-w-0 flex-1">
-      <AccountHeading account={a}>
+      <AccountHeading account={a} renaming={editing}>
         {#snippet help()}<FreePlacesNotice account={a} help />{/snippet}
         {#snippet actions()}
           {#if a.status === AccountStatus.LOGIN_REQUIRED}

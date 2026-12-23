@@ -31,6 +31,10 @@
     supportLogin !== null && points.streamers.at(-1)?.login === supportLogin,
   );
 
+  const lifted = $derived(
+    supportLogin !== null && PLATFORM_POINTS_SUPPORT?.lifted?.(account, supportLogin) === true,
+  );
+
   // ! What each channel's reached goals do to it, as the core ranks it.
   const reached = $derived(
     new Map(
@@ -38,7 +42,8 @@
     ),
   );
 
-  // ! The live channels of the list the order ranks: DropsAlerts last of the list waits outside it,
+  // ! The live channels of the list the order ranks: DropsAlerts last of the list waits outside it
+  // unless a goal under way lifts it,
   // and a reached goal stops its channel or keeps it for when nothing else is live.
   const live = $derived(
     points.streamers
@@ -46,7 +51,7 @@
         (s) =>
           s.enabled &&
           isLive(s.login) &&
-          !(supportLast && s.login === supportLogin) &&
+          !(supportLast && !lifted && s.login === supportLogin) &&
           !streamerView(account, s.login)?.paused &&
           reached.get(s.login) !== MilestoneAction.STOP &&
           reached.get(s.login) !== MilestoneAction.ALONE,

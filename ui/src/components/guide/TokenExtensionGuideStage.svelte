@@ -1,11 +1,11 @@
 <script lang="ts">
+  import { MINER_CONNECT_STORES } from "../../lib/browsers/miner-connect.constants";
   import { t } from "../../lib/i18n/i18n.svelte";
   import { StoreBrowser } from "../../lib/browsers/store-browser.constants";
   import { GUIDE_COLORS_STYLE, storeAddress } from "../../lib/guide/step-guide.constants";
   import {
     GUIDE_FAKE_LOGIN,
     GUIDE_FAKE_NONCE,
-    MINER_CONNECT_STORES,
     TokenExtensionGuideStep,
     TokenExtensionGuideTarget,
   } from "../../lib/guide/token-extension-guide.constants";

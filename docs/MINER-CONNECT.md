@@ -18,7 +18,8 @@ Kick Miner takes a Kick account two ways, and only these two: Miner Connect, bel
 
 ## Using it
 
-1. Install Miner Connect from the Chrome Web Store or Firefox Add-ons. Kick Miner's “Add an
+1. Install Miner Connect from the [Chrome Web Store](https://chromewebstore.google.com/detail/ppndeohoekhljjjgbfiljineehcafmih) or
+   [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/miner-connect/). Kick Miner's “Add an
    account” has the links, with each browser's logo, and a step-by-step animation of the whole
    flow.
 2. In Kick Miner, “Add an account” → “Add with Miner Connect”. Kick Miner opens a one-time

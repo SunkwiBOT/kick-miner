@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { accountName } from "../../lib/accounts/account-name";
   import type { AccountSnapshotType } from "../../lib/bindings/AccountSnapshotType";
   import { number, peopleMarkers } from "../../lib/format.utils";
   import { t } from "../../lib/i18n/i18n.svelte";
@@ -60,7 +61,7 @@
           accountCount: strong(number(accounts.length)),
         })}
         people={accounts.map((a) => ({
-          name: a.display_name,
+          name: accountName(a),
           avatar: a.avatar_url,
           channel: null,
         }))}

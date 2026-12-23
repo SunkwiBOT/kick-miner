@@ -2,6 +2,7 @@
 // `api/client.ts`, and ticks minutes/points/XP on its own so the interface feels alive.
 // Dynamically imported only when `DEMO_MODE` is true (`demo.constants.ts`): never bundled in the
 // real app.
+import { DEMO_FOLLOWED_CHANNELS } from "./demo-follow-sync";
 import { LocalApiPermission } from "../bindings/LocalApiPermission";
 import { AccountStatus } from "../bindings/AccountStatus";
 import type { ArmKickLoginResponseType } from "../bindings/ArmKickLoginResponseType";
@@ -151,6 +152,10 @@ export const simulatePlatformOutage = (): void => {
 
 const channelBook = (): Map<string, ChannelType> => {
   const book = new Map<string, ChannelType>();
+
+  for (const channel of DEMO_FOLLOWED_CHANNELS) {
+    book.set(channel.login, channel);
+  }
 
   for (const real of DEMO_REAL_CHANNELS) {
     book.set(real.login, realChannelType(real, { live: true }));
@@ -594,6 +599,11 @@ export const demoTransport = async (
 
     case TauriCommand.VIEW_STATE: {
       return { views: {} } satisfies ViewStateType;
+    }
+
+    // ! A demo page forgets: nothing is kept from one visit to the next.
+    case TauriCommand.UPDATE_VIEW_STATE: {
+      return {};
     }
 
     case TauriCommand.LOCAL_API_TOKENS: {

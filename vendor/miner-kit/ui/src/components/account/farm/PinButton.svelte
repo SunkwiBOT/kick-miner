@@ -8,12 +8,15 @@
   type PinButtonPropsType = { pinned: boolean; onclick: () => void };
 
   let { pinned, onclick }: PinButtonPropsType = $props();
+
+  const label = $derived(pinned ? t.pin_unpin() : t.pin_pin());
 </script>
 
 <!-- ! A pinned campaign's pin is coloured on a tint, an unpinned one plain: never struck through. -->
 <IconButton
   icon={IconName.PIN}
-  label={pinned ? t.pin_unpin() : t.pin_pin()}
+  {label}
+  tooltip={[label, t.pin_rule()]}
   pressed={pinned}
   class={pinned ? PRESSED_CLASSES : undefined}
   busy={false}

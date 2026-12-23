@@ -35,7 +35,7 @@ const CHANNEL_NAME_MAX: usize = 256;
 const DESCRIPTION_MAX: usize = 4096;
 const FOOTER_MAX: usize = 2048;
 const USERNAME_MAX: usize = 80;
-const USERNAME_REFUSED: [&str; 2] = ["discord", "clyde"];
+const USERNAME_REFUSED: [&str; 6] = ["discord", "clyde", "@", "#", ":", "```"];
 const USERNAME_REFUSED_ALONE: [&str; 2] = ["everyone", "here"];
 const WEBHOOKS_PATH: &str = "/api/webhooks";
 const RATE_LIMIT_REMAINING: &str = "x-ratelimit-remaining";
@@ -392,7 +392,8 @@ pub(crate) fn author<K: RequestKind>(
     }
 }
 
-// ! Discord refuses a webhook name holding one of its own names, or the two mention words alone.
+// ! Discord refuses a webhook name holding one of its own names or marks, or the two mention words
+// alone.
 fn username_allowed(name: &str) -> bool {
     let lower = name.trim().to_lowercase();
 
@@ -539,6 +540,14 @@ fn full_embed<K: RequestKind>(
         embed.fields.push(EmbedField {
             name: shared.text(language, "notify_streamer", &[]),
             value,
+            inline: true,
+        });
+    }
+
+    if let Some(fact) = &context.fact {
+        embed.fields.push(EmbedField {
+            name: fact.name.clone(),
+            value: clip_text(&fact.value, FIELD_VALUE_MAX),
             inline: true,
         });
     }

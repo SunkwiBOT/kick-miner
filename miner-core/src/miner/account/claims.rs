@@ -6,6 +6,8 @@ const UNCONFIRMED_CLAIM: &str = "NOT_CONFIRMED";
 
 impl<T: KickApi> AccountMiner<T> {
     pub(super) async fn claim_available_drops(&mut self) {
+        self.tell_ready_drops();
+
         if !self.settings.drops.auto_claim {
             return;
         }

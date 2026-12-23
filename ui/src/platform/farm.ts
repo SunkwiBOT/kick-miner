@@ -3,6 +3,7 @@ import type {
   FarmRowViewType,
   PinnedChoiceType,
 } from "../lib/accounts/farm.utils";
+import { pinnedOnlyHint } from "../lib/accounts/farm.utils";
 import type { QueueBlockViewType, SharedQueueBlockType } from "../lib/accounts/accounts.utils";
 import type { AccountSnapshotType } from "../lib/bindings/AccountSnapshotType";
 import type { QueueBlock } from "../lib/bindings/QueueBlock";
@@ -29,6 +30,11 @@ const PINNED_CAMPAIGNS: PinnedChoiceType = {
   all: () => t.farm_pinned_all_campaigns(),
   only: () => t.farm_pinned_only_campaigns(),
   onlyHint: () => t.farm_pinned_only_campaigns_hint(),
+};
+
+const PINNED_LINKED: PinnedChoiceType = {
+  ...PINNED_CAMPAIGNS,
+  onlyHint: (farm) => pinnedOnlyHint(farm, PLATFORM_FARM_ROWS),
 };
 
 // ! « Copy settings from another account », Drops side: what it farms and its exclusions.
@@ -63,6 +69,7 @@ export const PLATFORM_FARM_ROWS: Record<FarmRowKind, FarmRowViewType> = {
       }),
     beta: false,
     pinned: null,
+    setAsideByPins: true,
     master: "drops",
     goto: {
       label: () => t.drops_tab_priorities_exclusions(),
@@ -83,6 +90,7 @@ export const PLATFORM_FARM_ROWS: Record<FarmRowKind, FarmRowViewType> = {
     hint: () => t.farm_row_in_game_items_hint(),
     beta: false,
     pinned: null,
+    setAsideByPins: false,
     master: "drops",
   },
   [FarmRowKind.EMOTES]: {
@@ -91,6 +99,7 @@ export const PLATFORM_FARM_ROWS: Record<FarmRowKind, FarmRowViewType> = {
     hint: () => t.farm_row_emotes_hint(),
     beta: false,
     pinned: null,
+    setAsideByPins: false,
     master: "drops",
   },
   [FarmRowKind.LINKED]: {
@@ -98,7 +107,8 @@ export const PLATFORM_FARM_ROWS: Record<FarmRowKind, FarmRowViewType> = {
     label: () => t.farm_row_linked(),
     hint: () => t.farm_row_linked_hint(),
     beta: false,
-    pinned: PINNED_CAMPAIGNS,
+    pinned: PINNED_LINKED,
+    setAsideByPins: false,
     master: "drops",
   },
   [FarmRowKind.UNLINKED]: {
@@ -107,6 +117,7 @@ export const PLATFORM_FARM_ROWS: Record<FarmRowKind, FarmRowViewType> = {
     hint: () => t.farm_row_unlinked_hint(),
     beta: false,
     pinned: PINNED_CAMPAIGNS,
+    setAsideByPins: false,
     master: "drops",
   },
 };

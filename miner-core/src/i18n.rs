@@ -295,6 +295,8 @@ pub fn kind_label(language: &str, kind: EventKind) -> String {
         EventKind::DropProgress => "event_kind_drop_progress",
         EventKind::DropClaimed => "event_kind_drop_claimed",
         EventKind::CampaignFinished => "event_kind_campaign_finished",
+        EventKind::DropReady => "event_kind_drop_ready",
+        EventKind::CampaignReady => "event_kind_campaign_ready",
         EventKind::CampaignSetAside => "event_kind_campaign_set_aside",
         EventKind::CampaignRetried => "event_kind_campaign_retried",
         EventKind::DropUnlinked => "event_kind_drop_unlinked",
@@ -324,6 +326,7 @@ pub fn kind_label(language: &str, kind: EventKind) -> String {
 
 fn watch_points_key(reason: PointsReason) -> &'static str {
     match reason {
+        PointsReason::Goal => "ev_watch_points_goal",
         PointsReason::Subscribed => "ev_watch_points_subscribed",
         PointsReason::ListOrder => "ev_watch_points_list_order",
         PointsReason::MilestoneReached => "ev_watch_points_milestone_reached",
@@ -360,6 +363,100 @@ fn no_bet_reason(language: &str, skip: Skip, context: &EventContext) -> Option<S
         Skip::BetRefused => say("ev_no_bet_bet_refused", &[]),
         Skip::BetFailed => None,
         Skip::Excluded => say("ev_no_bet_excluded", &[]),
+    }
+}
+
+// ! The label of an event, its kind's but for the reminder of Drops still to claim.
+pub fn event_label(language: &str, event: &MinerEvent) -> String {
+    if event.kind == EventKind::DropReady && event.context.reminder == Some(true) {
+        text(language, "event_kind_drop_ready_reminder", &[])
+    } else {
+        kind_label(language, event.kind)
+    }
+}
+
+// ! Drops ready to claim, or their reminder: the only one by its name, several by their count and
+// the campaign they share, if any.
+fn ready_line(language: &str, event: &MinerEvent) -> Option<String> {
+    let context = &event.context;
+    let drops = number(language, i64::from(context.count.unwrap_or(1)));
+    let say = |key: &str, args: &[(&str, &str)]| Some(text(language, key, args));
+
+    if context.reminder == Some(true) {
+        let time = relative_in(language, context.ends_at?, event.at);
+
+        return match context.drop_name.as_deref() {
+            Some(drop) => say("ev_drop_ready_reminder", &[("drop", drop), ("time", &time)]),
+            None => say(
+                "ev_drops_ready_reminder",
+                &[("drops", &drops), ("time", &time)],
+            ),
+        };
+    }
+
+    match (
+        context.drop_name.as_deref(),
+        context.campaign_name.as_deref(),
+    ) {
+        (Some(drop), Some(campaign)) => {
+            say("ev_drop_ready", &[("drop", drop), ("campaign", campaign)])
+        }
+        (None, Some(campaign)) => say(
+            if event.kind == EventKind::CampaignReady {
+                "ev_campaign_ready"
+            } else {
+                "ev_drops_ready"
+            },
+            &[("drops", &drops), ("campaign", campaign)],
+        ),
+        _ => say("ev_drops_ready_many", &[("drops", &drops)]),
+    }
+}
+
+fn ready_notice(language: &str, event: &MinerEvent, account: &str) -> Option<String> {
+    let context = &event.context;
+    let drops = number(language, i64::from(context.count.unwrap_or(1)));
+    let say = |key: &str, args: &[(&str, &str)]| {
+        let mut all = vec![("account", account)];
+
+        all.extend_from_slice(args);
+
+        Some(text(language, key, &all))
+    };
+
+    if context.reminder == Some(true) {
+        let time = relative_in(language, context.ends_at?, event.at);
+
+        return match context.drop_name.as_deref() {
+            Some(drop) => say(
+                "ev_notice_drop_ready_reminder",
+                &[("drop", drop), ("time", &time)],
+            ),
+            None => say(
+                "ev_notice_drops_ready_reminder",
+                &[("drops", &drops), ("time", &time)],
+            ),
+        };
+    }
+
+    match (
+        context.drop_name.as_deref(),
+        context.campaign_name.as_deref(),
+        context.category.as_deref(),
+    ) {
+        (Some(drop), Some(campaign), Some(game)) => say(
+            "ev_notice_drop_ready",
+            &[("drop", drop), ("campaign", campaign), ("game", game)],
+        ),
+        (None, Some(campaign), _) => say(
+            if event.kind == EventKind::CampaignReady {
+                "ev_notice_campaign_ready"
+            } else {
+                "ev_notice_drops_ready"
+            },
+            &[("drops", &drops), ("campaign", campaign)],
+        ),
+        _ => say("ev_notice_drops_ready_many", &[("drops", &drops)]),
     }
 }
 
@@ -405,6 +502,7 @@ pub fn event_text(language: &str, event: &MinerEvent) -> String {
             }
             _ => None,
         },
+        EventKind::DropReady | EventKind::CampaignReady => ready_line(language, event),
         EventKind::CampaignFinished => {
             campaign.and_then(|campaign| say("ev_campaign_finished", &[("campaign", campaign)]))
         }
@@ -496,17 +594,13 @@ pub fn event_text(language: &str, event: &MinerEvent) -> String {
             None => None,
         },
         EventKind::LoginCompleted | EventKind::LoginRefreshed => {
-            let login = context
-                .account_name
-                .as_deref()
-                .unwrap_or(event.account_login.as_str());
             let key = if event.kind == EventKind::LoginRefreshed {
                 "ev_login_refreshed"
             } else {
                 "ev_login"
             };
 
-            say(key, &[("login", login)])
+            say(key, &[("login", event.account_label())])
         }
         EventKind::SessionExpired => say("ev_session_expired", &[]),
         EventKind::UpdateAvailable => context
@@ -660,11 +754,7 @@ pub fn event_detail(language: &str, event: &MinerEvent) -> Option<String> {
 // line links it itself. None when the event lacks what its sentence names.
 pub fn notice_text(language: &str, event: &MinerEvent, channel: Option<&str>) -> Option<String> {
     let context = &event.context;
-    let account = context
-        .account_name
-        .as_deref()
-        .filter(|name| !name.is_empty())
-        .unwrap_or(event.account_login.as_str());
+    let account = event.account_label();
     let channel = channel.or_else(|| {
         context
             .channel_name
@@ -703,6 +793,7 @@ pub fn notice_text(language: &str, event: &MinerEvent, channel: Option<&str>) ->
             ),
             _ => None,
         },
+        EventKind::DropReady | EventKind::CampaignReady => ready_notice(language, event, account),
         EventKind::CampaignFinished => campaign
             .and_then(|campaign| say("ev_notice_campaign_finished", &[("campaign", campaign)])),
         EventKind::DropProgress => match (drop, context.current, context.required) {

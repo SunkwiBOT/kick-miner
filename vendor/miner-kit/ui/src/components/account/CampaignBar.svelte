@@ -4,6 +4,7 @@
   import type { CampaignType } from "../../lib/bindings/CampaignType";
   import type { TimedDropType } from "../../lib/bindings/TimedDropType";
   import { campaignShare } from "../../lib/catalogue/campaign-share.utils";
+  import { rewardDone } from "../../lib/catalogue/campaign-progress.utils";
   import { dropTotals } from "../../lib/catalogue/campaign.utils";
   import { formatPercent } from "../../lib/format.utils";
   import { t } from "../../lib/i18n/i18n.svelte";
@@ -40,8 +41,8 @@
     rewards.some((drop) => drop.id === reached) ? reached : (current?.id ?? rewards[0]?.id),
   );
 
-  const stageOf = (drop: TimedDropType, index: number): SegmentStage => {
-    if (totals[index].required > 0 && totals[index].current >= totals[index].required) {
+  const stageOf = (drop: TimedDropType): SegmentStage => {
+    if (rewardDone(drop)) {
       return SegmentStage.DONE;
     }
 
@@ -99,8 +100,8 @@
         step={index + 1}
         steps={rewards.length}
         previous={rewards[index - 1]}
-        stage={stageOf(drop, index)}
-        moving={farmed && stageOf(drop, index) === SegmentStage.NOW}
+        stage={stageOf(drop)}
+        moving={farmed && stageOf(drop) === SegmentStage.NOW}
         problem={notice?.dropId === drop.id ? notice : null}
         tabbable={drop.id === focusable}
         onmove={move}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { accountName } from "../../../lib/accounts/account-name";
   import { fromChannels, type ImportCandidateType } from "../../../lib/accounts/import.svelte";
   import { fetchFollows } from "../../../lib/api/client";
   import type { AccountSnapshotType } from "../../../lib/bindings/AccountSnapshotType";
@@ -53,7 +54,7 @@
     <span class="text-hint text-muted-foreground">
       <RichText
         text={t.import_follows_hint({ account: personMarker(0) })}
-        people={[{ name: target.display_name, avatar: target.avatar_url, channel: null }]}
+        people={[{ name: accountName(target), avatar: target.avatar_url, channel: null }]}
       />
     </span>
     <ActionButton

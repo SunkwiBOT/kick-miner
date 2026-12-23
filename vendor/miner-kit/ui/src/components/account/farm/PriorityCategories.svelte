@@ -70,7 +70,7 @@
     return {
       campaigns,
       open,
-      unlinked: campaigns.some((c) => linkFacet(c) === LinkFacet.NOT_LINKED),
+      unlinked: campaigns.find((c) => linkFacet(c) === LinkFacet.NOT_LINKED),
       subs: subsRequiredOf(open),
     };
   };
@@ -162,7 +162,10 @@
                 icon={IconName.GIFT}
               />
             {/if}
-            {#if offer.unlinked}<LinkBadge link={LinkFacet.NOT_LINKED} />{/if}
+            {#if offer.unlinked}<LinkBadge
+                link={LinkFacet.NOT_LINKED}
+                problem={{ account, campaign: offer.unlinked, inSheet: false }}
+              />{/if}
             {#if offer.subs > 0}<SubRequiredBadge count={offer.subs} />{/if}
           </span>
         </span>

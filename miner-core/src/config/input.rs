@@ -3,6 +3,7 @@ use super::*;
 use std::collections::BTreeMap;
 
 use crate::scheduler::SlotPurposeKind;
+use miner_kit::follow_sync::FollowSyncInterval;
 use miner_kit::notifications::{MilestoneStep, NotificationMode};
 use serde::{Deserialize, Deserializer};
 
@@ -82,6 +83,19 @@ impl<T: Into<U>, U> From<ListInput<T>> for Vec<U> {
     }
 }
 
+// ! An order from before a rule existed (a settings file exported then) takes it as stored ones do.
+#[derive(Deserialize)]
+#[serde(transparent)]
+struct RuleOrderInput(
+    #[serde(deserialize_with = "super::account::complete_rules")] Vec<PointsRule>,
+);
+
+impl From<RuleOrderInput> for Vec<PointsRule> {
+    fn from(input: RuleOrderInput) -> Self {
+        input.0
+    }
+}
+
 strict_input!(ExclusionsInput => Exclusions {
     ignored: ListInput<IgnoredEntryInput>,
     categories: ListInput<ExcludedCategoryInput>,
@@ -114,13 +128,26 @@ strict_input!(FollowsSettingsInput => FollowsSettings {
     enabled: bool,
 });
 
+strict_input!(FollowSyncOptionsInput => FollowSyncOptions {
+    predictions: PredictionSettingsInput,
+});
+
+strict_input!(FollowSyncSettingsInput => FollowSyncSettings {
+    enabled: bool,
+    interval: FollowSyncInterval,
+    options: FollowSyncOptionsInput,
+    revision: u32,
+});
+
 strict_input!(ChannelPointsSettingsInput => ChannelPointsSettings {
     enabled: bool,
     streamers: ListInput<StreamerSettingsInput>,
-    rule_order: Vec<PointsRule>,
+    rule_order: RuleOrderInput,
+    goal_priority: bool,
     subscriber_priority: bool,
     prediction_history: bool,
     follows: FollowsSettingsInput,
+    follow_sync: FollowSyncSettingsInput,
 });
 
 // ! `paused_until` and `dismissed_notices` are deliberately absent: only `Manager::pause_account`,
@@ -163,6 +190,7 @@ strict_input!(WebhookSettingsInput => WebhookSettings {
 
 strict_input!(NotificationEventsInput => NotificationEvents {
     drop_claimed: bool,
+    drop_ready: bool,
     drop_progress: bool,
     campaign_set_aside: bool,
     drop_unlinked: bool,
@@ -212,6 +240,7 @@ strict_input!(NotificationSettingsInput => NotificationSettings {
     site: SiteNotificationSettingsInput,
     language: String,
     format: NotificationFormatInput,
+    drop_ready: DropReadyNotice,
     drop_milestones: DropMilestonesInput,
     muted_accounts: Vec<String>,
 });

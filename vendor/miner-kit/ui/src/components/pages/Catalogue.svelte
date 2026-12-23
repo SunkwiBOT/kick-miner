@@ -26,8 +26,6 @@
   import PageBody from "../ui/PageBody.svelte";
   import PageHeader from "../ui/PageHeader.svelte";
   import LiveText from "../ui/LiveText.svelte";
-  import Part from "../ui/Part.svelte";
-  import Parts from "../ui/Parts.svelte";
   import SearchField from "../ui/SearchField.svelte";
   import Filter from "../ui/Filter.svelte";
   import Segmented from "../ui/Segmented.svelte";
@@ -129,24 +127,23 @@
     >
       {#snippet meta()}
         {#if snapshot.catalog.updated_at}
-          <Parts>
-            <Part>
+          <span class="flex flex-wrap gap-x-4">
+            <LiveText
+              live={liveAgo(snapshot.catalog.updated_at, ticker.now, (updatedTime) =>
+                t.catalogue_last_update({ updatedTime }),
+              )}
+            />
+            {#if snapshot.catalog.fetched_at}
               <LiveText
-                live={liveAgo(snapshot.catalog.updated_at, ticker.now, (updatedTime) =>
-                  t.catalogue_last_update({ updatedTime }),
+                live={liveAgo(snapshot.catalog.fetched_at, ticker.now, (fetchedTime) =>
+                  t.catalogue_fetched({
+                    fetchedTime,
+                    minutes: strong(Math.round(snapshot.catalog.interval_seconds / 60)),
+                  }),
                 )}
               />
-            </Part>{#if snapshot.catalog.fetched_at}<Part>
-                <LiveText
-                  live={liveAgo(snapshot.catalog.fetched_at, ticker.now, (fetchedTime) =>
-                    t.catalogue_fetched({
-                      fetchedTime,
-                      minutes: strong(Math.round(snapshot.catalog.interval_seconds / 60)),
-                    }),
-                  )}
-                />
-              </Part>{/if}
-          </Parts>
+            {/if}
+          </span>
         {/if}
       {/snippet}
       <Filter search={true}>

@@ -4,11 +4,14 @@ Two ways to add a Kick account, then a short setup. No Kick password is ever ask
 
 ## With Miner Connect
 
-Miner Connect is our browser extension for Chrome, every Chromium browser (Brave, Edge, Opera,
-Vivaldi…) and Firefox. In Kick Miner, click “**Add an account**”, then “**Add with Miner
+Miner Connect is our browser extension. Install it from the [Chrome Web Store](https://chromewebstore.google.com/detail/ppndeohoekhljjjgbfiljineehcafmih)
+(Chrome, Brave, Edge, Opera, Vivaldi and every other Chromium browser) or from
+[Firefox Add-ons](https://addons.mozilla.org/firefox/addon/miner-connect/). In Kick Miner, click “**Add an account**”, then “**Add with Miner
 Connect**”: kick.com opens, and Miner Connect asks whether to send the account you are signed in
 to your Kick Miner, naming its address. Click “**Send**”: the account appears in Kick Miner.
 Nothing to pair or set up. “**Show me how, step by step**” plays the whole flow.
+
+<img src="../media/en/miner-connect.avif" alt="“Add an account”: Miner Connect, then Cookie-Editor, each with its step-by-step guide">
 
 One click works where the session cannot be read on the way: the desktop app, a server on the same
 computer, or a dashboard opened over HTTPS. On a dashboard opened over plain HTTP on your network,
@@ -39,5 +42,9 @@ farmed, so its Drop earns at full speed, and up to two channels of your list oth
 account's Overview shows what it watches now, what comes next and why, with a “Why?” for each
 campaign and channel.
 
+<img src="../media/en/accounts-mining.avif" alt="Every account farming, on the Home page">
+
 A change made on one account offers “**Apply to other accounts**”: only that change is made again
 on the accounts you tick.
+
+<img src="../media/en/apply-to-accounts.avif" alt="A setting changed, then applied to other accounts">

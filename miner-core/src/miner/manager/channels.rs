@@ -126,7 +126,7 @@ impl Manager {
     pub async fn followed_channels(&self, account_id: &str) -> Result<Vec<Channel>> {
         let client = self.account_access(account_id).await?;
 
-        let followed = client.followed_channels(FOLLOWS_MAX).await?;
+        let followed = client.followed_channels(FOLLOWS_MAX).await?.channels;
 
         Ok(followed
             .into_iter()

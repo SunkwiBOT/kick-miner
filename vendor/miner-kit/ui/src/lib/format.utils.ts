@@ -1,5 +1,5 @@
 import { BRANDS } from "./brands/brands.constants";
-import { locale } from "./i18n/i18n.svelte";
+import { locale, t } from "./i18n/i18n.svelte";
 import {
   BYTE_UNITS,
   type BoxArtSize,
@@ -85,22 +85,36 @@ export const listAll = (items: string[]): string =>
 
 const ACRONYM_START = /^\p{Lu}{2,}(?!\p{Ll})/u;
 
-// ! Labels listed inside a sentence: every item after the first in lowercase
+// ! Labels inside a sentence: every item after the first in lowercase
 // (« The app's password, remote access, proxy and Local API. »), except in a language
 // that capitalises every noun, an item opening on an acronym (« API locale ») and a brand.
-export const sentenceList = (items: string[]): string => {
+const sentenceItems = (items: string[]): string[] => {
   const keepsCapitals = locale.current.split("-")[0] in NOUN_CAPITAL_LANGUAGES;
 
-  return listAll(
-    items.map((item, index) =>
-      index === 0 ||
-      keepsCapitals ||
-      ACRONYM_START.test(item) ||
-      BRANDS.some((brand) => item.startsWith(brand.name))
-        ? item
-        : item.charAt(0).toLocaleLowerCase(locale.current) + item.slice(1),
-    ),
+  return items.map((item, index) =>
+    index === 0 ||
+    keepsCapitals ||
+    ACRONYM_START.test(item) ||
+    BRANDS.some((brand) => item.startsWith(brand.name))
+      ? item
+      : item.charAt(0).toLocaleLowerCase(locale.current) + item.slice(1),
   );
+};
+
+export const sentenceList = (items: string[]): string => listAll(sentenceItems(items));
+
+// ! Labels in the order they come (« Watch streaks, subscriptions, then your list. »), split by the
+// language's own comma: what stands between the first two items of a longer list.
+export const orderSentence = (labels: string[]): string => {
+  const items = sentenceItems(labels);
+  const last = items.pop() ?? "";
+  const comma = listFormat(locale.current, { type: "conjunction" }).formatToParts([
+    "1",
+    "2",
+    "3",
+  ])[1].value;
+
+  return items.length === 0 ? last : t.order_summary({ items: items.join(comma), last });
 };
 
 // ! The persons `from`…`from + count - 1` of a sentence, joined as a list ("A, B and C").

@@ -27,6 +27,7 @@ export const PERMISSION_GROUPS: { group: PermissionGroup; permissions: LocalApiP
     permissions: [
       LocalApiPermission.POINTS_READ,
       LocalApiPermission.POINTS_WRITE,
+      LocalApiPermission.POINTS_REDEEM,
       LocalApiPermission.POINTS_DELETE,
     ],
   },

@@ -5,6 +5,7 @@
   import type { StreamerViewType } from "../../../lib/bindings/StreamerViewType";
   import { categoryArt, categoryPageUrl } from "../../../lib/catalogue/categories.utils";
   import { isLive } from "../../../lib/channels/channels.svelte";
+  import { isSynced } from "../../../lib/points/follow-sync.utils";
   import { channelUrl } from "../../../platform/links";
   import { ownChannel } from "../../../lib/brands/brands.constants";
   import {
@@ -77,8 +78,8 @@
     const [box, text, title, meta] = [content, column, nameLine, metaLine];
     const [room, balanceRoom] = [rowWidth, balanceWidth];
 
-    return measureNatural([title, meta], () => {
-      const lines = Math.max(title.offsetWidth, meta.offsetWidth);
+    return measureNatural([title, meta], (widths) => {
+      const lines = Math.max(...widths);
       const gap = parseFloat(getComputedStyle(box).columnGap);
       const need = text.offsetLeft + lines + (balanceRoom > 0 ? gap + balanceRoom : 0);
 
@@ -168,6 +169,12 @@
               hint={t.badge_hint_watching()}
             />{/if}
           {#if support}<SupportBadge />{/if}
+          {#if isSynced(account, streamer.login)}<Badge
+              text={t.follow_sync_badge()}
+              meaning={BadgeMeaning.LABEL}
+              icon={IconName.REFRESH}
+              hint={t.follow_sync_badge_hint()}
+            />{/if}
           {#each PLATFORM_STREAMER_BADGES as PlatformBadge, index (index)}<PlatformBadge
               {account}
               login={streamer.login}

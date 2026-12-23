@@ -33,10 +33,15 @@ impl BrowserNotice {
 }
 
 // ! Under a system or browser notification's fixed title (the event's kind): the event's sentence,
-// naming its account, game and channel, then its detail and what another person wrote.
+// naming its account, game and channel, then its fact, its detail and what another person wrote.
 pub(crate) fn body(notice: &Notice) -> String {
     [
         Some(notice.title.clone()),
+        notice
+            .context
+            .fact
+            .as_ref()
+            .map(|fact| format!("{} {}", fact.name, fact.value)),
         notice.detail.clone(),
         notice.quote.clone(),
     ]

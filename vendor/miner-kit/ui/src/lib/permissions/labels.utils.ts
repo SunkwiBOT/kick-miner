@@ -20,6 +20,7 @@ export const PERMISSION_DESCRIPTIONS: Record<LocalApiPermission, () => string> =
   [LocalApiPermission.DROPS_WRITE]: () => t.local_api_permission_drops_write_description(),
   [LocalApiPermission.POINTS_READ]: () => t.local_api_permission_points_read_description(),
   [LocalApiPermission.POINTS_WRITE]: () => t.local_api_permission_points_write_description(),
+  [LocalApiPermission.POINTS_REDEEM]: () => t.local_api_permission_points_redeem_description(),
   [LocalApiPermission.POINTS_DELETE]: () => t.local_api_permission_points_delete_description(),
   [LocalApiPermission.SETTINGS_READ]: () =>
     t.local_api_permission_settings_read_description({ domain: siteHost() }),

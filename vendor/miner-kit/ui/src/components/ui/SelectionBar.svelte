@@ -5,16 +5,18 @@
   import { t } from "../../lib/i18n/i18n.svelte";
   import { IconName } from "../../lib/icons.constants";
   import { holdBottom } from "../../lib/state/overlay.svelte";
-  import RichText from "./RichText.svelte";
+  import type { LiveTextType } from "../../lib/text.utils";
+  import LiveText from "./LiveText.svelte";
   import TextButton from "./TextButton.svelte";
   import { ButtonSize, ButtonType, ButtonVariant } from "./button.constants";
 
   // ! Every « select / edit » mode's own bar, pinned to the page's bottom: what is ticked, the
-  // actions on it, « Cancel » and « Done ». `count` is the sentence saying what is ticked.
+  // actions on it, « Cancel » and « Done ». `count` says what is ticked, in the room
+  // of the longest it can say (`liveSelection`).
   type SelectionBarPropsType = {
     chosen: number;
     total: number;
-    count: string;
+    count: LiveTextType;
     onall: (all: boolean) => void;
     actions: Snippet;
     oncancel: () => void;
@@ -40,16 +42,16 @@
   data-selection-bar
   {...data}
 >
-  <label class="flex items-center gap-2 pr-1 text-hint font-medium">
+  <label class="flex items-center gap-2 text-hint font-medium">
     <Checkbox
       checked={all}
       indeterminate={chosen > 0 && !all}
       aria-label={t.common_select_all()}
       onCheckedChange={() => onall(!all)}
     />
-    <span class="whitespace-nowrap tabular-nums"><RichText text={count} /></span>
+    <LiveText live={count} class="whitespace-nowrap" />
   </label>
-  <span class="mx-1 h-6 w-px bg-border max-sm:hidden" aria-hidden="true"></span>
+  <span class="mx-1 h-6 w-px bg-border max-md:hidden" aria-hidden="true"></span>
   {@render actions()}
   <div class="ml-auto flex gap-2">
     <TextButton

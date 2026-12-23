@@ -1,8 +1,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use axum::extract::ws::Utf8Bytes;
-use miner_core::api::{ServerMessage, SNAPSHOT_PUSH_DEBOUNCE_MS};
+use miner_core::api::{Snapshot, SNAPSHOT_PUSH_DEBOUNCE_MS};
 use miner_core::Manager;
 use miner_kit::server::feed::SnapshotSource;
 use tokio::sync::Notify;
@@ -19,13 +18,13 @@ pub fn snapshot_feed(manager: Arc<Manager>) -> Arc<SnapshotFeed> {
 }
 
 impl SnapshotSource for Snapshots {
-    type Message = Utf8Bytes;
+    type Snapshot = Snapshot;
 
     fn changed(&self) -> &Notify {
         &self.0.changed
     }
 
-    async fn build(&self) -> Option<Utf8Bytes> {
+    async fn build(&self) -> Option<Snapshot> {
         let mut snapshot = match self.0.visible_snapshot().await {
             Ok(snapshot) => snapshot,
             Err(error) => {
@@ -36,17 +35,6 @@ impl SnapshotSource for Snapshots {
         };
         snapshot.build = crate::routes::ui_build();
 
-        let message = ServerMessage::Snapshot {
-            snapshot: Box::new(snapshot),
-        };
-
-        match serde_json::to_string(&message) {
-            Ok(text) => Some(text.into()),
-            Err(error) => {
-                tracing::warn!(%error, "snapshot not serialised");
-
-                None
-            }
-        }
+        Some(snapshot)
     }
 }

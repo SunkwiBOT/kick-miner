@@ -110,12 +110,14 @@ pub fn command_permission(command: &Command) -> Permission {
         | Command::ReorderAccounts { .. }
         | Command::RefreshAccount { .. }
         | Command::RefreshInventory { .. }
+        | Command::SyncFollows { .. }
         | Command::DismissStarPrompt {}
         | Command::DismissWhatsNew {}
         | Command::DismissWelcome {}
         | Command::PauseAccount { .. }
         | Command::PauseAllAccounts { .. }
         | Command::SetAccountMiningEnabled { .. }
+        | Command::SetAccountNickname { .. }
         | Command::DismissNotice { .. }
         | Command::DisarmKickLogin {} => Permission::AccountsWrite,
         Command::RemoveAccount { .. } => Permission::AccountsDelete,

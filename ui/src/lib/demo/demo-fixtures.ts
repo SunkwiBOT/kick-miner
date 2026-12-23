@@ -1,3 +1,7 @@
+import { DropReadyNotice } from "../bindings/DropReadyNotice";
+import { FollowSyncInterval } from "../bindings/FollowSyncInterval";
+import type { FollowSyncOptionsType } from "../bindings/FollowSyncOptionsType";
+import { asOptions } from "../points/follow-sync.utils";
 import { BetTiming } from "../bindings/BetTiming";
 import { Strategy } from "../bindings/Strategy";
 // ! Sample data for the public demo (`npm run build:demo`): invented accounts, public Kick channels,
@@ -128,6 +132,11 @@ export const demoNewStreamer: StreamerSettingsType = {
   milestones: [],
 };
 
+// ! As the core's: what spends channel points is off until it is turned on.
+const defaultFollowOptions = (): FollowSyncOptionsType => ({
+  ...asOptions(structuredClone(demoNewStreamer)),
+});
+
 export const defaultAccountSettings = ({
   proxy = "",
   campaigns = true,
@@ -165,9 +174,21 @@ export const defaultAccountSettings = ({
   channel_points: {
     enabled: points,
     streamers,
-    rule_order: [PointsRule.SUBSCRIBED, PointsRule.LIST_ORDER, PointsRule.MILESTONE_REACHED],
+    rule_order: [
+      PointsRule.GOAL,
+      PointsRule.SUBSCRIBED,
+      PointsRule.LIST_ORDER,
+      PointsRule.MILESTONE_REACHED,
+    ],
+    goal_priority: true,
     subscriber_priority: true,
     prediction_history: false,
+    follow_sync: {
+      enabled: false,
+      interval: FollowSyncInterval.HOURS6,
+      options: defaultFollowOptions(),
+      revision: 0,
+    },
     follows: { enabled: false },
   },
   exclusions: { ignored: [], categories: [], words: [] },
@@ -210,6 +231,7 @@ export const defaultGlobalSettings = (now = Date.now()): GlobalSettingsType => (
     },
     events: {
       drop_claimed: true,
+      drop_ready: true,
       drop_progress: false,
       campaign_set_aside: true,
       drop_unlinked: true,
@@ -227,6 +249,7 @@ export const defaultGlobalSettings = (now = Date.now()): GlobalSettingsType => (
     },
     language: Language.AUTO,
     format: { mode: NotificationMode.NORMAL, show_image: false, templates: {} },
+    drop_ready: DropReadyNotice.EACH,
     drop_milestones: { step: MilestoneStep.EVERY25, custom: [50, 90, 100] },
     muted_accounts: [],
   },

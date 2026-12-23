@@ -12,7 +12,7 @@
   import type { AccountSnapshotType } from "../../lib/bindings/AccountSnapshotType";
   import type { CampaignType } from "../../lib/bindings/CampaignType";
   import type { TimedDropType } from "../../lib/bindings/TimedDropType";
-  import { minesDrop } from "../../lib/catalogue/campaign-progress.utils";
+  import { minesDrop, rewardCount } from "../../lib/catalogue/campaign-progress.utils";
   import { dropTotals } from "../../lib/catalogue/campaign.utils";
   import { number, percent } from "../../lib/format.utils";
   import { shownName, t } from "../../lib/i18n/i18n.svelte";
@@ -20,11 +20,14 @@
   import { strong } from "../../lib/text.utils";
   import LinkGameButton from "../catalogue/LinkGameButton.svelte";
   import Badge from "../ui/Badge.svelte";
+  import Part from "../ui/Part.svelte";
+  import Parts from "../ui/Parts.svelte";
   import ProgressLine from "../ui/ProgressLine.svelte";
   import RichText from "../ui/RichText.svelte";
   import Thumb from "../ui/Thumb.svelte";
   import { BadgeLook } from "../ui/badge.constants";
   import { HoverPopover } from "../ui/hover-popover.svelte";
+  import { holdOffscreen } from "../ui/onscreen";
   import { PictureKind, ThumbSize } from "../ui/picture.constants";
   import { campaignFill } from "../ui/progress-fill.utils";
   import { dropLook, ProgressLayout } from "../ui/ui.constants";
@@ -33,8 +36,8 @@
 
   // ! One reward's stretch of its campaign's bar, as long as its minutes, its own track filled to
   // its own progress: its bubble tells the reward (picture, name, type, state), its minutes and
-  // its step, what comes before it, and the `problem` a notice has with it as its « Why? » with
-  // the action. `moving`: the bar's tip rides its fill. `tabbable`: the one stretch Tab reaches.
+  // its step, what comes before it, and the `problem` a notice has with it, with the action.
+  // `moving`: farmed now, its fill moves as its reward's own bar does (`motion.css`). `tabbable`: the one stretch Tab reaches.
   type RewardSegmentPropsType = {
     account: AccountSnapshotType;
     campaign: CampaignType;
@@ -67,6 +70,7 @@
   const bubble = new HoverPopover();
 
   const totals = $derived(dropTotals(drop));
+  const count = $derived(rewardCount(drop));
   const kind = $derived(drop.benefits.at(0)?.kind);
   const kindView = $derived(kind ? REWARD_KINDS[kind] : null);
   const farmed = $derived(accountEarning(account, ticker.now) && minesDrop(account, drop.id));
@@ -78,6 +82,12 @@
 
     return farmed ? MINING_VIEW : REWARD_WAITING_VIEW;
   });
+
+  const hints = $derived(
+    [kindView?.named ? kindView.hint() : undefined, view.hint?.()].filter(
+      (hint) => hint !== undefined,
+    ),
+  );
 
   const stepText = $derived(
     t.campaign_step_short({ current: strong(number(step)), total: strong(number(steps)) }),
@@ -93,25 +103,27 @@
         class="group/segment relative grid h-6.5 min-w-[min(--spacing(7),calc((100%-(var(--segments)-1)*var(--segment-gap))/var(--segments)))] basis-0 cursor-pointer items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
         style:flex-grow={Math.max(totals.required, 1)}
         style:--segments={steps}
+        style:--progress={percent(count.current, count.required)}
         tabindex={tabbable ? 0 : -1}
         aria-label={`${shownName(drop.name)} · ${view.text()}`}
         onclickcapture={bubble.press}
         onkeydown={onmove}
-        onpointerenter={(event) => bubble.hover(event, true)}
+        onpointermove={(event) => bubble.hover(event, true)}
         onpointerleave={(event) => bubble.hover(event, false)}
         data-reward-segment={drop.id}
         data-stage={stage}
         data-problem={problem ? "" : undefined}
+        data-active={moving ? "" : undefined}
+        {@attach moving && holdOffscreen}
       >
         <span class="segment-track" aria-hidden="true" data-segment-track>
-          <span class="segment-fill" style:width="{percent(totals.current, totals.required)}%"
-          ></span>
+          <span class="segment-fill progress-slide">
+            {#if moving}<span class="progress-stripes"><span></span></span>{/if}
+          </span>
         </span>
-        {#if moving}<span
-            class="segment-tip"
-            style:--segment-progress="{percent(totals.current, totals.required)}%"
-            aria-hidden="true"
-          ></span>{/if}
+        {#if moving}<span class="progress-edge progress-slide" aria-hidden="true">
+            <span class="progress-head"><span class="progress-glow"></span></span>
+          </span>{/if}
       </button>
     {/snippet}
   </PopoverTrigger>
@@ -119,8 +131,8 @@
     class="flex w-[19rem] flex-col gap-2.5 p-3"
     data-segment-reward={drop.id}
     align="center"
-    onpointerenter={(event) => bubble.hover(event, true)}
-    onpointerleave={(event) => bubble.hover(event, false)}
+    onpointerenter={(event) => bubble.hold(event, true)}
+    onpointerleave={(event) => bubble.hold(event, false)}
   >
     <span class="flex min-w-0 items-center gap-2.5">
       <Thumb
@@ -137,27 +149,30 @@
           {#if kindView?.named}<Badge
               text={kindView.label()}
               meaning={BadgeLook.REWARD_KIND}
-              hint={kindView.hint()}
             />{/if}
-          <Badge text={view.text()} meaning={view.meaning} icon={view.icon} hint={view.hint?.()} />
+          <Badge text={view.text()} meaning={view.meaning} icon={view.icon} />
         </span>
       </span>
     </span>
-    <span class="flex min-w-0 items-center gap-2.5 text-xs">
-      <span class="min-w-0 flex-1">
-        <ProgressLine
-          current={Math.min(totals.current, totals.required)}
-          required={totals.required}
-          layout={ProgressLayout.BESIDE}
-          look={dropLook(farmed)}
-          fill={campaignFill(campaign)}
-        />
-      </span>
-      <span class="shrink-0 text-muted-foreground"><RichText text={stepText} /></span>
-    </span>
-    {#if stage === SegmentStage.NEXT && previous}<span class="text-xs text-muted-foreground">
-        <RichText text={t.reward_segment_after({ reward: strong(shownName(previous.name)) })} />
-      </span>{/if}
+    <ProgressLine
+      current={count.current}
+      required={count.required}
+      label={count.label}
+      stated={true}
+      layout={ProgressLayout.UNDER}
+      look={dropLook(farmed)}
+      fill={campaignFill(campaign)}
+    />
+    <Parts class="text-xs text-muted-foreground">
+      <Part><RichText text={stepText} /></Part>
+      {#if stage === SegmentStage.NEXT && previous}<Part>
+          <RichText text={t.reward_segment_after({ reward: strong(shownName(previous.name)) })} />
+        </Part>{/if}
+    </Parts>
+    <!-- ! The badges' explanations are written here: a second bubble would cover this one. -->
+    {#each hints as hint (hint)}<span class="text-xs text-muted-foreground">
+        <RichText text={hint} />
+      </span>{/each}
     {#if problem}
       <ul class="m-0 flex list-none flex-col gap-2 p-0">
         <WhyLine view={linkNoticeView(problem)} />
@@ -196,20 +211,21 @@
     border-end-end-radius: 4px;
   }
 
-  .segment-fill {
-    position: absolute;
-    inset-block: 0;
-    inset-inline-start: 0;
-    background: var(--segment-color);
+  /* ! Thicker than a reward's own bar, its glow too. */
+  [data-reward-segment] {
+    --progress-unit: 1.35px;
+    --progress-fill-color: var(--segment-color);
   }
 
-  [data-stage="NOW"] .segment-fill,
-  [data-stage="NEXT"] .segment-fill {
-    background: repeating-linear-gradient(
-      135deg,
-      var(--segment-color) 0 6px,
-      color-mix(in oklab, var(--segment-color) 80%, white) 6px 12px
-    );
+  .segment-fill {
+    position: absolute;
+    inset: 0;
+    background: var(--progress-fill-color);
+  }
+
+  /* ! A still stretch shows its fill in place: a list of campaigns never slides them all in. */
+  button:not([data-active]) .segment-fill {
+    transition: none;
   }
 
   [data-stage="NEXT"] .segment-fill {
@@ -225,8 +241,15 @@
     border-color: var(--warning-emphasis);
   }
 
+  [data-problem] {
+    --progress-fill-color: var(--warning-emphasis);
+  }
+
   [data-problem] .segment-fill {
     opacity: 1;
+  }
+
+  [data-problem]:not([data-active]) .segment-fill {
     background: repeating-linear-gradient(
       135deg,
       var(--warning-emphasis) 0 6px,
@@ -246,22 +269,5 @@
     button:not([aria-expanded="true"])
     .segment-track {
     opacity: 0.45;
-  }
-
-  /* ! The tip ends where the fill ends, flush with the track's start below its own size: never
-     past either end of its stretch. */
-  .segment-tip {
-    --segment-tip: 8px;
-    position: absolute;
-    top: 50%;
-    inset-inline-start: max(var(--segment-tip), var(--segment-progress));
-    width: var(--segment-tip);
-    height: var(--segment-tip);
-    margin-block-start: calc(var(--segment-tip) / -2);
-    margin-inline-start: calc(var(--segment-tip) * -1);
-    border-radius: 50%;
-    background: white;
-    box-shadow: 0 0 8px 3px var(--segment-color);
-    pointer-events: none;
   }
 </style>

@@ -56,6 +56,8 @@ ALL_EVENT_KINDS: Final = (
     "DROP_PROGRESS",
     "DROP_CLAIMED",
     "CAMPAIGN_FINISHED",
+    "DROP_READY",
+    "CAMPAIGN_READY",
     "CAMPAIGN_SET_ASIDE",
     "CAMPAIGN_RETRIED",
     "DROP_UNLINKED",
@@ -140,6 +142,7 @@ def account_event_signal(entry_id: str, account_id: str) -> str:
 
 DEVICE_TRIGGER_TYPES: Final = (
     "drop_claimed",
+    "drop_ready",
     "campaign_finished",
     "reward_claimed",
     "level_up",

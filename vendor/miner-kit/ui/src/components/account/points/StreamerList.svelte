@@ -14,6 +14,8 @@
   import { t } from "../../../lib/i18n/i18n.svelte";
   import IconButton from "../../ui/IconButton.svelte";
   import RichText from "../../ui/RichText.svelte";
+  import SearchField from "../../ui/SearchField.svelte";
+  import SearchNoResult from "../../ui/SearchNoResult.svelte";
   import SortableList from "../../ui/SortableList.svelte";
   import TextButton from "../../ui/TextButton.svelte";
   import TiledArt from "../../ui/TiledArt.svelte";
@@ -37,7 +39,8 @@
   import { changedWhenSaved, streamerChange } from "../../../lib/state/bulk.svelte";
   import { ChangeKind } from "../../../lib/state/state.constants";
   import { coreLimits } from "../../../lib/state/limits";
-  import { personMarker } from "../../../lib/text.utils";
+  import { number } from "../../../lib/format.utils";
+  import { personMarker, strong } from "../../../lib/text.utils";
   import { PRESSED_CLASSES } from "../../ui/ui.constants";
   import { STREAMER_BOX_CLASS } from "../account.constants";
 
@@ -46,6 +49,10 @@
     channelOf: (login: string) => ChannelType | undefined;
     choosing: boolean;
     selected: string[];
+    // ! The channels the search text finds, every one of the list without a text.
+    found: StreamerSettingsType[];
+    query: string;
+    onsearch: (text: string) => void;
     onchoose: () => void;
     onselect: (logins: string[]) => void;
     onreorder: (list: StreamerSettingsType[], moved: StreamerSettingsType) => void;
@@ -60,6 +67,9 @@
     channelOf,
     choosing,
     selected,
+    found,
+    query,
+    onsearch,
     onchoose,
     onselect,
     onreorder,
@@ -73,6 +83,8 @@
 
   const streamers = $derived(account.settings.channel_points.streamers);
   const chosen = $derived(new Set(selected));
+  const searching = $derived(query.trim() !== "");
+  const places = $derived(new Map(streamers.map((s, index) => [s.login, index])));
   const fits = new SvelteMap<string, { fit: boolean; width: number }>();
   const beside = $derived([...fits.values()].every((entry) => entry.fit));
 
@@ -158,7 +170,15 @@
 </script>
 
 <SortableList
-  items={streamers}
+  items={found}
+  filter={searching
+    ? {
+        placeOf: (streamer: StreamerSettingsType) => places.get(streamer.login) ?? 0,
+        total: streamers.length,
+        reason: t.channel_points_search_locked(),
+        empty: noResult,
+      }
+    : null}
   key={(streamer) => streamer.login}
   name={(streamer) => nameOf(streamer.login)}
   empty={t.account_points_empty()}
@@ -169,15 +189,15 @@
   {onreorder}
   note={reserved
     ? {
-        holds: (streamer: StreamerSettingsType, index: number) =>
+        holds: (streamer: StreamerSettingsType, place: number) =>
           isReserved(streamer.login) &&
           streamer.enabled &&
-          index > 0 &&
-          index === streamers.length - 1,
+          place > 0 &&
+          place === streamers.length - 1,
         label: reservedLabel,
       }
     : undefined}
-  header={choosing && PLATFORM_STREAMER_LIST_NOTES.length === 0 ? undefined : listHeader}
+  header={listHeader}
 >
   {#snippet lead(s)}
     {#if choosing}
@@ -324,7 +344,31 @@
   oncancel={() => (removing = null)}
 />
 
+{#snippet noResult()}
+  <div class="px-3 py-6 text-center"><SearchNoResult shown={true} {query} /></div>
+{/snippet}
+
 {#snippet listHeader()}
+  <span class="flex min-w-0 flex-1 items-center gap-3 max-sm:basis-full" data-channel-search>
+    <span class="w-full max-w-64 max-sm:max-w-none">
+      <SearchField
+        bind:value={() => query, onsearch}
+        busy={false}
+        placeholder={t.channel_points_search()}
+        aria-label={t.channel_points_search()}
+      />
+    </span>
+    {#if searching && found.length > 0}
+      <span class="shrink-0 text-hint text-muted-foreground" role="status">
+        <RichText
+          text={t.channel_points_search_found({
+            found: strong(number(found.length)),
+            total: strong(number(streamers.length)),
+          })}
+        />
+      </span>
+    {/if}
+  </span>
   <span class="ml-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
     {#each PLATFORM_STREAMER_LIST_NOTES as Note, index (index)}<Note {account} />{/each}
     {#if !choosing}

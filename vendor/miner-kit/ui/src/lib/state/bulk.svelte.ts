@@ -10,6 +10,7 @@ import { IconName } from "../icons.constants";
 import { t } from "../i18n/i18n.svelte";
 import { PictureKind } from "../../components/ui/picture.constants";
 import {
+  accountPerson,
   categoryMarker,
   linkMarker,
   personMarker,
@@ -422,9 +423,7 @@ export const setDropIgnored = (
   );
 
 const accountPeople = (sourceIds: string[]): TextPersonType[] =>
-  (app.snapshot?.accounts ?? [])
-    .filter((a) => sourceIds.includes(a.id))
-    .map((a) => ({ name: a.display_name, avatar: a.avatar_url, channel: null }));
+  (app.snapshot?.accounts ?? []).filter((a) => sourceIds.includes(a.id)).map(accountPerson);
 
 // ! Told with no offer to apply it elsewhere: every account it changed is named, each with its picture.
 export const announceChange = (sourceIds: string[], said: ChangeToastType): void => {
@@ -496,11 +495,11 @@ export const applyToAccounts = async (accountIds: string[]): Promise<void> => {
         return Promise.resolve(false);
       }
 
-      return updateAccountSettings(id, (settings) => {
-        for (const change of changes) {
-          change(settings, target);
-        }
-      });
+      // ! One by one, as they were made: a change may have to go before the next (`steps`).
+      return changes.reduce<Promise<boolean>>(
+        (_, change) => updateAccountSettings(id, (settings) => change(settings, target)),
+        Promise.resolve(false),
+      );
     }),
   );
 

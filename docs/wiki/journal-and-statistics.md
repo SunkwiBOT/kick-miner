@@ -14,6 +14,8 @@ The **Stats** page shows channel points, Drops and watch time over 7, 30 or 90 d
 per channel. “Prediction history”, in an account's settings, keeps every prediction it sees,
 exported from the Stats page.
 
+<img src="../media/en/stats.avif" alt="The Stats page over 30 days">
+
 ## Pauses
 
 Pause one account or all of them, until you resume or for a set time, and a daily pause between

@@ -85,6 +85,7 @@ import {
   UpdateEvent,
 } from "./api.constants";
 import { basePath, http } from "./http";
+import { PatchedSnapshot, type SnapshotPatchType } from "../state/snapshot-patch";
 import { invoke, isTauri, listen, listenUpdate } from "./tauri";
 import { DEMO_MODE } from "../demo/demo.constants";
 import { demoAuthStatus, demoStartupProblem, demoSubscribe, demoTransport } from "$demo-runtime";
@@ -405,11 +406,17 @@ export const switchLocalApi = async (enabled: boolean): Promise<void> => {
   });
 };
 
+// ! The text that asks the server for the whole snapshot (`push.rs`).
+const SNAPSHOT_ASKED = "SNAPSHOT";
+// ! The text that tells the server this page understands `SNAPSHOT_PATCH` messages (`push.rs`).
+const PATCHES_UNDERSTOOD = "SNAPSHOT_PATCH";
+
 const isServerMessage = (value: unknown): value is ServerMessageType =>
   typeof value === "object" &&
   value !== null &&
   "type" in value &&
   ((value.type === ServerMessageKind.SNAPSHOT && "snapshot" in value) ||
+    (value.type === ServerMessageKind.SNAPSHOT_PATCH && "patch" in value) ||
     (value.type === ServerMessageKind.EVENT && "event" in value) ||
     (value.type === ServerMessageKind.NOTICE && "notice" in value) ||
     PLATFORM_SERVER_MESSAGES.some(({ kind, field }) => value.type === kind && field in value));
@@ -427,14 +434,27 @@ const parseServerMessage = (raw: unknown): ServerMessageType | null => {
 };
 
 const subscribeDesktop = async (listeners: ListenersType): Promise<UnsubscribeType> => {
-  const stopSnapshot = await listen(DesktopEvent.SNAPSHOT, listeners.onSnapshot);
+  const ask = (): void => void invoke(TauriCommand.RESEND_SNAPSHOT);
+  const pushed = new PatchedSnapshot(ask);
+  const stopSnapshot = await listen(DesktopEvent.SNAPSHOT, ({ snapshot, number }) =>
+    listeners.onSnapshot(pushed.whole(snapshot, number)),
+  );
+  const stopPatch = await listen(DesktopEvent.SNAPSHOT_PATCH, (patch) => {
+    const snapshot = pushed.patch(patch);
+
+    if (snapshot) {
+      listeners.onSnapshot(snapshot);
+    }
+  });
   const stopEvent = await listen(DesktopEvent.MINER_EVENT, listeners.onEvent);
   const stopPlatform = await Promise.all(PLATFORM_DESKTOP_LISTENS.map((start) => start(listeners)));
 
+  ask();
   listeners.onConnection(true);
 
   return () => {
     stopSnapshot();
+    stopPatch();
     stopEvent();
     stopPlatform.forEach((stop) => stop());
   };
@@ -467,8 +487,11 @@ const subscribeDashboard = (listeners: ListenersType): UnsubscribeType => {
       `${protocol}://${location.host}${basePath}${RoutesApi.EVENTS.slice(1)}`,
     );
 
+    const pushed = new PatchedSnapshot(() => current.send(SNAPSHOT_ASKED));
+
     socket = current;
     current.onopen = () => {
+      current.send(PATCHES_UNDERSTOOD);
       delay = RECONNECT_DELAY_MIN_MS;
       listeners.onConnection(true);
       settle();
@@ -480,7 +503,16 @@ const subscribeDashboard = (listeners: ListenersType): UnsubscribeType => {
       if (message && own) {
         own.handle(message, listeners);
       } else if (message?.type === ServerMessageKind.SNAPSHOT) {
-        listeners.onSnapshot(message.snapshot);
+        listeners.onSnapshot(pushed.whole(message.snapshot, message.number));
+      } else if (message?.type === ServerMessageKind.SNAPSHOT_PATCH) {
+        const snapshot = pushed.patch({
+          ...message,
+          patch: message.patch as SnapshotPatchType,
+        });
+
+        if (snapshot) {
+          listeners.onSnapshot(snapshot);
+        }
       } else if (message?.type === ServerMessageKind.EVENT) {
         listeners.onEvent(message.event);
       } else if (message?.type === ServerMessageKind.NOTICE) {

@@ -19,7 +19,7 @@ import {
   platformFacetLabel,
 } from "../../platform/campaign-views";
 import { minesCampaign } from "../catalogue/campaign-progress.utils";
-import { campaignNeedsLink } from "../../platform/campaigns";
+import { campaignNeedsLink, pinnedUnlinkedText } from "../../platform/campaigns";
 import { dropDone, dropNeedsSub, dropOwned, dropWatched } from "../../platform/drops";
 import { listAll, shortDuration } from "../format.utils";
 import { t } from "../i18n/i18n.svelte";
@@ -397,16 +397,46 @@ export const linkNotice = (
     return { text: offText, links, dropId: null };
   }
 
+  if (queued && account.settings.farm.pinned_campaign_ids.includes(campaign.id)) {
+    return { text: pinnedUnlinkedText(), links, dropId: null };
+  }
+
   return minesCampaign(account, campaign.id)
     ? { text: t.campaign_notice_unlinked_mining(), links, dropId: null }
     : null;
 };
 
-// ! The notice as a « Why? » line: the badge the row already shows, then what it means here.
 export const linkNoticeView = (notice: LinkNoticeType): CampaignStateViewType => ({
   text: NOT_LINKED_VIEW.text(),
   meaning: NOT_LINKED_VIEW.meaning,
   icon: NOT_LINKED_VIEW.icon,
   hint: notice.text,
   links: notice.links,
+});
+
+// ! What a « Not linked » or « Link unknown » badge opens: what it means for this account's
+// campaign when the notice tells more than the badge.
+export const linkProblemView = (
+  account: AccountSnapshotType,
+  campaign: CampaignType,
+  link: LinkFacet,
+  inSheet: boolean,
+): CampaignStateViewType => {
+  const unknown = link === LinkFacet.UNKNOWN;
+  const notice = unknown ? null : linkNotice(account, campaign, inSheet);
+
+  if (notice) {
+    return linkNoticeView(notice);
+  }
+
+  const { text, meaning, icon, hint } = unknown ? LINK_UNKNOWN_VIEW : NOT_LINKED_VIEW;
+
+  return { text: text(), meaning, icon, hint: hint() };
+};
+
+export const notPinnedView = (): CampaignStateViewType => ({
+  text: NOT_PINNED_VIEW.text(),
+  meaning: NOT_PINNED_VIEW.meaning,
+  icon: NOT_PINNED_VIEW.icon,
+  hint: t.pin_hint_not_pinned(),
 });

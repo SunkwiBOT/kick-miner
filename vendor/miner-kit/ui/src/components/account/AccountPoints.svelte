@@ -7,6 +7,7 @@
   import { setFarmSwitch } from "../../lib/accounts/farm-edits";
   import { POINTS_SWITCH, openPointsMaster } from "../../lib/accounts/farm-switches";
   import { maxWatchedChannelsParams } from "../../lib/accounts/slots.utils";
+  import { viewingSummary } from "../../lib/points/viewing-order";
   import {
     moveStreamer,
     removeStreamers,
@@ -21,7 +22,8 @@
   import { accountChannel, ensureChannels } from "../../lib/channels/channels.svelte";
   import { number } from "../../lib/format.utils";
   import { t } from "../../lib/i18n/i18n.svelte";
-  import { openTab, showTab } from "../../lib/state/router";
+  import { matchesSearch, normalizeSearch } from "../../lib/search/search.utils";
+  import { openSearch, openTab, showSearch, showTab } from "../../lib/state/router";
   import {
     ACCOUNT_POINTS_TAB_PARAM,
     AccountPointsTab,
@@ -39,16 +41,18 @@
   import { ChangeKind, PAGE_ICONS, Page } from "../../lib/state/state.constants";
   import { updateAccountSettings } from "../../lib/state/account-settings.svelte";
   import FeatureOff from "../ui/FeatureOff.svelte";
+  import OrderLine from "../ui/OrderLine.svelte";
   import PageBody from "../ui/PageBody.svelte";
   import Panel from "../ui/Panel.svelte";
+  import RichText from "../ui/RichText.svelte";
   import Segmented from "../ui/Segmented.svelte";
   import SelectionBar from "../ui/SelectionBar.svelte";
+  import { liveSelection } from "../ui/selection.utils";
   import Setting from "../ui/Setting.svelte";
-  import StickyColumn from "../ui/StickyColumn.svelte";
-  import { StickyFrom } from "../ui/sticky-column.constants";
   import TextButton from "../ui/TextButton.svelte";
   import { ButtonSize, ButtonType, ButtonVariant } from "../ui/button.constants";
   import { IconName } from "../../lib/icons.constants";
+  import FollowSync from "./points/FollowSync.svelte";
   import GroupEditDialog from "./points/GroupEditDialog.svelte";
   import ImportDialog from "./points/ImportDialog.svelte";
   import ExclusionModules from "./exclusions/ExclusionModules.svelte";
@@ -77,6 +81,8 @@
   const nothingWatched = $derived(streamers.every((s) => s.login === supportLogin && !s.enabled));
   const offer = $derived(supportOffer?.(account) ?? null);
   const pointsOn = $derived(POINTS_SWITCH.on(account.settings));
+  // ! A channel removed by hand never comes back by itself: its confirmation says so.
+  const syncOn = $derived(account.settings.channel_points.follow_sync.enabled);
   // ! Not a tab: it opens the account's settings at their channel points section, on a click only.
   const SETTINGS = "settings";
   const TABS: AccountPointsTab[] = Object.values(AccountPointsTab);
@@ -144,6 +150,25 @@
   const stopChoosing = (): void => {
     choosingFor = null;
     select([]);
+  };
+
+  const query = $derived(openSearch());
+  const found = $derived.by((): StreamerSettingsType[] => {
+    const needle = normalizeSearch(query);
+
+    return needle
+      ? streamers.filter(({ login }) =>
+          [login, channelOf(login)?.display_name ?? ""].some((name) => matchesSearch(name, needle)),
+        )
+      : streamers;
+  });
+  const foundLogins = $derived(new Set(found.map(({ login }) => login)));
+
+  // ! « Select all » acts on what the search finds: the channels ticked outside it stay so.
+  const selectFound = (all: boolean): void => {
+    const others = selected.filter((login) => !foundLogins.has(login));
+
+    select(all ? [...others, ...foundLogins] : others);
   };
 
   let grouping = $state(false);
@@ -245,6 +270,7 @@
           icon: IconName.USERS,
           count: streamers.length,
         },
+        { value: AccountPointsTab.RULES, label: t.order_tab(), icon: IconName.LIST_ORDERED },
         {
           value: AccountPointsTab.EXCLUSIONS,
           label: t.drops_tab_exclusions(),
@@ -264,6 +290,14 @@
 
   {#if tab === AccountPointsTab.EXCLUSIONS}
     <ExclusionModules {account} focus={CHANNEL_POINTS_PAGE_SIDES} />
+  {:else if tab === AccountPointsTab.RULES}
+    {#if pointsOn}
+      <div class="max-w-4xl">
+        <ViewingOrder {account} {channelOf} {supportLogin} ontoggle={setEnabled} />
+      </div>
+    {:else}
+      {@render pointsOffMessage()}
+    {/if}
   {:else}
     <!-- ! The page's master switch, above everything it rules, like the Drops page's. -->
     <div class="rounded-lg border px-3" data-points-master>
@@ -274,15 +308,10 @@
         disabled={false}
         onchange={(on) => void setFarmSwitch(account, POINTS_SWITCH, on)}
       />
+      {#if pointsOn}<FollowSync {account} />{/if}
     </div>
     {#if !pointsOn}
-      <FeatureOff
-        icon={PAGE_ICONS[Page.ACCOUNT_POINTS]}
-        title={t.points_off_title()}
-        text={t.points_off_text({ setting: strong(POINTS_SWITCH.label()) })}
-        action={t.farm_off_action()}
-        onaction={() => openPointsMaster(account.id)}
-      />
+      {@render pointsOffMessage()}
     {:else if nothingWatched}
       <FirstSteps
         title={t.points_first_title()}
@@ -313,65 +342,65 @@
         ]}
       />
     {:else}
-      <!-- ! The viewing order sits beside the channels only once their rows keep the balance beside
-    their names, else under them. -->
-      <div class="grid items-start gap-5 @7xl:grid-cols-[minmax(0,1fr)_25rem]">
-        <div class="flex min-w-0 flex-col gap-5">
-          <Panel
-            title={t.account_points_streamers()}
-            count={streamers.length}
-            description={t.account_points_streamers_hint(maxWatchedChannelsParams())}
-          >
-            {#snippet actions()}
-              <TextButton
-                label={t.channel_points_import()}
-                icon={IconName.IMPORT}
-                variant={ButtonVariant.OUTLINE}
-                size={ButtonSize.SM}
-                type={ButtonType.BUTTON}
-                disabled={false}
-                onclick={() => (importing = true)}
-              />
-              <TextButton
-                label={t.channel_points_add_title()}
-                icon={IconName.PLUS}
-                variant={ButtonVariant.PRIMARY}
-                size={ButtonSize.SM}
-                type={ButtonType.BUTTON}
-                disabled={false}
-                onclick={() => (adding = true)}
-              />
-            {/snippet}
-            <StreamerList
-              {account}
-              {channelOf}
-              {choosing}
-              {selected}
-              onchoose={() => (choosingFor = account.id)}
-              onselect={select}
-              onreorder={reorder}
-              ontoggle={setEnabled}
-              onedit={(login) => (editing = login)}
-              onremove={(login) => (removing = login)}
-              {reserved}
-            />
-          </Panel>
-        </div>
-        <StickyColumn from={StickyFrom.W7XL} fill={false}>
-          <ViewingOrder {account} {channelOf} {supportLogin} ontoggle={setEnabled} />
-        </StickyColumn>
-      </div>
+      <OrderLine
+        title={t.channel_points_order_title()}
+        summary={viewingSummary(account.settings)}
+        onopen={() => showTab(ACCOUNT_POINTS_TAB_PARAM, AccountPointsTab.RULES)}
+      />
+      <Panel
+        title={t.account_points_streamers()}
+        count={streamers.length}
+        description={t.account_points_streamers_hint(maxWatchedChannelsParams())}
+      >
+        {#snippet actions()}
+          <TextButton
+            label={t.channel_points_import()}
+            icon={IconName.IMPORT}
+            variant={ButtonVariant.OUTLINE}
+            size={ButtonSize.SM}
+            type={ButtonType.BUTTON}
+            disabled={false}
+            onclick={() => (importing = true)}
+          />
+          <TextButton
+            label={t.channel_points_add_title()}
+            icon={IconName.PLUS}
+            variant={ButtonVariant.PRIMARY}
+            size={ButtonSize.SM}
+            type={ButtonType.BUTTON}
+            disabled={false}
+            onclick={() => (adding = true)}
+          />
+        {/snippet}
+        <StreamerList
+          {account}
+          {channelOf}
+          {choosing}
+          {selected}
+          {found}
+          {query}
+          onsearch={showSearch}
+          onchoose={() => (choosingFor = account.id)}
+          onselect={select}
+          onreorder={reorder}
+          ontoggle={setEnabled}
+          onedit={(login) => (editing = login)}
+          onremove={(login) => (removing = login)}
+          {reserved}
+        />
+      </Panel>
       {#if choosing}
         <SelectionBar
-          chosen={selected.length}
-          total={streamers.length}
-          count={selected.length === 0
-            ? t.channel_points_selected_none()
-            : t.channel_points_selected_count({
-                count: selected.length,
-                formattedCount: strong(number(selected.length)),
-              })}
-          onall={(all) => select(all ? streamers.map((s) => s.login) : [])}
+          chosen={selected.filter((login) => foundLogins.has(login)).length}
+          total={found.length}
+          count={liveSelection(
+            selected.length,
+            streamers.length,
+            t.channel_points_selected_none(),
+            (count) =>
+              t.channel_points_selected_count({ count, formattedCount: strong(number(count)) }),
+          )}
+          onall={selectFound}
           oncancel={stopChoosing}
           ondone={stopChoosing}
           data-channel-selection-bar
@@ -408,6 +437,16 @@
   {/if}
 </PageBody>
 
+{#snippet pointsOffMessage()}
+  <FeatureOff
+    icon={PAGE_ICONS[Page.ACCOUNT_POINTS]}
+    title={t.points_off_title()}
+    text={t.points_off_text({ setting: strong(POINTS_SWITCH.label()) })}
+    action={t.farm_off_action()}
+    onaction={() => openPointsMaster(account.id)}
+  />
+{/snippet}
+
 {#snippet addStep()}
   <TextButton
     label={t.channel_points_add_title()}
@@ -432,6 +471,18 @@
   />
 {/snippet}
 
+{#snippet staysOut()}
+  <p class="text-hint text-muted-foreground" data-follow-sync-note>
+    <RichText text={t.follow_sync_removal_note({ setting: strong(t.follow_sync_title()) })} />
+  </p>
+{/snippet}
+
+{#snippet stayOut()}
+  <p class="text-hint text-muted-foreground" data-follow-sync-note>
+    <RichText text={t.follow_sync_removal_note_many({ setting: strong(t.follow_sync_title()) })} />
+  </p>
+{/snippet}
+
 {#snippet supportStep()}
   {#if offer}<SupportOfferButtons {offer} />{/if}
 {/snippet}
@@ -452,6 +503,7 @@
   confirmIcon={IconName.TRASH}
   confirmVariant={ButtonVariant.DANGER}
   busy={false}
+  extra={syncOn ? staysOut : undefined}
   onconfirm={() => {
     if (removing) {
       remove(removing);
@@ -475,6 +527,7 @@
   confirmIcon={IconName.TRASH}
   confirmVariant={ButtonVariant.DANGER}
   busy={false}
+  extra={syncOn ? stayOut : undefined}
   onconfirm={removeSelected}
   oncancel={() => (removingSelected = false)}
 />

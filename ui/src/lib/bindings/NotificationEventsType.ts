@@ -2,6 +2,7 @@
 
 export type NotificationEventsType = {
   drop_claimed: boolean;
+  drop_ready: boolean;
   drop_progress: boolean;
   campaign_set_aside: boolean;
   drop_unlinked: boolean;

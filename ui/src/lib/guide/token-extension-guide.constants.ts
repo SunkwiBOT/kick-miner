@@ -1,11 +1,6 @@
-import {
-  CHROME_WEB_STORE_URL,
-  FIREFOX_ADDON_URL,
-  MINER_CONNECT_NAME,
-} from "../../../../miner-connect/miner-connect.constants";
+import { MINER_CONNECT_NAME } from "../../../../miner-connect/miner-connect.constants";
 import { KICK_PROVIDER } from "../../../../miner-connect/protocol/providers/kick";
 import { textVariables } from "../../../../miner-connect/texts";
-import { StoreBrowser, type StoreUrlsType } from "../browsers/store-browser.constants";
 import { t } from "../i18n/i18n.svelte";
 import { strong } from "../text.utils";
 import type { StepGuideStepType } from "./step-guide.utils";
@@ -28,12 +23,6 @@ export enum TokenExtensionGuideStep {
   SEND,
   ADDED,
 }
-
-// ! Where Miner Connect installs from.
-export const MINER_CONNECT_STORES: StoreUrlsType = {
-  [StoreBrowser.CHROME]: CHROME_WEB_STORE_URL,
-  [StoreBrowser.FIREFOX]: FIREFOX_ADDON_URL,
-};
 
 // ! The five steps: the store page, the browser's install prompt, « Add with Miner Connect » in
 // Kick Miner, the popup on kick.com asking where to send the account, and the account in Kick

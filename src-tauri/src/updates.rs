@@ -117,6 +117,6 @@ async fn remind(manager: &Manager, desktop: &DesktopNotifier, info: AvailableUpd
     let event = Manager::update_event(&info.version);
 
     if desktop_wanted(&settings.notifications, &event) {
-        desktop.notify(notice(event, settings.notification_language()));
+        desktop.notify(notice(event, &settings));
     }
 }

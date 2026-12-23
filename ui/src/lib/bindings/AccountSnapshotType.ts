@@ -7,8 +7,11 @@ import type { AccountStatus } from "./AccountStatus";
 import type { CampaignProgressType } from "./CampaignProgressType";
 import type { CampaignType } from "./CampaignType";
 import type { ErrorApiMessage } from "./ErrorApiMessage";
+import type { FarmRowKind } from "./FarmRowKind";
+import type { FollowSyncViewType } from "./FollowSyncViewType";
 import type { GamificationViewType } from "./GamificationViewType";
 import type { LeftOutCampaignType } from "./LeftOutCampaignType";
+import type { PinnedRulesType } from "./PinnedRulesType";
 import type { QueueItemType } from "./QueueItemType";
 import type { SlotViewType } from "./SlotViewType";
 import type { StreamerViewType } from "./StreamerViewType";
@@ -18,6 +21,7 @@ export type AccountSnapshotType = {
   login: string;
   own_channel?: string;
   display_name: string;
+  nickname?: string;
   source: AccountSource;
   avatar_url?: string;
   settings: AccountSettingsType;
@@ -39,4 +43,7 @@ export type AccountSnapshotType = {
   stats: AccountStatsType;
   updated_at: string;
   duplicate_elsewhere: boolean;
+  farm_rows_set_aside: Array<FarmRowKind>;
+  pinned_rules?: PinnedRulesType;
+  follow_sync: FollowSyncViewType;
 };

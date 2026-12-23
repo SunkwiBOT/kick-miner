@@ -12,7 +12,6 @@
   import RichText from "../ui/RichText.svelte";
   import TextButton from "../ui/TextButton.svelte";
   import { ButtonSize, ButtonType, ButtonVariant } from "../ui/button.constants";
-  import { TINTED_VALUE_CLASSES } from "../ui/ui.constants";
   import ImportTokenLine from "./ImportTokenLine.svelte";
 
   type ImportTokensResultStepPropsType = {
@@ -78,7 +77,7 @@
     />
   </p>
 {:else if importedCount > 0}
-  <p class={["flex items-center gap-2 text-success-foreground", TINTED_VALUE_CLASSES]}>
+  <p class="flex items-center gap-2 text-success-foreground">
     <Icon name={IconName.CHECK} size={18} />
     <RichText
       text={t.import_tokens_result_count({
