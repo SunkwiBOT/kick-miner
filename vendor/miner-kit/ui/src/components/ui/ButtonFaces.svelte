@@ -14,9 +14,19 @@
     busyLabel: string;
     busy: boolean;
     menu?: boolean;
+    external?: boolean;
   };
 
-  let { icon, size, label, widest, busyLabel, busy, menu = false }: ButtonFacesPropsType = $props();
+  let {
+    icon,
+    size,
+    label,
+    widest,
+    busyLabel,
+    busy,
+    menu = false,
+    external = false,
+  }: ButtonFacesPropsType = $props();
 
   let fits = $state(false);
 
@@ -50,6 +60,7 @@ waiting label takes its place when it fits there, else the spinner alone replace
       {/if}
     </span>
     {#if menu}<Icon name={IconName.DOWN} {size} class={busy ? "invisible" : "opacity-50"} />{/if}
+    {#if external}<Icon name={IconName.EXTERNAL} {size} class="opacity-70" />{/if}
   </span>
   {#if busy && busyLabel}
     {#key busyLabel}

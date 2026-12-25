@@ -71,6 +71,7 @@ impl<T: KickApi> AccountMiner<T> {
 
                     self.channels_cache.insert(login.clone(), domain);
                     self.chatroom_ids.insert(login.clone(), channel.chatroom_id);
+                    self.channel_ids.insert(login.clone(), channel.id);
                 }
                 Err(Error::Unauthorized) => return Err(Error::Unauthorized),
                 Err(error) => {
@@ -82,6 +83,7 @@ impl<T: KickApi> AccountMiner<T> {
         self.channels_cache
             .retain(|login, _| logins.contains(login));
         self.chatroom_ids.retain(|login, _| logins.contains(login));
+        self.channel_ids.retain(|login, _| logins.contains(login));
 
         self.read_drops_watch(&logins).await?;
         self.read_category_live().await

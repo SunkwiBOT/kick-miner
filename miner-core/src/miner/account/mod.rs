@@ -1,4 +1,5 @@
 mod bets;
+mod betting;
 mod channels;
 mod chat;
 mod claims;
@@ -54,44 +55,15 @@ use miner_kit::account::site_events::{
 };
 
 use miner_kit::account::sheet::AccountSheet;
+use miner_kit::predictions::{BettingDesk, VirtualResult};
+use miner_kit::read_retry::{AccountRead, FailingRead};
 use miner_kit::ready_drops::ReadyDrops;
 use miner_kit::sync::sleep_until_some;
 use registry::{ClaimRegistry, RefusalKind};
 
-const TICK: Duration = Duration::from_secs(20);
+type ReadRetry = miner_kit::read_retry::ReadRetry<ErrorCode>;
 
-// ! A periodic read that failed is tried again at the next pass; each further failure in a row
-// waits twice as long, never longer than the read's own interval. Its problem stays shown
-// meanwhile.
-#[derive(Default)]
-struct ReadRetry {
-    failures: u32,
-    at: Option<tokio::time::Instant>,
-    problem: Option<ErrorCode>,
-}
-
-impl ReadRetry {
-    fn due(&self, now: tokio::time::Instant) -> bool {
-        self.at.is_none_or(|at| at <= now)
-    }
-
-    fn failed(&mut self, now: tokio::time::Instant, interval: Duration, error: &Error) {
-        self.failures = self.failures.saturating_add(1);
-        // ! A refused session is the sign-in's own business, decided by its probe.
-        self.problem = (*error != Error::Unauthorized).then(|| error.code());
-
-        let wait = match self.failures {
-            1 => Duration::ZERO,
-            n => TICK.saturating_mul(1 << (n - 1).min(8)),
-        };
-
-        self.at = Some(now + wait.min(interval));
-    }
-
-    fn succeeded(&mut self) {
-        *self = Self::default();
-    }
-}
+const TICK: Duration = miner_kit::read_retry::PASS;
 const SESSION_PROBE_INTERVAL: Duration = Duration::from_secs(15 * 60);
 // ! The account's own name and picture, from the session probe, are taken again at start, at
 // each « Refresh the account now » and otherwise once a day.
@@ -124,7 +96,7 @@ const PROGRESS_STALL_MINUTES: u32 = 30;
 // after every live channel had its turn.
 const CHANNEL_STALL_MINUTES: u32 = 10;
 const CHANNEL_COOLDOWN: SignedDuration = SignedDuration::from_secs(30 * 60);
-// ! Openings of a slot's viewer socket failed in a row before the account
+// ! Failures of a slot's watch in a row, nothing credited in between, before the account
 // shows it as its problem: one failure is a hiccup the backoff absorbs.
 const WATCH_SOCKET_FAILURES_MAX: u32 = 3;
 // ! How long a set-aside campaign waits before it is tried again.
@@ -153,6 +125,12 @@ pub enum AccountCommand {
     CatalogChanged,
     ClaimDrop(String, oneshot::Sender<Result<()>>),
     Session(oneshot::Sender<Result<()>>),
+    ResumeBetting(String, oneshot::Sender<Result<()>>),
+    RestartVirtualStrategy {
+        login: String,
+        strategy_id: String,
+        reply: oneshot::Sender<Result<()>>,
+    },
 }
 
 enum Wake {
@@ -184,8 +162,10 @@ pub(super) struct ActiveSlot {
     pub(super) since: Timestamp,
     pub(super) channel_id: u64,
     pub(super) cancel: CancellationToken,
-    // ! Failures of its viewer socket since it last connected.
+    // ! Failures of its watch since it was last credited.
     pub(super) socket_failures: u32,
+    // ! Since when Kick names no live for it, not credited since.
+    pub(super) no_live_since: Option<tokio::time::Instant>,
     // ! Watch time credited by tracking frames but not yet shared: the
     // stats count whole minutes, a frame may be shorter.
     pub(super) unshared_seconds: u64,
@@ -217,6 +197,8 @@ pub struct AccountContext {
     pub site_account: Arc<crate::account::SiteAccount>,
     // ! The device's clock against Kick's: one for every account.
     pub clock: &'static miner_kit::clock::Clock,
+    // ! The bets of every account of the app: one for all of them.
+    pub own_bets: Arc<miner_kit::predictions::OwnBets>,
     pub logs: miner_kit::logs::LogBuffer,
 }
 
@@ -236,9 +218,11 @@ struct AccountMiner<T> {
     // ! Campaigns already told as not farmed until their game account is linked.
     unlinked_told: HashSet<String>,
     ready_drops: ReadyDrops,
-    // ! `WatchSocketBlocked` or `WatchSocketUnreachable`, kept over any other
-    // problem until a viewer socket connects again: nothing is credited meanwhile.
+    // ! Why nothing is credited: the viewer socket does not hold, or the live it would watch cannot
+    // be read. Kept until watch time is credited again.
     watch_socket_problem: Option<ErrorCode>,
+    // ! What the Journal was last told of the socket: a live left unread in between tells nothing.
+    watch_socket_told: Option<ErrorCode>,
     // ! Credited watch time not yet counted in the stats' whole minutes.
     watched_seconds: u64,
     passes: u64,
@@ -251,6 +235,7 @@ struct AccountMiner<T> {
     progress: HashMap<(String, String), DropProgress>,
     progress_at: Option<tokio::time::Instant>,
     progress_read_at: Option<Timestamp>,
+    session_retry: ReadRetry,
     progress_retry: ReadRetry,
     // ! The last time any campaign's Drop progress moved; `rotate_stalled_channel`
     // compares it against `CHANNEL_STALL_MINUTES`.
@@ -263,6 +248,8 @@ struct AccountMiner<T> {
     // ! By login: Kick's own chatroom id for the channel, read with it; the chat socket
     // subscribes by this id, never by the channel id itself.
     chatroom_ids: HashMap<String, u64>,
+    // ! Kick's own number of each listed channel, by login.
+    channel_ids: HashMap<String, u64>,
     // ! The channel each campaign was last watched on: a progress or a claim told once its slot
     // moved on still names its channel.
     campaign_channels: HashMap<String, String>,
@@ -291,6 +278,12 @@ struct AccountMiner<T> {
     followed_live_at: Option<tokio::time::Instant>,
     // ! By streamer login, as stored: read once at start, written when one is reached.
     milestones_reached: HashMap<String, Vec<ReachedMilestone>>,
+    betting: BettingDesk,
+    // ! Why an open prediction has no bet yet, while the bet waits for its conditions: told once
+    // it closes.
+    held_bets: HashMap<String, bets::HeldBet>,
+    // ! By channel, what its virtual strategies have come to.
+    virtual_results: HashMap<String, Vec<VirtualResult>>,
     claims: ClaimRegistry,
     // ! By drop id, from the journal at start, then each claim made here: the inventory's sort by date.
     drop_dates: HashMap<String, Timestamp>,
@@ -372,6 +365,7 @@ impl<T: KickApi> AccountMiner<T> {
             settings: record.settings.clone(),
             status: AccountStatus::Starting,
             problem: None,
+            failing_read: None,
             state: AccountStatus::Starting.state(None),
             slots: vec![],
             capacity: scheduler::capacity(&record.settings, []),
@@ -394,6 +388,12 @@ impl<T: KickApi> AccountMiner<T> {
             follow_sync: Default::default(),
         };
         let (snapshot, receiver) = watch::channel(initial);
+        let mut betting = BettingDesk::new(&record.id);
+
+        if let Err(error) = betting.read(&context.store, Timestamp::now()) {
+            tracing::warn!(account = %record.login, %error, "the betting counts could not be read");
+        }
+
         let mut milestones_reached: HashMap<String, Vec<ReachedMilestone>> = HashMap::new();
 
         match context.store.reached_milestones(&record.id) {
@@ -449,6 +449,7 @@ impl<T: KickApi> AccountMiner<T> {
             unlinked_told: HashSet::new(),
             ready_drops,
             watch_socket_problem: None,
+            watch_socket_told: None,
             watched_seconds: 0,
             passes: 0,
             stats,
@@ -457,12 +458,14 @@ impl<T: KickApi> AccountMiner<T> {
             progress: HashMap::new(),
             progress_at: None,
             progress_read_at: None,
+            session_retry: ReadRetry::default(),
             progress_retry: ReadRetry::default(),
             drop_credit_at: Timestamp::now(),
             sleep_watch: miner_kit::clock::SleepWatch::default(),
             cooled_channels: HashMap::new(),
             channels_cache: HashMap::new(),
             chatroom_ids: HashMap::new(),
+            channel_ids: HashMap::new(),
             campaign_channels: HashMap::new(),
             drops_watch_read: None,
             refused_reads: HashMap::new(),
@@ -479,6 +482,9 @@ impl<T: KickApi> AccountMiner<T> {
             followed_live: Vec::new(),
             followed_live_at: None,
             milestones_reached,
+            betting,
+            held_bets: HashMap::new(),
+            virtual_results: HashMap::new(),
             claims: ClaimRegistry::default(),
             drop_dates,
             set_aside: HashMap::new(),
@@ -648,6 +654,7 @@ impl<T: KickApi> AccountMiner<T> {
             self.set_status(AccountStatus::Paused, None);
         }
 
+        self.betting_settings_changed();
         self.push_snapshot();
 
         let mut pace = miner_kit::pace::Pace::new(TICK);
@@ -710,6 +717,22 @@ impl<T: KickApi> AccountMiner<T> {
             Wake::Command(AccountCommand::ClaimDrop(drop_id, reply)) => {
                 let _ = reply.send(self.claim_drop_id(&drop_id).await);
             }
+            Wake::Command(AccountCommand::ResumeBetting(login, reply)) => {
+                let resumed = self.resume_betting(&login);
+
+                self.push_snapshot();
+                let _ = reply.send(resumed);
+            }
+            Wake::Command(AccountCommand::RestartVirtualStrategy {
+                login,
+                strategy_id,
+                reply,
+            }) => {
+                let restarted = self.restart_virtual_strategy(&login, &strategy_id);
+
+                self.push_snapshot();
+                let _ = reply.send(restarted);
+            }
             Wake::Command(AccountCommand::Session(reply)) => {
                 if self.status == AccountStatus::LoginRequired {
                     let _ = reply.send(Err(Error::Unauthorized));
@@ -746,6 +769,7 @@ impl<T: KickApi> AccountMiner<T> {
         self.settings = settings;
         self.remember_settings_box_arts();
         self.forget_changed_milestones();
+        self.betting_settings_changed();
         self.apply_mining_transition(was_mining).await;
 
         if channels_changed {
@@ -844,12 +868,14 @@ impl<T: KickApi> AccountMiner<T> {
         self.passes = self.passes.wrapping_add(1);
         self.resync_clock(Timestamp::now());
         self.report_clock_skew();
+        self.close_forgotten_bets(Timestamp::now());
 
         if self.status != AccountStatus::LoginRequired {
             self.problem = None;
         }
 
         if !self.effectively_mining() {
+            self.forget_failures();
             self.push_snapshot();
 
             return;
@@ -864,7 +890,14 @@ impl<T: KickApi> AccountMiner<T> {
         if let Err(error) = self.ensure_session().await {
             match error {
                 Error::Unauthorized => self.require_login().await,
-                other => self.report_problem(other),
+                other => {
+                    self.session_retry.failed(
+                        tokio::time::Instant::now(),
+                        TICK,
+                        Some(other.code()),
+                    );
+                    self.report_problem(other);
+                }
             }
 
             self.push_snapshot();
@@ -873,6 +906,9 @@ impl<T: KickApi> AccountMiner<T> {
         }
 
         let now = tokio::time::Instant::now();
+        let lasted = self.session_retry.succeeded(now);
+
+        self.tell_answered_again(AccountRead::Session, lasted);
 
         if self
             .progress_at
@@ -884,6 +920,7 @@ impl<T: KickApi> AccountMiner<T> {
             // catalogue: the idle watch and the points pause keep their streams out by it.
             if !self.settings.farms_campaigns() {
                 self.rebuild_campaigns().await;
+                self.progress_retry.forget();
                 self.progress_at = Some(now);
                 self.forget_stale_state();
             } else if let Err(error) = self.read_progress(now).await {
@@ -897,15 +934,19 @@ impl<T: KickApi> AccountMiner<T> {
             && self.channels_retry.due(now)
         {
             if let Err(error) = self.refresh_channels().await {
-                self.channels_retry.failed(now, CHANNELS_INTERVAL, &error);
+                self.channels_retry
+                    .failed(now, CHANNELS_INTERVAL, retried(&error));
                 self.handle_error(error).await;
             } else {
                 self.channels_at = Some(now);
-                self.channels_retry.succeeded();
+
+                let lasted = self.channels_retry.succeeded(now);
+
+                self.tell_answered_again(AccountRead::Channels, lasted);
             }
         }
 
-        for code in [self.progress_retry.problem, self.channels_retry.problem]
+        for code in [self.progress_retry.problem(), self.channels_retry.problem()]
             .into_iter()
             .flatten()
         {
@@ -958,10 +999,11 @@ impl<T: KickApi> AccountMiner<T> {
 
         if self.slots.is_empty() {
             self.watch_socket_problem = None;
+            self.watch_socket_told = None;
         }
 
         if let Some(code) = self.watch_socket_problem {
-            self.problem = Some(code);
+            self.problem = Some(self.named(code));
         }
 
         let status = if self.slots.is_empty() {
@@ -999,17 +1041,21 @@ impl<T: KickApi> AccountMiner<T> {
 
     async fn read_progress(&mut self, now: tokio::time::Instant) -> Result<()> {
         let read = self.refresh_progress().await;
+        let interval = self.progress_interval();
 
         match &read {
             Ok(()) => {
                 self.progress_at = Some(now);
                 self.progress_read_at = Some(Timestamp::now());
-                self.progress_retry.succeeded();
+                let lasted = self.progress_retry.succeeded(now);
+
+                self.tell_answered_again(AccountRead::Inventory, lasted);
                 self.forget_stale_state();
             }
-            Err(error) => self
-                .progress_retry
-                .failed(now, self.progress_interval(), error),
+            Err(error) => {
+                self.progress_retry.failed(now, interval, retried(error));
+                self.ask_sign_in_host(error).await;
+            }
         }
 
         read
@@ -1103,7 +1149,33 @@ impl<T: KickApi> AccountMiner<T> {
 
     fn set_problem(&mut self, code: ErrorCode) {
         self.reported.insert(code);
-        self.problem = Some(code);
+        self.problem = Some(self.named(code));
+    }
+
+    // ! An address blocked on the way says so, not that the whole platform is out of reach.
+    fn named(&self, code: ErrorCode) -> ErrorCode {
+        match code {
+            ErrorCode::NetworkError if self.client.data_blocked() => ErrorCode::DataBlocked,
+            code => code,
+        }
+    }
+
+    fn forget_failures(&mut self) {
+        for retry in [
+            &mut self.session_retry,
+            &mut self.progress_retry,
+            &mut self.channels_retry,
+        ] {
+            retry.forget();
+        }
+    }
+
+    fn tell_answered_again(&self, read: AccountRead, lasted: Option<Duration>) {
+        if let Some(lasted) = lasted {
+            let minutes = lasted.as_secs() / 60;
+
+            tracing::info!(account = %self.login, ?read, minutes, "answered again");
+        }
     }
 
     fn has_drop_slot(&self) -> bool {
@@ -1111,6 +1183,11 @@ impl<T: KickApi> AccountMiner<T> {
             .iter()
             .any(|slot| matches!(slot.purpose, SlotPurpose::Drop { .. }))
     }
+}
+
+// ! A refused session is the sign-in's own business, decided by its probe.
+fn retried(error: &Error) -> Option<ErrorCode> {
+    (*error != Error::Unauthorized).then(|| error.code())
 }
 
 fn watched_logins(settings: &AccountSettings) -> std::collections::BTreeSet<&str> {

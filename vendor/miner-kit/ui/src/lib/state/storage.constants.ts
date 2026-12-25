@@ -10,5 +10,6 @@ export const KEY_STORAGE_TABS = `${STORAGE_PREFIX}tabs`;
 export const KEY_STORAGE_UPDATE_BANNER = `${STORAGE_PREFIX}updateBannerDismissed`;
 export const KEY_STORAGE_UPDATE_NOTIFIED = `${STORAGE_PREFIX}updateNotifiedVersion`;
 export const KEY_STORAGE_SIDEBAR_RAIL = `${STORAGE_PREFIX}sidebarRail`;
+export const KEY_STORAGE_SKIPPED_CAMPAIGNS = `${STORAGE_PREFIX}skippedCampaigns`;
 export const KEY_STORAGE_INVENTORY_SORT = `${STORAGE_PREFIX}inventorySort`;
 export const KEY_STORAGE_LAST_HEARD = `${STORAGE_PREFIX}lastHeardAt`;

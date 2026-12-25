@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="ui/public/app-mark.svg" width="112" height="112" alt="Kick Miner logo">
+  <img src="ui/public/logo.svg" width="112" height="98" alt="Kick Miner logo">
 </p>
 
 <h1 align="center">Kick Miner</h1>
@@ -14,18 +14,15 @@
   <a href="https://github.com/SunkwiBOT/kick-miner/releases"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fkick-alerts.com%2Fminer-downloads.json" alt="Downloads"></a>
   <a href="#download"><img src="https://img.shields.io/badge/platform-Linux%20%7C%20Windows%20%7C%20macOS-53fc18" alt="Platforms: Linux, Windows, macOS"></a>
   <a href="https://github.com/users/SunkwiBOT/packages/container/package/kick-miner"><img src="https://img.shields.io/badge/docker-amd64%20%7C%20arm64-53fc18?logo=docker&logoColor=white" alt="Docker image for amd64 and arm64"></a>
-  <a href="https://github.com/SunkwiBOT/home-assistant-apps/tree/main/kick-miner"><img src="https://img.shields.io/badge/Home%20Assistant-app-53fc18?logo=homeassistant&logoColor=white" alt="Home Assistant app"></a>
+  <a href="#home-assistant"><img src="https://img.shields.io/badge/Home%20Assistant-app-53fc18?logo=homeassistant&logoColor=white" alt="Home Assistant app"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-53fc18" alt="MIT license"></a>
-</p>
-
-<p align="center">
-  <a href="https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FSunkwiBOT%2Fhome-assistant-apps"><img src="https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg" alt="Add the repository to your Home Assistant instance"></a>
 </p>
 
 <p align="center">
   <a href="#download"><strong>Download</strong></a> •
   <a href="https://kick-alerts.com/kick-miner/demo">Try the demo</a> •
   <a href="docs/wiki/README.md">Documentation</a> •
+  <a href="#home-assistant">Home Assistant</a> •
   <a href="https://github.com/SunkwiBOT/kick-miner/issues/new">Report a bug</a>
 </p>
 
@@ -33,27 +30,94 @@
   <a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/presentation.avif"><img src="docs/media/en/presentation.avif" alt="Video overview of Kick Miner"></a>
 </p>
 
+## <a name="home-assistant"></a>Home Assistant
+
+**Which one do I need?**
+
+| App | Integration |
+|---|---|
+| Runs Kick Miner on your Home Assistant machine. Needs Home Assistant OS. | Shows and controls Kick Miner in Home Assistant, wherever it runs: the app, Docker, a NAS or another computer. |
+| [![App Kick Miner](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FSunkwiBOT%2Fhome-assistant-apps) | [![Integration Kick Miner](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=SunkwiBOT&repository=home-assistant-kick-miner&category=integration) |
+
+They work together: the app runs Kick Miner, and the integration brings its accounts to your dashboards and automations.
+
 ## Features
 
-| Feature | In action |
-|---|---|
-| **Many accounts, one app**<br>Each account farms Drops and channel points on up to 2 channels, Kick's limit. Its Overview shows what it watches now, what comes next and why. The Home page shows the campaign each account farms, its dates and its progress bar. | <a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/accounts-mining.avif"><img src="docs/media/en/accounts-mining.avif" width="320" alt="Every account farming, on the Home page"></a> |
-| **Add an account in one click**<br>Miner Connect, our browser extension for [Chrome, every Chromium browser](https://chromewebstore.google.com/detail/ppndeohoekhljjjgbfiljineehcafmih) and [Firefox](https://addons.mozilla.org/firefox/addon/miner-connect/), sends the kick.com account you are signed in to. Or copy its session token with Cookie-Editor and paste it, as “Add an account” shows step by step: up to 50 import at once. | <a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/miner-connect.avif"><img src="docs/media/en/miner-connect.avif" width="320" alt="“Add an account”: Miner Connect, then Cookie-Editor, each with its step-by-step guide"></a> |
-| **What to farm, in order**<br>A farm list per account: priority categories, in-game items, emotes, linked and unlinked categories. Drag the rows, switch one off, keep only your pinned campaigns. A campaign's bar has a stretch per reward: point at one for its minutes and state. | <a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/drops-order.avif"><img src="docs/media/en/drops-order.avif" width="320" alt="The farming order, then “What to farm, in order”"></a> |
-| **Every Drops campaign**<br>Every running Kick campaign as a calendar or as cards, with search, filters and each campaign's details. Every campaign shows its start and end dates and its time left. | <a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/drops-catalogue.avif"><img src="docs/media/en/drops-catalogue.avif" width="320" alt="Every campaign as a calendar, as cards, then a campaign's details"></a> |
-| **Inventory and claims**<br>Rewards to claim, in progress, waiting for the publisher account link, and claimed; claimed automatically by default. | <a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/drops-inventory.avif"><img src="docs/media/en/drops-inventory.avif" width="320" alt="The Kick inventory and its sections"></a> |
-| **Exclusions, side by side**<br>Ignore a campaign or a Drop, exclude a category or a word, for Drops or channel points apart; a campaign left out says why. | <a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/exclusions.avif"><img src="docs/media/en/exclusions.avif" width="320" alt="A category and a word excluded"></a> |
-| **Level and challenges**<br>Each account's level, XP, day streak and Daily Reward; cases and challenges opened as soon as they are ready, and a live channel watched for XP when nothing else is. | <a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/level-challenges.avif"><img src="docs/media/en/level-challenges.avif" width="320" alt="An account's Level & XP and its challenges"></a> |
-| **Channel points**<br>A channel list imported from a list, another account or the followed channels; subscribed channels first, a goal per channel, predictions. | <a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/channel-points.avif"><img src="docs/media/en/channel-points.avif" width="320" alt="A channel found by search joins the list"></a> |
-| **Apply to other accounts**<br>A change made on one account, made again on the accounts you tick, nothing else touched. | <a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/apply-to-accounts.avif"><img src="docs/media/en/apply-to-accounts.avif" width="320" alt="A setting changed, then applied to other accounts"></a> |
-| **Journal and statistics**<br>Every event and every request to Kick; channel points, Drops and watch time over 7, 30 or 90 days, and each channel's curve. | <a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/stats.avif"><img src="docs/media/en/stats.avif" width="320" alt="The Stats page over 30 days"></a> |
-| **Your stats on kick-alerts.com**<br>Optional: minutes watched, points earned and Drops claimed hour by hour, viewable remotely, and Kick Miner's live status: it sends what each account is doing (its state, what it watches, its campaigns' progress and its problems) every 15 minutes, and sooner when an account pauses or has a problem. It shows there under the name set in “Name shown on Kick Alerts”, never the computer's name. | <a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/site-stats.avif"><img src="docs/media/en/site-stats.avif" width="320" alt="An account's “Sync with Kick Alerts”"></a> |
-| **Notifications**<br>Discord, Telegram and webhooks: normal, compact or your own messages with a live preview, per account and in their own language. | <a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/notifications.avif"><img src="docs/media/en/notifications.avif" width="320" alt="The message formats and their live preview"></a> |
-| **Home Assistant**<br>An app with the dashboard in Home Assistant's sidebar, and an integration with each account's sensors, a switch, buttons and events, with the same details as Twitch Miner's. With the integration, the sidebar shows Kick Miner's own icon. | <a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/home-assistant.avif"><img src="docs/media/en/home-assistant.avif" width="320" alt="Kick Miner in Home Assistant's sidebar"></a> |
-| **Local API and remote access**<br>Tokens with their own permissions and webhooks; the desktop app's dashboard on your phone through Cloudflare Quick Tunnel or Tailscale. | <a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/local-api.avif"><img src="docs/media/en/local-api.avif" width="320" alt="The dashboard password, the proxies, then the local API"></a> |
-| **Desktop or server**<br>Linux, Windows and macOS, or Docker, a NAS, a Raspberry Pi or the server binary: the same dashboard. |  |
-| **Safe by default**<br>No Kick password: the session comes from your browser and is encrypted on disk; an optional app password, signed updates installed when you say so. |  |
-| **29 languages**<br>A tray icon, desktop notifications, start with the system; every page remembers how you left it. An interface size from 80 to 150 % in the desktop app. |  |
+<table>
+<tr><th>Feature</th><th width="346">In action</th></tr>
+<tr>
+<td><strong>Many accounts, one app</strong><br>Each account farms Drops and channel points on up to 2 channels, Kick's limit. Its Overview shows what it watches now, what comes next and why. The Home page shows the campaign each account farms, its dates and its progress bar.</td>
+<td><a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/accounts-mining.avif"><img src="docs/media/en/accounts-mining.avif" width="320" alt="Every account farming, on the Home page"></a></td>
+</tr>
+<tr>
+<td><strong>Add an account in one click</strong><br>Miner Connect, our browser extension for <a href="https://chromewebstore.google.com/detail/ppndeohoekhljjjgbfiljineehcafmih">Chrome, every Chromium browser</a> and <a href="https://addons.mozilla.org/firefox/addon/miner-connect/">Firefox</a>, sends the kick.com account you are signed in to. Or copy its session token with Cookie-Editor and paste it, as “Add an account” shows step by step: up to 50 import at once.</td>
+<td><a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/miner-connect.avif"><img src="docs/media/en/miner-connect.avif" width="320" alt="“Add an account”: Miner Connect, then Cookie-Editor, each with its step-by-step guide"></a></td>
+</tr>
+<tr>
+<td><strong>What to farm, in order</strong><br>A farm list per account: priority categories, in-game items, emotes, linked and unlinked categories. Drag the rows, switch one off, keep only your pinned campaigns. “Unlinked categories” can take only your priority ones. A campaign's bar has a stretch per reward: point at one for its minutes and state.</td>
+<td><a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/drops-order.avif"><img src="docs/media/en/drops-order.avif" width="320" alt="The farming order, then “What to farm, in order”"></a></td>
+</tr>
+<tr>
+<td><strong>Every Drops campaign</strong><br>Every running Kick campaign as a calendar or as cards, with search, filters and each campaign's details. Every campaign shows its start and end dates and its time left.</td>
+<td><a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/drops-catalogue.avif"><img src="docs/media/en/drops-catalogue.avif" width="320" alt="Every campaign as a calendar, as cards, then a campaign's details"></a></td>
+</tr>
+<tr>
+<td><strong>Inventory and claims</strong><br>Rewards to claim, in progress, waiting for the publisher account link, and claimed; claimed automatically by default.</td>
+<td><a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/drops-inventory.avif"><img src="docs/media/en/drops-inventory.avif" width="320" alt="The Kick inventory and its sections"></a></td>
+</tr>
+<tr>
+<td><strong>Exclusions, side by side</strong><br>Ignore a campaign or a Drop, exclude a category or a word, for Drops or channel points apart; a campaign left out says why.</td>
+<td><a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/exclusions.avif"><img src="docs/media/en/exclusions.avif" width="320" alt="A category and a word excluded"></a></td>
+</tr>
+<tr>
+<td><strong>Level and challenges</strong><br>Each account's level, XP, day streak and Daily Reward; cases and challenges opened as soon as they are ready, and a live channel watched for XP when nothing else is, unless you turn that off.</td>
+<td><a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/level-challenges.avif"><img src="docs/media/en/level-challenges.avif" width="320" alt="An account's Level & XP and its challenges"></a></td>
+</tr>
+<tr>
+<td><strong>Channel points</strong><br>A channel list imported from a list, another account or the followed channels; subscribed channels first, a goal per channel.</td>
+<td><a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/channel-points.avif"><img src="docs/media/en/channel-points.avif" width="320" alt="A channel found by search joins the list"></a></td>
+</tr>
+<tr>
+<td><strong>Predictions</strong><br>Bet with a strategy or your own betting table, at a set time or as soon as your conditions are met, or on the outcome with the title you choose. The effect of your own bet on the odds is counted, and a loss limit stops the bets on a channel. Virtual strategies try other settings without spending your channel points, and a detailed history keeps every prediction. Off by default.</td>
+<td><a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/predictions.avif"><img src="docs/media/en/predictions.avif" width="320" alt="A channel's betting options, its betting table, then its virtual strategies"></a></td>
+</tr>
+<tr>
+<td><strong>Apply to other accounts</strong><br>A change made on one account, made again on the accounts you tick, nothing else touched. Copy another account's settings in one go, or export the accounts and the settings you choose to a file.</td>
+<td><a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/apply-to-accounts.avif"><img src="docs/media/en/apply-to-accounts.avif" width="320" alt="A setting changed, then applied to other accounts"></a></td>
+</tr>
+<tr>
+<td><strong>Journal and statistics</strong><br>Every event, every request to Kick and, if you want, every prediction; an error message says what is going on and leads to its details. Channel points, Drops and watch time over 7, 30 or 90 days, and each channel's curve.</td>
+<td><a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/stats.avif"><img src="docs/media/en/stats.avif" width="320" alt="The Stats page over 30 days"></a></td>
+</tr>
+<tr>
+<td><strong>Your stats on kick-alerts.com</strong><br>Optional: minutes watched, points earned and Drops claimed hour by hour, viewable remotely, and Kick Miner's live status: it sends what each account is doing (its state, what it watches, its campaigns' progress and its problems) every 15 minutes, and sooner when an account pauses or has a problem. It shows there under the name set in “Name shown on Kick Alerts”, never the computer's name.</td>
+<td><a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/site-stats.avif"><img src="docs/media/en/site-stats.avif" width="320" alt="An account's “Sync with Kick Alerts”"></a></td>
+</tr>
+<tr>
+<td><strong>Notifications</strong><br>Discord, Telegram and webhooks: normal, compact or your own messages with a live preview and mentions of a Discord role or member, per account and in their own language.</td>
+<td><a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/notifications.avif"><img src="docs/media/en/notifications.avif" width="320" alt="The message formats and their live preview"></a></td>
+</tr>
+<tr>
+<td><strong>Home Assistant</strong><br>An app with the dashboard in Home Assistant's sidebar, and an integration with each account's sensors, a switch, buttons and events, with the same details as Twitch Miner's. With the integration, the sidebar shows Kick Miner's own icon.</td>
+<td><a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/home-assistant.avif"><img src="docs/media/en/home-assistant.avif" width="320" alt="Kick Miner in Home Assistant's sidebar"></a></td>
+</tr>
+<tr>
+<td><strong>Local API and remote access</strong><br>Tokens with their own permissions and webhooks; the desktop app's dashboard on your phone through Cloudflare Quick Tunnel or Tailscale.</td>
+<td><a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/local-api.avif"><img src="docs/media/en/local-api.avif" width="320" alt="The dashboard password, the proxies, then the local API"></a></td>
+</tr>
+<tr>
+<td><strong>Desktop or server</strong><br>Linux, Windows and macOS, or Docker, a NAS, a Raspberry Pi or the server binary: the same dashboard.</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>Safe by default</strong><br>No Kick password: the session comes from your browser and is encrypted on disk; an optional app password, signed updates installed when you say so.</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>29 languages</strong><br>A tray icon, desktop notifications, start with the system; every page remembers how you left it. An interface size from 80 to 150 % in the desktop app.</td>
+<td></td>
+</tr>
+</table>
 
 > [!NOTE]
 > Signing in to a [kick-alerts.com](https://kick-alerts.com) account is optional: it brings the Drops

@@ -10,6 +10,7 @@ import { MilestoneKind } from "../lib/bindings/MilestoneKind";
 import { PointsPause } from "../lib/bindings/PointsPause";
 import { PointsReason } from "../lib/bindings/PointsReason";
 import { PointsRule } from "../lib/bindings/PointsRule";
+import { points } from "../lib/format.utils";
 import { t } from "../lib/i18n/i18n.svelte";
 import { IconName } from "../lib/icons.constants";
 import type { MilestoneKindSpecType } from "../lib/points/milestones.utils";
@@ -45,7 +46,8 @@ export const PLATFORM_MILESTONE_KINDS: Record<MilestoneKind, MilestoneKindSpecTy
     icon: IconName.CHANNEL_POINTS,
     max: (limits) => limits.milestone_points_max,
     current: (view) => view.points.balance,
-    title: (points) => t.milestone_value_points({ points }),
+    written: points,
+    title: (value) => t.milestone_value_points({ points: value }),
   },
 };
 

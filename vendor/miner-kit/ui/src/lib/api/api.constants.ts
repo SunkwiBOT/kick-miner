@@ -34,6 +34,7 @@ const SHARED_TAURI_COMMANDS = {
   PREVIEW_NOTIFICATIONS: "preview_notifications",
   TEST_PROXY: "test_proxy",
   HISTORY: "history",
+  HISTORY_PREDICTIONS: "history_predictions",
   HISTORY_STATS: "history_stats",
   HISTORY_CURVE: "history_curve",
   PREDICTIONS_EXPORT: "predictions_export",

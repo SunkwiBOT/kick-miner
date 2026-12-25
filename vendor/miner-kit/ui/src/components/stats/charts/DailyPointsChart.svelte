@@ -1,8 +1,8 @@
 <script lang="ts">
   import { ensureChannels } from "../../../lib/channels/channels.svelte";
-  import { number } from "../../../lib/format.utils";
+  import { number, points } from "../../../lib/format.utils";
   import { t } from "../../../lib/i18n/i18n.svelte";
-  import { strong } from "../../../lib/text.utils";
+  import PointsAmount from "../../ui/PointsAmount.svelte";
   import RichText from "../../ui/RichText.svelte";
   import {
     axisLabelStep,
@@ -286,7 +286,7 @@
       <ChartTooltip id={tooltipId} {anchor}>
         <p class="flex items-center justify-between gap-4 text-muted-foreground">
           <span>{activeDay.dateLabel}</span>
-          <RichText text={t.stats_tooltip_day_total({ points: strong(number(activeDay.total)) })} />
+          <RichText text={t.stats_tooltip_day_total({ points: points(activeDay.total) })} />
         </p>
         <p class="flex items-center justify-between gap-4 font-medium">
           <span class="flex items-center gap-1.5">
@@ -296,7 +296,7 @@
             ></span>
             {reasonLabel(activeSegment.reason)}
           </span>
-          <span class="font-semibold tabular-nums">{number(activeSegment.value)}</span>
+          <PointsAmount text={number(activeSegment.value)} login={undefined} />
         </p>
         {#if activeChannels}
           <ChartChannelList

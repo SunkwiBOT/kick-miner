@@ -9,11 +9,16 @@ on its top line, with the event's sentence as its title. Drop progress can notif
 choose. On a server with a public address (`MINER_PUBLIC_URL`), a webhook reaches an address of the
 server's own network (Home Assistant, n8n…) only once “Allow local network addresses” is on.
 
-<img src="../media/en/notifications.avif" alt="The message formats and their live preview">
+<a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/notifications.avif"><img src="../media/en/notifications.avif" alt="The message formats and their live preview"></a>
+
+A mention written in your own Discord message notifies a role, a member, @everyone or @here; the
+message editor says how to find a role's or a member's. A mention that comes from a channel name, a
+title or a chat message never notifies anyone.
 
 “Drop ready to claim” is for the accounts where “Claim Drops automatically” is off: a message for each
-Drop, or one when the whole campaign is ready, with the date it can be claimed until, then a single
-reminder 24 hours before the end if it is still not claimed.
+Drop, or one when the whole campaign is ready, with the date its campaign ends, then a single
+reminder 24 hours before that if it is still not claimed. How long the Drop can still be claimed
+after its campaign ends is its publisher's choice.
 
 Kick Miner also shows desktop notifications, and on a server, browser notifications while the
 dashboard is open.

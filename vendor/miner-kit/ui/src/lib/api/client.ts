@@ -19,6 +19,8 @@ import { DesktopEvent } from "../bindings/DesktopEvent";
 import type { AccountSignInType } from "../bindings/AccountSignInType";
 import type { ErrorApiMessage } from "../bindings/ErrorApiMessage";
 import type { FollowsQueryType } from "../bindings/FollowsQueryType";
+import type { HistoryPredictionsQueryType } from "../bindings/HistoryPredictionsQueryType";
+import type { HistoryPredictionsResponseType } from "../bindings/HistoryPredictionsResponseType";
 import type { HistoryQueryType } from "../bindings/HistoryQueryType";
 import type { HistoryResponseType } from "../bindings/HistoryResponseType";
 import type { HistoryStatsQueryType } from "../bindings/HistoryStatsQueryType";
@@ -140,6 +142,10 @@ const ROUTES = {
   [TauriCommand.TEST_PROXY]: { route: RoutesApi.PROXY_TEST, method: HttpMethod.POST },
   [TauriCommand.HISTORY]: { route: RoutesApi.HISTORY, method: HttpMethod.GET },
   [TauriCommand.HISTORY_STATS]: { route: RoutesApi.HISTORY_STATS, method: HttpMethod.GET },
+  [TauriCommand.HISTORY_PREDICTIONS]: {
+    route: RoutesApi.HISTORY_PREDICTIONS,
+    method: HttpMethod.GET,
+  },
   [TauriCommand.HISTORY_CURVE]: { route: RoutesApi.HISTORY_CURVE, method: HttpMethod.GET },
   [TauriCommand.PREDICTIONS_EXPORT]: {
     route: RoutesApi.PREDICTIONS_EXPORT,
@@ -303,6 +309,11 @@ export const testProxy = async (
 
 export const fetchHistory = async (query: HistoryQueryType): Promise<HistoryResponseType> =>
   transport(TauriCommand.HISTORY, { params: query }, { query });
+
+export const fetchHistoryPredictions = async (
+  query: HistoryPredictionsQueryType,
+): Promise<HistoryPredictionsResponseType> =>
+  transport(TauriCommand.HISTORY_PREDICTIONS, { params: query }, { query });
 
 export const fetchViewState = async (): Promise<ViewStateType> =>
   transport(TauriCommand.VIEW_STATE, {});

@@ -2,6 +2,7 @@ import { LocalApiPermission } from "../bindings/LocalApiPermission";
 import { t } from "../i18n/i18n.svelte";
 import { PermissionGroup } from "./permissions.constants";
 import { siteHost } from "../site-account/site.utils";
+import { strong } from "../text.utils";
 
 export const PERMISSION_GROUP_LABELS: Record<PermissionGroup, () => string> = {
   [PermissionGroup.ACCOUNTS]: () => t.local_api_permission_group_accounts(),
@@ -23,9 +24,9 @@ export const PERMISSION_DESCRIPTIONS: Record<LocalApiPermission, () => string> =
   [LocalApiPermission.POINTS_REDEEM]: () => t.local_api_permission_points_redeem_description(),
   [LocalApiPermission.POINTS_DELETE]: () => t.local_api_permission_points_delete_description(),
   [LocalApiPermission.SETTINGS_READ]: () =>
-    t.local_api_permission_settings_read_description({ domain: siteHost() }),
+    t.local_api_permission_settings_read_description({ domain: strong(siteHost()) }),
   [LocalApiPermission.SETTINGS_WRITE]: () =>
-    t.local_api_permission_settings_write_description({ domain: siteHost() }),
+    t.local_api_permission_settings_write_description({ domain: strong(siteHost()) }),
   [LocalApiPermission.LOGS_READ]: () => t.local_api_permission_logs_read_description(),
   [LocalApiPermission.ADMIN]: () => t.local_api_permission_admin_description(),
 };

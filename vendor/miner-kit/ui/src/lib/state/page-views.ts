@@ -9,24 +9,35 @@ import type { Page } from "./state.constants";
 import type { BadgeMeaning } from "../badge-meanings.constants";
 
 // ! A kind of reward of the platform's own the global Drops page shows besides the Drops
-// campaigns, picked by the `kind` filter beside the view's; `value` is its slug.
+// campaigns, picked by the `kind` filter beside the view's; `value` is its slug. `apart`: never
+// counted with the others in the menu.
 export type CatalogueKindType = {
   value: string;
   label: () => string;
   icon: IconName;
   meaning?: BadgeMeaning;
   count: () => number;
+  apart?: boolean;
   component: Component<{ snapshot: SnapshotType; view: TimelineView }>;
 };
 
 // ! A kind of campaign of the platform's own an account's campaigns tab sorts apart from the
-// Drops ones, by the same `kind` filter; a campaign no kind matches is a Drops one.
+// Drops ones, by the same `kind` filter; a campaign no kind matches is a Drops one. With its `own`
+// list, counted its own way, that kind shows there alone: neither in the inventory nor among the
+// claimed ones.
 export type CampaignKindType = {
   value: string;
   label: () => string;
   icon: IconName;
   matches: (campaign: CampaignType) => boolean;
+  own?: {
+    component: Component<{ account: AccountSnapshotType }>;
+    count: (account: AccountSnapshotType) => number;
+  };
 };
+
+export const shownApart = (campaign: CampaignType, kinds: readonly CampaignKindType[]): boolean =>
+  kinds.some((kind) => kind.own !== undefined && kind.matches(campaign));
 
 // ! The platform's own extra destination for a finished campaign (its own badge collection),
 // shown beside the Inventory on the Campagnes tab's line for a finished campaign; `null` where
@@ -45,6 +56,10 @@ export type PlatformPageViewType = {
   count?: () => number;
   after: Page;
 };
+
+// ! A panel of the platform's own in an account's overview; `unread` says why nothing is known of
+// the account yet.
+export type AccountPanelPropsType = { account: AccountSnapshotType; unread: string | null };
 
 export type PlatformAccountViewType = {
   component: Component<{ account: AccountSnapshotType; snapshot: SnapshotType }>;

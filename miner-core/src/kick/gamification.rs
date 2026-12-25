@@ -154,6 +154,14 @@ pub struct ChallengeClaim {
     pub thumbnail_url: Option<String>,
 }
 
+impl ChallengeClaim {
+    // ! The square shield: the card is a poster whose drawing cannot be read
+    // at the height of a line, where every page shows it.
+    pub fn picture(&self) -> Option<String> {
+        self.thumbnail_url.clone().or_else(|| self.card_url.clone())
+    }
+}
+
 // ! Field names are not fixed or documented: they are read defensively from
 // whichever of these the claim answer actually carries. Kick's
 // `winner` object carries no `name` field at all, only

@@ -19,7 +19,7 @@ import { Page, ToastKind } from "../state/state.constants";
 import { app } from "../state/app.svelte";
 import { openSettingsCard } from "../state/section-spy.svelte";
 import { isVaultLocked } from "../state/session";
-import { dismissToast, toast } from "../state/toasts";
+import { dismissToast, logsAction, toast } from "../state/toasts";
 import { strong } from "../text.utils";
 import {
   IN_APP_UPDATE_PATHS,
@@ -180,8 +180,12 @@ export const installUpdate = async (): Promise<void> => {
     logWarning("the update could not be installed", e);
     updates.stage = UpdateStage.IDLE;
     updates.confirming = false;
+
+    const { code } = toApiError(e);
+
     toast(ToastKind.ERROR, t.updates_failed_restarted_title(), {
-      description: installFailure(toApiError(e).code),
+      description: installFailure(code),
+      action: logsAction(code),
       key: UPDATE_TOAST_KEY,
     });
   } finally {

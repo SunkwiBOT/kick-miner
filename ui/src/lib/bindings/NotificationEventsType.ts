@@ -9,6 +9,7 @@ export type NotificationEventsType = {
   campaign_unlinked: boolean;
   prediction_placed: boolean;
   prediction_result: boolean;
+  betting_stopped: boolean;
   chat_mention: boolean;
   stream_online: boolean;
   stream_offline: boolean;

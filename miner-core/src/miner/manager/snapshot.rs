@@ -129,6 +129,7 @@ impl Manager {
                         settings: record.settings.clone(),
                         status,
                         problem,
+                        failing_read: None,
                         state: status.state(problem),
                         slots: vec![],
                         capacity: crate::scheduler::capacity(&record.settings, []),
@@ -267,6 +268,17 @@ impl Manager {
                 account_id,
                 nickname,
             } => self.set_account_nickname(&account_id, nickname.as_deref())?,
+            Command::ResumeBetting { account_id, login } => {
+                self.resume_betting(&account_id, &login).await?
+            }
+            Command::RestartVirtualStrategy {
+                account_id,
+                login,
+                strategy_id,
+            } => {
+                self.restart_virtual_strategy(&account_id, &login, &strategy_id)
+                    .await?
+            }
             Command::DismissNotice { account_id, notice } => {
                 self.dismiss_notice(&account_id, notice).await?
             }

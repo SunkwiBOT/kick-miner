@@ -9,7 +9,7 @@
           "api_token": "Jeton"
         },
         "data_description": {
-          "url": "L’adresse du tableau de bord de Kick Miner, par exemple `http://192.168.1.20:8080`. Pour l’application Home Assistant, utilisez le nom d’hôte affiché sur la page de l’application à la place de l’IP, par exemple `http://homeassistant.local:8080`.",
+          "url": "L’adresse du tableau de bord de Kick Miner, par exemple `http://192.168.1.20:8080`. Pour l’application Home Assistant, utilisez le nom d’hôte affiché sur la page de l’application à la place de l’IP, par exemple `http://abcd1234-kick-miner:8080`.",
           "api_token": "Le jeton de l’API locale, qui commence par `{token_prefix}`. Kick Miner ne l’affiche qu’une fois, à sa création."
         }
       },
@@ -51,9 +51,7 @@
       "local_api_disabled": "L’API locale de Kick Miner est désactivée : activez-la dans Paramètres de l’app › Sécurité & proxy › API locale de Kick Miner."
     },
     "abort": {
-      "already_configured": "Ce Kick Miner est déjà configuré.",
-      "reauth_successful": "Le nouveau jeton fonctionne.",
-      "reconfigure_successful": "La connexion a été mise à jour."
+      "already_configured": "Ce Kick Miner est déjà configuré."
     }
   },
   "options": {
@@ -80,7 +78,42 @@
         "name": "Verrouillage de l’application"
       },
       "problem": {
-        "name": "Problème"
+        "name": "Problème",
+        "state_attributes": {
+          "code": {
+            "name": "Cause",
+            "state": {
+              "session_expired": "Déconnecté, à reconnecter",
+              "invalid_proxy": "Le proxy n’est pas valide",
+              "proxy_unreadable": "Le proxy ne peut pas être lu, saisissez-le à nouveau",
+              "network_error": "Kick est injoignable, vérifiez la connexion ou le proxy",
+              "data_blocked": "Le réseau bloque l’adresse des données de Kick, un VPN ou un proxy règle le problème",
+              "kick_unavailable": "Kick a un problème de son côté, vous n’avez rien à faire",
+              "kick_rejected": "Kick refuse de répondre",
+              "invalid_response": "Les réponses de Kick sont incompréhensibles",
+              "request_blocked": "Kick bloque les requêtes de ce compte",
+              "watch_socket_blocked": "Le DNS ou un bloqueur de pubs empêche tout crédit",
+              "watch_socket_unreachable": "L’adresse qui compte le temps regardé est injoignable"
+            }
+          },
+          "reading": {
+            "name": "Ce qui ne répond pas",
+            "state": {
+              "session": "La vérification de la connexion",
+              "inventory": "L’inventaire des Drops",
+              "channels": "La liste des chaînes en direct"
+            }
+          },
+          "since": {
+            "name": "Depuis"
+          },
+          "last_try": {
+            "name": "Dernier essai"
+          },
+          "next_try": {
+            "name": "Prochain essai"
+          }
+        }
       }
     },
     "button": {
@@ -272,6 +305,7 @@
       "level_up": "Niveau atteint",
       "prediction_won": "Prédiction gagnée",
       "prediction_lost": "Prédiction perdue",
+      "betting_stopped": "Paris arrêtés",
       "session_expired": "Compte déconnecté",
       "stream_online": "Une chaîne suivie est en direct"
     }

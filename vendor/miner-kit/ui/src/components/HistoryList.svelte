@@ -2,26 +2,31 @@
   import type { Snippet } from "svelte";
 
   import EmptyState from "./ui/EmptyState.svelte";
+  import ErrorLogsLink from "./ui/ErrorLogsLink.svelte";
+  import FailedState from "./ui/FailedState.svelte";
   import Notice from "./ui/Notice.svelte";
+  import RetryButton from "./ui/RetryButton.svelte";
   import { NoticeTone } from "./ui/ui.constants";
   import { saveJournalFile } from "../lib/api/client";
   import { isTauri } from "../lib/api/tauri";
-  import type { EventKind } from "../lib/bindings/EventKind";
+  import { EventKind } from "../lib/bindings/EventKind";
+  import type { JournalPredictionType } from "../lib/bindings/JournalPredictionType";
   import type { MinerEventType } from "../lib/bindings/MinerEventType";
   import { LogLevel } from "../lib/bindings/LogLevel";
   import type { RequestKind } from "../lib/bindings/RequestKind";
   import { knownChannels } from "../lib/channels/channels.svelte";
   import { catalogueCategory } from "../lib/catalogue/categories.utils";
-  import { describeError } from "../lib/errors/errors.utils";
   import { EVENT_ICONS, MINING_TYPE_ALL, MINING_TYPE_PARAM } from "../lib/events/events.constants";
   import {
     EVENT_KIND_LABELS,
     MINING_TYPE_FILTERS,
     KIND_GROUP_LABELS,
   } from "../lib/events/labels.utils";
+  import { describeCode, isLogged } from "../lib/errors/errors.utils";
   import { kindGroupsOf } from "../lib/events/events.utils";
   import { shownEvent } from "../lib/events/shown.svelte";
   import { t } from "../lib/i18n/i18n.svelte";
+  import { journalView } from "../lib/journal/journal-view.utils";
   import { JournalFeed } from "../lib/journal/journal-feed.svelte";
   import {
     JOURNAL_LEVELS,
@@ -49,17 +54,19 @@
   import { openFilter, openTab, showFilter, showTab } from "../lib/state/router";
   import {
     JOURNAL_LEVEL_FILTER,
+    JOURNAL_PREDICTIONS_PARAM,
     JOURNAL_SOURCE_FILTER,
     JOURNAL_TAB_PARAM,
     JOURNAL_TYPE_FILTER,
+    JournalPredictions,
     JournalTab,
   } from "../lib/state/routes.constants";
   import { ToastKind } from "../lib/state/state.constants";
-  import { toast } from "../lib/state/toasts";
-  import { code, linkMarker, plainText, richPlainText, strong } from "../lib/text.utils";
-  import { historyView } from "../lib/events/detail.utils";
+  import { failureToast, toast } from "../lib/state/toasts";
+  import { code, linkMarker, richPlainText, strong } from "../lib/text.utils";
   import { timePreferences } from "../lib/time/time.svelte";
   import JournalTable from "./journal/JournalTable.svelte";
+  import PredictionsUnrecorded from "./journal/PredictionsUnrecorded.svelte";
   import CopyMenu from "./journal/CopyMenu.svelte";
   import LoadMoreSentinel from "./ui/LoadMoreSentinel.svelte";
   import MultiSelect from "./ui/MultiSelect.svelte";
@@ -69,6 +76,7 @@
   import FilterBar from "./ui/FilterBar.svelte";
   import { IconName } from "../lib/icons.constants";
   import { MenuAlign } from "./ui/menu.constants";
+  import Toggle from "./ui/Toggle.svelte";
   import ExportMenu from "./ui/ExportMenu.svelte";
   import { fetchAllEvents, fetchAllTechnical } from "../lib/journal/journal-all";
 
@@ -143,6 +151,20 @@
     ),
   ]);
 
+  // ! A prediction without a bet is a « no bet » event: the filters keep both or neither.
+  const predictionsOffered = $derived(!technical && offered.includes(EventKind.PREDICTION_SKIPPED));
+  const everyPrediction = $derived(
+    predictionsOffered &&
+      openTab(
+        JOURNAL_PREDICTIONS_PARAM,
+        Object.values(JournalPredictions),
+        JournalPredictions.OWN,
+      ) === JournalPredictions.EVERY,
+  );
+  const shownAccounts = $derived(
+    (app.snapshot?.accounts ?? []).filter((account) => accountIds?.includes(account.id) ?? true),
+  );
+
   const feed = new JournalFeed({
     events: () =>
       technical || eventKinds.length === 0
@@ -152,6 +174,10 @@
             category: miningType === MINING_TYPE_ALL ? undefined : miningType,
             kinds: eventKinds.length === offered.length ? undefined : eventKinds,
           },
+    predictions: () =>
+      everyPrediction && eventKinds.includes(EventKind.PREDICTION_SKIPPED)
+        ? { account_ids: accountIds }
+        : null,
     lines: () =>
       technical && levels.length > 0 && tickedSources.includes(LINES_SOURCE)
         ? {
@@ -187,11 +213,13 @@
       ...values,
     ]);
 
-  const eventText = (event: MinerEventType): string => {
-    const { sentence, detail } = historyView(event, app.snapshot?.accounts ?? []);
-    const text = richPlainText(sentence.text, sentence.links, sentence.people, sentence.categories);
+  const eventText = (event: MinerEventType, prediction?: JournalPredictionType): string => {
+    const { sentence, detail } = journalView(event, prediction, app.snapshot?.accounts ?? []);
+    const [text, ...details] = [sentence, ...detail].map((part) =>
+      richPlainText(part.text, part.links, part.people, part.categories),
+    );
 
-    return detail.length > 0 ? `${text} (${detail.map(plainText).join(" · ")})` : text;
+    return details.length > 0 ? `${text} (${details.join(" · ")})` : text;
   };
 
   const reportOf = (entries: JournalEntryType[]): string =>
@@ -242,7 +270,7 @@
         });
       }
     } catch (e: unknown) {
-      toast(ToastKind.ERROR, t.action_failed(), { description: describeError(e) });
+      failureToast(e);
     } finally {
       exporting = false;
     }
@@ -267,6 +295,24 @@ export/copy: an event and the log line reporting the same fact never show togeth
           },
         ]}
       />
+      {#if predictionsOffered}
+        <label
+          class="flex min-h-8 items-center gap-2 text-sm font-medium max-sm:w-full max-sm:justify-between sm:ml-auto"
+          data-every-prediction
+        >
+          {t.journal_every_prediction()}
+          <Toggle
+            checked={everyPrediction}
+            disabled={false}
+            label={t.journal_every_prediction()}
+            onchange={(every) =>
+              showTab(
+                JOURNAL_PREDICTIONS_PARAM,
+                every ? JournalPredictions.EVERY : JournalPredictions.OWN,
+              )}
+          />
+        </label>
+      {/if}
     </div>
     <FilterBar>
       {#snippet filters()}
@@ -341,12 +387,25 @@ export/copy: an event and the log line reporting the same fact never show togeth
           all={technical
             ? () => fetchAllTechnical(showAccount ? undefined : accountIds)
             : async () =>
-                (await fetchAllEvents(showAccount ? undefined : accountIds)).map(shownEntry)}
+                (await fetchAllEvents(showAccount ? undefined : accountIds, everyPrediction)).map(
+                  shownEntry,
+                )}
           allLabel={technical ? t.journal_copy_all : t.journal_copy_all_activity}
           report={reportOf}
         />
       {/snippet}
     </FilterBar>
+    {#if everyPrediction}<PredictionsUnrecorded accounts={shownAccounts} />{/if}
+    {#if feed.problem && shown.length > 0}
+      {#snippet logs()}<ErrorLogsLink accountId={null} />{/snippet}
+      <Notice
+        tone={NoticeTone.WARNING}
+        text={`${t.history_partly_failed()} ${describeCode(feed.problem)}`}
+        after={isLogged(feed.problem) ? logs : undefined}
+      >
+        {#snippet actions()}<RetryButton onclick={feed.retry} />{/snippet}
+      </Notice>
+    {/if}
     {#if technical}
       <p class="text-hint text-muted-foreground"><RichText text={t.journal_technical_hint()} /></p>
     {/if}
@@ -355,8 +414,8 @@ export/copy: an event and the log line reporting the same fact never show togeth
 
 {#if feed.loading}
   <JournalTable entries={[]} {showAccount} {technical} loading={true} loadingMore={false} />
-{:else if feed.problem}
-  <EmptyState title={t.history_load_failed()} text={feed.problem} icon={IconName.ALERT} />
+{:else if feed.problem && shown.length === 0}
+  <FailedState title={t.history_load_failed()} code={feed.problem} onretry={feed.retry} />
 {:else if shown.length === 0 && technical}
   <EmptyState text={t.history_empty()} />
 {:else if shown.length === 0}

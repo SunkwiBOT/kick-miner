@@ -19,6 +19,7 @@ import { AccountSignInStatus } from "../bindings/AccountSignInStatus";
 import type { LocalApiTokenViewType } from "../bindings/LocalApiTokenViewType";
 import type { CreateLocalApiTokenRequestType } from "../bindings/CreateLocalApiTokenRequestType";
 import type { HistoryCurveQueryType } from "../bindings/HistoryCurveQueryType";
+import type { HistoryPredictionsQueryType } from "../bindings/HistoryPredictionsQueryType";
 import type { HistoryStatsQueryType } from "../bindings/HistoryStatsQueryType";
 import type { HistoryStatsResponseType } from "../bindings/HistoryStatsResponseType";
 import type { MinerEventType } from "../bindings/MinerEventType";
@@ -52,7 +53,7 @@ import { BetResult } from "../bindings/BetResult";
 import { ExportFormat } from "../bindings/ExportFormat";
 import type { PredictionExportQueryType } from "../bindings/PredictionExportQueryType";
 import type { PredictionExportResponseType } from "../bindings/PredictionExportResponseType";
-import { demoPredictions, demoPredictionsCsv } from "./demo-predictions";
+import { demoHistoryPredictions, demoPredictions, demoPredictionsCsv } from "./demo-predictions";
 import { DEMO_LIVE_REFRESH_MS, DEMO_TICK_MS } from "./demo.constants";
 import { DEMO_REAL_CHANNELS, demoNewStreamer, realChannelType } from "./demo-fixtures";
 import { REAL_BALANCE, newAccount, realChannel } from "./demo-accounts";
@@ -358,6 +359,9 @@ export const demoTransport = async (
 
       return { events: page, next_before_id: page.length === limit ? page.at(-1)?.id : undefined };
     }
+
+    case TauriCommand.HISTORY_PREDICTIONS:
+      return demoHistoryPredictions(request.params as HistoryPredictionsQueryType);
 
     case TauriCommand.HISTORY_STATS: {
       const query = request.params as HistoryStatsQueryType;

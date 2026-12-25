@@ -7,6 +7,7 @@ import type { CampaignType } from "../bindings/CampaignType";
 import type { CatalogViewType } from "../bindings/CatalogViewType";
 import type { ChallengeViewType } from "../bindings/ChallengeViewType";
 import type { ErrorApiMessage } from "../bindings/ErrorApiMessage";
+import type { FailingReadType } from "../bindings/FailingReadType";
 import type { ImportTokensFlowViewType } from "../bindings/ImportTokensFlowViewType";
 import type { AccountViewType } from "../bindings/AccountViewType";
 import type { KickLoginStatusType } from "../bindings/KickLoginStatusType";
@@ -37,6 +38,7 @@ export type DemoAccountType = {
   settings: AccountSettingsType;
   status: AccountStatus;
   problem?: ErrorApiMessage;
+  failingRead?: FailingReadType;
   duplicateElsewhere?: boolean;
   pointsBalance: Record<string, number>;
   subscribedTo: Set<string>;

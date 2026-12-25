@@ -105,12 +105,12 @@ a body when there is nothing to say, never `{}`.
 | Permission | Allows |
 |---|---|
 | `accounts:read` | The whole app state (`GET /api/snapshot`), the live event stream |
-| `accounts:write` | Add accounts, refresh, pause, reorder, change an account's settings; needed by every `POST /api/command` |
+| `accounts:write` | Add accounts, refresh, pause, reorder, change an account's settings (turning on or changing its bets, or channel points farming over a bet, also needs `points:write`, its auto-claim `drops:write`); needed by every `POST /api/command` |
 | `accounts:delete` | Remove an account (`REMOVE_ACCOUNT`) |
 | `drops:read` | The Drops catalogue, channel lookups and search |
-| `drops:write` | Claim a Drop (`CLAIM_DROP`) |
+| `drops:write` | Claim a Drop (`CLAIM_DROP`), turn an account's auto-claim on |
 | `points:read` | Channel points statistics and curves |
-| `points:write` | Reserved |
+| `points:write` | Spend channel points: turn an account's bets on or change them while on, turn channel points farming on over a bet, bet again on a channel its loss limit stopped (`RESUME_BETTING`) |
 | `points:redeem` | Reserved |
 | `points:delete` | Reserved |
 | `settings:read` | Check for updates, preview the notifications, read how the dashboard's pages were left |
@@ -533,6 +533,23 @@ anything else gets `403 HTTPS_REQUIRED` and spends nothing.
 { "events": [{ "id": 4211, "at": "2026-12-12T10:00:00Z", "account_id": "12345678", "account_login": "someone", "kind": "POINTS_EARNED", "category": "POINTS", "title": "+50 points", "context": { "channel": "xqc" } }], "next_before_id": 4211 }
 ```
 
+#### `GET /api/history/predictions`
+
+- **Permission:** `logs:read`
+- **Query:** `HistoryPredictionsQueryType`: `account_ids`, `before_at` and `before_row` (the page
+  after the one whose `next` gave them, always both), `limit` (1 to 500, 100 by default)
+- **Answers:** `200` `HistoryPredictionsResponseType`: the predictions that ended without a bet from
+  the account, by their end, newest first, with each side's channel points and bettors, the winner,
+  and why no bet was placed (`skip`) when the miner had to decide, with that reason's numbers when
+  it has any (`balance`, `count` of bettors, `required`); then `next` while there is another page.
+  Only accounts with “Prediction history” on have any. The “no bet” event of the same prediction
+  names it (`context.prediction_id` in `GET /api/history`)
+- **Errors:** `400` `INVALID_REQUEST` when `before_at` comes without `before_row`, or the reverse
+
+```json
+{ "predictions": [{ "id": "4f1c", "row": 812, "account_id": "123456789", "account_login": "someone", "channel": "xqc", "title": "Will they win?", "created_at": "2026-12-12T09:54:00Z", "ended_at": "2026-12-12T10:00:00Z", "canceled": false, "skip": "PREDICTIONS_OFF", "outcomes": [{ "title": "Yes", "points": 42300, "users": 210, "winner": true }, { "title": "No", "points": 14100, "users": 96, "winner": false }] }], "next": { "before_at": "2026-12-12T10:00:00Z", "before_row": 812 } }
+```
+
 #### `GET /api/history/export`
 
 - **Permission:** `logs:read`
@@ -554,6 +571,13 @@ anything else gets `403 HTTPS_REQUIRED` and spends nothing.
   whose `prediction_history` is on, one CSV row per side (or a JSON array), its count, and
   whether it stopped at 10,000 predictions
 - **Errors:** none of its own
+
+With `prediction_details` on, each prediction of the JSON holds `details`: `category`, `planned_at`,
+`decided_at`, `closes_at`, `settings` (the `PredictionSettingsType` it was decided with), `checks`
+(`check`: `BALANCE`, `BETTORS`, `FILTER` or `ODDS_AFTER_BET`, with `value`, `wanted` and `passed`),
+`balance_before`, `balance_after` and `snapshots` (`at`, and for each outcome its `points`, `users`,
+`largest_bet` and `odds`). The CSV then has seven more columns: Category, Planned bet time, Decision
+time, Planned closing, Balance before, Balance after, Largest bet.
 
 ```json
 { "content": "\ufeffPrediction ID,Account,…\r\n", "predictions": 1, "truncated": false }
@@ -752,6 +776,8 @@ the bindings.
 | `PAUSE_ALL_ACCOUNTS` | `until` (optional RFC 3339 time) | `accounts:write` | The same for every account |
 | `SET_ACCOUNT_MINING_ENABLED` | `account_id`, `enabled` (boolean) | `accounts:write` | Turn the account's farming on or off, nothing else of its settings |
 | `DISMISS_NOTICE` | `account_id`, `notice` (`NoticeKey`) | `accounts:write` | Close one of the dashboard's tips for that account for good: it joins its `dismissed_notices` |
+| `RESUME_BETTING` | `account_id`, `login` | `points:write` | Bet again on a channel its loss limit stopped: what it lost counts from 0 |
+| `RESTART_VIRTUAL_STRATEGY` | `account_id`, `login`, `strategy_id` | `accounts:write` | Bring a virtual strategy back to its starting balance and forget its virtual bets |
 | `DISARM_KICK_LOGIN` | — | `accounts:write` | Close the one-time session opened by `POST /api/login-flow/kick-login/arm` |
 | `CANCEL_ACCOUNT_SIGN_IN` | — | `settings:write` | Cancel the pending kick-alerts.com sign-in |
 | `SIGN_OUT_ACCOUNT` | — | `settings:write` | Sign out of kick-alerts.com, revoking the sign-in there too |
@@ -921,6 +947,10 @@ retries at once and drop what it still had queued (shown as cancelled).
 
 A delivery's payload is `{ "type": "<EVENT_KIND>", "timestamp": "...", "data": { …the event… } }`.
 
+`PREDICTION_RESULT` tells how a bet ended in `context.bet_result` (`WIN`,
+`LOSE`, `REFUND`). Without it, no result ever came for a bet on a channel
+with a loss limit: its stake (`context.staked`) counts as lost.
+
 ### The farm order (snapshot)
 
 Each account of the snapshot carries its farm order as the dashboard shows
@@ -929,11 +959,14 @@ it, built from its `farm` settings (below):
 - `queue`: the campaigns farmed, in order (`QueueItemType`). `reason` is
   `ORDERED` for a campaign placed by hand, else the `FarmRowKind` of the row
   that took it.
-- `left_out`: every other campaign the account could see, with its `reason`
+- `left_out`: every other campaign the account could see, in the same order. `position` is
+  where it would go in `queue`: the index of the campaign it would come before, the length of
+  `queue` for one after them all. Each has its `reason`
   (`LeftOutReason`): among them `NOT_PINNED` (its row takes only the pinned
   campaigns, below), `NOT_LINKED` (only the turned-off `UNLINKED` row
   would take it), `ROW_OFF` (no enabled row takes it), `MASTER_OFF` (Drops turned
-  off), `IGNORED` and `FILTERED`. An excluded one names the list and the side
+  off), `IGNORED` and `FILTERED`. `row` names the row that keeps out a `NOT_PINNED`,
+  `NOT_LINKED` or `ROW_OFF` one (`FarmRowKind`). An excluded one names the list and the side
   that left it out in `excluded_by` (`ExcludedByType`: `list` = `IGNORED`,
   `CATEGORY` or `WORD`; `side` = `DROPS` or `CHANNEL_POINTS`). A campaign
   whose publisher account is not linked, and not placed by hand, is
@@ -968,11 +1001,11 @@ The events view, one row per event:
 
 | Field | Value |
 |---|---|
-| `id` | The event's own id in the journal (`id` in `GET /api/history`) |
+| `id` | The event's own id in the journal (`id` in `GET /api/history`), or the prediction's id for a line of “Every prediction” |
 | `date` | When it happened |
 | `accountId`, `accountLogin`, `accountDisplayName` | The account |
 | `type` | Its mining type, `DROPS`, `POINTS`, `LEVEL`, `OTHER` (`EventCategory`) |
-| `event` | Its kind, the `EventKind` code (`POINTS_EARNED`, `BONUS_CLAIMED`, `MENTION`, …) |
+| `event` | Its kind, the `EventKind` code (`POINTS_EARNED`, `DROP_CLAIMED`, `CHAT_MENTION`, …) |
 | `eventText` | The sentence the Journal shows, in the dashboard's language |
 | `channelId`, `channelLogin`, `channelDisplayName` | The channel (`channelLogin` is the channel's slug on Kick) |
 | `categoryId`, `categorySlug`, `categoryName` | The channel's category or the campaign's |
@@ -1109,6 +1142,7 @@ Each field turns one event's notification on (`true`) or off.
 | `campaign_unlinked` | `boolean` | `settings:write` | A campaign of a priority category not farmed until its publisher account is linked |
 | `prediction_placed` | `boolean` | `settings:write` | A prediction bet placed |
 | `prediction_result` | `boolean` | `settings:write` | A prediction's result |
+| `betting_stopped` | `boolean` | `settings:write` | A channel's loss limit reached: betting stops there |
 | `chat_mention` | `boolean` | `settings:write` | The account's own chat mentioned, read anonymously from Kick's realtime socket |
 | `stream_online` | `boolean` | `settings:write` | A watched channel going live |
 | `stream_offline` | `boolean` | `settings:write` | A watched channel going offline |
@@ -1167,7 +1201,7 @@ only: Drops off).
 | `slots_mode` | `SlotsMode` | `accounts:write` | Next to a farmed campaign, keep one channel-points channel (`ONE_POINTS_CHANNEL`), or farm a single channel at a time (`SINGLE_CHANNEL`), by `single_priority` |
 | `single_priority` | `Array<SlotPurposeKind>` | `accounts:write` | Only read while `slots_mode` is `SINGLE_CHANNEL`: the two sides, in the order the single channel tries them (each tried only while its switch lets it farm: `farm.masters` for `DROP`, `channel_points.enabled` for `POINTS`) |
 | `proxy` | `string` | `admin` | This account's own proxy, empty for `default_proxy` |
-| `watch_idle_for_xp` | `boolean` | `accounts:write` | With nothing to farm, watch a live channel so the level and Daily Reward keep progressing |
+| `watch_idle_for_xp` | `boolean` | `accounts:write` | “Watch a channel for XP”, on by default: with no Drop and no channel points to farm, watch a live channel so the level and the Daily Reward keep progressing. Off, no channel is watched for XP alone; Drops and channel points keep their own switches |
 | `auto_open_cases` | `boolean` | `accounts:write` | Open the Daily Reward and every eligible event case as soon as it is ready |
 | `sync_account` | `boolean` | `accounts:write` | “Sync with Kick Alerts” (above), on by default for new accounts |
 | `paused_until` | `string` | read only | The end of a timed pause (RFC 3339), absent when none: set by `PAUSE_ACCOUNT`, never by this command (leave it out) |
@@ -1180,8 +1214,9 @@ placed by hand (`campaign_order`) comes first; every other one is taken by
 the first enabled row of `rows` that takes it, rows in their order, then
 sorted by `sort`. A campaign no enabled row takes is not farmed (the
 snapshot's `left_out`, above, says why). The `UNLINKED` row is also a
-filter: off, it keeps a campaign whose publisher account is not linked
-out of every row, unless the campaign is pinned or in `campaign_order`; with
+filter: off, or on with `priority_only`, it keeps a campaign whose publisher account is not linked
+out of every row, unless the campaign is pinned or in `campaign_order`, or, with
+`priority_only`, of a priority category; with
 `pinned_only`, it keeps out such a campaign not pinned, one in
 `campaign_order` included. A campaign in `pinned_campaign_ids`
 that no enabled row takes is farmed all the same, in the place of its own row,
@@ -1214,12 +1249,13 @@ a row other than `LINKED` or `UNLINKED`, or a missing row kind is refused
 | `kind` | `FarmRowKind` | `accounts:write` | Which campaigns the row takes: those of a priority category, whose next Drop is an in-game item or an emote, of a category whose publisher account is linked, of one whose publisher account is not linked |
 | `enabled` | `boolean` | `accounts:write` | Off, the row takes nothing: what it would take goes to the next enabled row that takes it |
 | `pinned_only` | `boolean` | `accounts:write` | `LINKED` and `UNLINKED` only: the row takes pinned campaigns only (`pinned_campaign_ids`), and so do `IN_GAME_ITEMS` and `EMOTES` for its campaigns. Turned on for `LINKED`, the same save switches `PRIORITY_CATEGORIES` off, whatever it sends for them: a later save may turn one back on. Turned off, it switches back on the ones it had switched off |
+| `priority_only` | `boolean` | `accounts:write` | Optional, `UNLINKED` only: on, the row lets through the campaigns of the priority categories alone, which the `PRIORITY_CATEGORIES` row takes while it is on, and takes none of its own. Kept while `enabled` is off, and not read with `pinned_only`. `true` for a new account; left out: `false` |
 
 #### `DropsSettingsType`
 
 | Field | Type | Permission | Meaning |
 |---|---|---|---|
-| `auto_claim` | `boolean` | `accounts:write` | Claim finished Drops as soon as Kick allows, those waiting in the inventory included |
+| `auto_claim` | `boolean` | `accounts:write`, + `drops:write` to turn on | Claim finished Drops as soon as Kick allows, those waiting in the inventory included |
 | `streamers_first` | `boolean` | `accounts:write` | A listed channel streaming a campaign's category comes before an unknown one |
 
 #### `ExclusionsType`
@@ -1284,12 +1320,14 @@ A Kick category.
 
 | Field | Type | Permission | Meaning |
 |---|---|---|---|
-| `enabled` | `boolean` | `accounts:write` | Farm channel points: off, no channel is watched for its channel points, whatever `streamers` holds |
+| `enabled` | `boolean` | `accounts:write`, + `points:write` to turn on while a bet is on, in `streamers` or for the channels to come (`follow_sync`) | Farm channel points: off, no channel is watched for its channel points and no bet is placed, virtual ones included, whatever `streamers` holds |
 | `streamers` | `Array<StreamerSettingsType>` | `accounts:write` | The channels watched for channel points, in priority order |
 | `rule_order` | `Array<PointsRule>` | `accounts:write` | The viewing order, each rule once: the live channels of the list compare rule by rule from the first, a rule deciding only between the channels every rule above it ties (`GOAL` while `goal_priority` is on, `SUBSCRIBED` while `subscriber_priority` is on, `LIST_ORDER` by their place in the list, `MILESTONE_REACHED` for the channels a reached goal set to `LAST` lowers, which no other rule ranks); followed channels come after |
 | `goal_priority` | `boolean` | `accounts:write` | A channel with a goal under way first (`goal_pending` in the snapshot): a channel points goal of its `milestones` not reached yet |
 | `subscriber_priority` | `boolean` | `accounts:write` | Channels the account subscribes to (more channel points) first |
 | `prediction_history` | `boolean` | `accounts:write` | Keep every prediction seen, bet on or not, for `GET /api/predictions/export` |
+| `prediction_details` | `boolean` | `accounts:write` | With `prediction_history`: also keep, for each prediction, its numbers over time, the balances around the bet, the settings and the checks at decision time, the planned and real times and the category (`GET /api/predictions/export`) |
+| `prediction_retention` | `HistoryRetention \| null` | `accounts:write` | Optional: how long this account's predictions are kept. Without one, as long as the Journal (`history_retention`) |
 | `follows` | `FollowsSettingsType` | `accounts:write` | Followed channels filling a free slot |
 | `follow_sync` | `FollowSyncSettingsType` | `accounts:write` | “Add the channels I follow”: the channels the account follows join `streamers` by themselves |
 
@@ -1301,6 +1339,7 @@ A Kick category.
 | `enabled` | `boolean` | `accounts:write` | Watched or not |
 | `predictions` | `PredictionSettingsType` | `accounts:write`, + `points:write` to turn on or change while on | Betting on its predictions |
 | `milestones` | `Array<MilestoneType>` | `accounts:write` | Points goals that lower its priority or notify once reached |
+| `virtual_strategies` | `Array<VirtualStrategyType>` | `accounts:write` | Strategies tried on its predictions with virtual channel points, 5 at most; their results are `virtual_results` in the snapshot |
 
 #### `PredictionSettingsType`
 
@@ -1316,8 +1355,36 @@ A Kick category.
 | `timing_percent` | `number` | `accounts:write` | With `PERCENT`: how much of the voting time has passed, in percent |
 | `stealth` | `boolean` | `accounts:write` | Never bet more than the current top bettor |
 | `percentage_gap` | `number` | `accounts:write` | With `SMART`: the gap, in percent, under which it takes the best odds rather than the side with the most points |
-| `min_bettors` | `number` | `accounts:write` | With `SMART`: the fewest bettors before it bets |
+| `min_bettors` | `number` | `accounts:write` | With `SMART` and `RULES`: the fewest bettors before it bets |
+| `min_elapsed_seconds` | `number` | `accounts:write` | With `WHEN_READY`: no bet before this many seconds of voting, up to 3600 (60 by default) |
+| `outcome_title` | `string` | `accounts:write` | With `OUTCOME_TITLE`: the whole title of the outcome to bet on, upper or lower case alike |
+| `title_filter` | `string` | `accounts:write` | Bet only on predictions whose title contains it; empty for all |
+| `rules` | `Array<BetRuleType>` | `accounts:write` | With `RULES`: the betting table, 20 lines at most, read from the first |
+| `min_odds` | `number` | `accounts:write` | Optional: the odds the bet must leave once placed; the stake is cut to keep them |
+| `min_odds_enabled` | `boolean` | `accounts:write` | Optional, `true` when left out: `false` keeps `min_odds` without using it |
+| `loss_limit` | `number \| null` | `accounts:write` | Optional: the most channel points this app's bets may lose on the channel, from 10. A stake is cut to what is left, and betting stops there once nothing is (`bet_loss` in the snapshot), until `RESUME_BETTING`. Left out, the channel keeps the limit it has; `null` removes it |
+| `loss_limit_enabled` | `boolean` | `accounts:write` | Optional, `true` when left out with a `loss_limit`: `false` keeps the limit without using it, and what was lost counts from 0 once it is back on |
 | `filter` | `BetFilterType` | `accounts:write` | Optional: a condition the prediction must meet |
+| `filter_enabled` | `boolean` | `accounts:write` | Optional, `true` when left out: `false` keeps `filter` without using it |
+
+#### `BetRuleType`
+
+| Field | Type | Permission | Meaning |
+|---|---|---|---|
+| `when` | `RuleShare` | `accounts:write` | `AT_MOST`: the side with the fewest channel points holds at most `share`; `AT_LEAST`: the side with the most holds at least `share`. The bet goes on that side |
+| `share` | `number` | `accounts:write` | Its share of all the channel points staked, in percent |
+| `stake` | `number` | `accounts:write` | The stake, in percent of the balance, from 0.1 to 100 by tenths |
+| `max_points` | `number` | `accounts:write` | Optional: the most channel points this line stakes, from 10 |
+| `chance` | `number` | `accounts:write` | Optional: how often the line bets when it fits, from 1 to 99 percent, drawn once per prediction |
+
+#### `VirtualStrategyType`
+
+| Field | Type | Permission | Meaning |
+|---|---|---|---|
+| `id` | `string` | `accounts:write` | Its own id, 40 characters at most, the only one of the account (else `INVALID_REQUEST`), kept for its results to follow it |
+| `name` | `string` | `accounts:write` | Its name, 1 to 40 characters |
+| `balance` | `number` | `accounts:write` | The virtual channel points it starts with, from 100 to 100000000 |
+| `predictions` | `PredictionSettingsType` | `accounts:write` | How it bets. No real channel point is ever spent. `loss_limit` is refused, unless its switch is off: its own balance is its limit |
 
 #### `BetFilterType`
 
@@ -1384,8 +1451,9 @@ changed on one of these channels stays.
 | `IgnoredKind` | `CAMPAIGN`, `DROP` |
 | `PointsRule` | `GOAL`, `SUBSCRIBED`, `LIST_ORDER`, `MILESTONE_REACHED` |
 | `FollowSyncInterval` | `MINUTES30`, `HOURS1`, `HOURS6`, `HOURS24` |
-| `Strategy` | `SMART`, `MOST_VOTED`, `HIGH_ODDS`, `PERCENTAGE`, `SMART_MONEY`, `NUMBER1`, `NUMBER2`, `NUMBER3`, `NUMBER4` |
-| `BetTiming` | `AT_OPEN`, `BEFORE_CLOSE`, `PERCENT` |
+| `Strategy` | `SMART`, `MOST_VOTED`, `HIGH_ODDS`, `PERCENTAGE`, `SMART_MONEY`, `NUMBER1`, `NUMBER2`, `NUMBER3`, `NUMBER4`, `OUTCOME_TITLE`, `RULES` |
+| `BetTiming` | `AT_OPEN`, `BEFORE_CLOSE`, `PERCENT`, `WHEN_READY` |
+| `RuleShare` | `AT_MOST`, `AT_LEAST` |
 | `FilterBy` | `TOTAL_USERS`, `TOTAL_POINTS`, `ODDS`, `ODDS_PERCENTAGE`, `PERCENTAGE_USERS`, `DECISION_USERS`, `DECISION_POINTS` |
 | `FilterOp` | `GT`, `LT`, `GTE`, `LTE` |
 | `LocalApiReach` | `THIS_COMPUTER`, `LOCAL_NETWORK` |

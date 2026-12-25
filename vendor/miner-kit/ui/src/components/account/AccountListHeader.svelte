@@ -3,7 +3,7 @@
   import { refreshInventory } from "../../lib/accounts/refresh.utils";
   import { t } from "../../lib/i18n/i18n.svelte";
   import { ticker } from "../../lib/state/ticker.svelte";
-  import { strong } from "../../lib/text.utils";
+  import { strong, type TextLinkType } from "../../lib/text.utils";
   import { relativeTime } from "../../lib/time/time.utils";
   import PageHeader from "../ui/PageHeader.svelte";
   import RefreshButton from "../ui/RefreshButton.svelte";
@@ -13,9 +13,10 @@
     account: AccountSnapshotType;
     readAt: string | undefined;
     intro?: string;
+    introLinks?: TextLinkType[];
   };
 
-  let { account, readAt, intro }: AccountListHeaderPropsType = $props();
+  let { account, readAt, intro, introLinks }: AccountListHeaderPropsType = $props();
 
   // ! The core's clock may run ahead of this browser's: a read already done never reads as to come.
   const readAgo = $derived(
@@ -29,7 +30,7 @@
   </span>
 {/snippet}
 
-<PageHeader {intro} meta={readAt ? readTime : undefined}>
+<PageHeader {intro} {introLinks} meta={readAt ? readTime : undefined}>
   {#snippet actions()}<RefreshButton
       label={t.common_refresh()}
       nextRefreshAt={account.next_inventory_refresh_at}

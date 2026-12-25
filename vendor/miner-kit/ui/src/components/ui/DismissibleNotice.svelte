@@ -4,7 +4,7 @@
   import type { AccountSettingsType } from "../../lib/bindings/AccountSettingsType";
   import type { NoticeKey } from "../../lib/bindings/NoticeKey";
   import { dismissNotice, noticeDismissed } from "../../lib/notices/notices.svelte";
-  import type { TextLinkType, TextPersonType } from "../../lib/text.utils";
+  import type { TextCategoryType, TextLinkType, TextPersonType } from "../../lib/text.utils";
   import Notice from "./Notice.svelte";
   import NoticeHelp from "./NoticeHelp.svelte";
   import type { NoticeTone } from "./ui.constants";
@@ -23,6 +23,7 @@
     text?: string;
     body?: Snippet;
     links?: TextLinkType[];
+    categories?: TextCategoryType[];
     people?: TextPersonType[];
     actions?: Snippet;
     help?: boolean;
@@ -37,6 +38,7 @@
     text,
     body,
     links,
+    categories,
     people,
     actions,
     help = false,
@@ -48,7 +50,7 @@
 </script>
 
 {#snippet shown(onclose?: () => void)}
-  <Notice {tone} {title} {text} {body} {links} {people} {actions} {onclose} />
+  <Notice {tone} {title} {text} {body} {links} {categories} {people} {actions} {onclose} />
 {/snippet}
 
 {#snippet again()}{@render shown()}{/snippet}

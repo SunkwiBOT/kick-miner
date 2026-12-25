@@ -22,23 +22,23 @@ const FOCUSABLE_TAGS: Record<string, true> = {
   TEXTAREA: true,
 };
 
-const MODULE_SELECTOR = "[data-slot='card'], [data-section]";
-// ! One item of a list (a campaign, a channel): ringed alone, never widened to its list's module.
-const ITEM_ATTRIBUTE = "data-spotlight-item";
+// ! One item of a list (a campaign, a channel, a switch) is ringed alone, never widened to its
+// list's module.
+const RINGED_SELECTOR = "[data-spotlight-item], [data-slot='card'], [data-section]";
 
 export const spotlightState = $state({ rect: null as SpotlightRectType | null, run: 0 });
 
 // ! The first target that resolves to something on screen: a string is a selector, a function
 // picks its own element (a row by its text, an ancestor of another target). The ring goes around
-// the whole module the user is sent to, title included, wherever in it the target sits (a
-// setting's row, a list, a group of switches), unless the target is one item of a list.
+// the whole module the user is sent to, title included, wherever in it the target sits, unless
+// the target is one item of a list, or sits in one.
 const resolve = (targets: readonly SpotlightTargetType[]): Element | null => {
   for (const target of targets) {
     const found = typeof target === "string" ? document.querySelector(target) : target();
     const box = found?.getBoundingClientRect();
 
     if (found && box && box.width > 0 && box.height > 0) {
-      return found.hasAttribute(ITEM_ATTRIBUTE) ? found : (found.closest(MODULE_SELECTOR) ?? found);
+      return found.closest(RINGED_SELECTOR) ?? found;
     }
   }
 

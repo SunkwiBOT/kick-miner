@@ -9,6 +9,7 @@
   import type { AccountSnapshotType } from "../../lib/bindings/AccountSnapshotType";
   import type { ChannelType } from "../../lib/bindings/ChannelType";
   import type { FarmRowType } from "../../lib/bindings/FarmRowType";
+  import { dropsSwitches, setupSwitches } from "../../lib/accounts/account-switches";
   import { farmSwitches, farmsCampaigns, farmsPoints } from "../../lib/accounts/farm-switches";
   import type { StreamerSettingsType } from "../../lib/bindings/StreamerSettingsType";
   import {
@@ -19,11 +20,12 @@
   import { t } from "../../lib/i18n/i18n.svelte";
   import { saveAccountSettings } from "../../lib/state/account-settings.svelte";
   import { ownsChannel } from "../../lib/accounts/own-channel";
+  import { PLATFORM_FARM_SWITCHES } from "../../platform/account-switches";
   import { PLATFORM_SETUP_STREAMERS_SWITCH as setupSwitch } from "../../platform/accounts";
   import { account as accountOf, app } from "../../lib/state/app.svelte";
   import { ToastKind } from "../../lib/state/state.constants";
   import { toast } from "../../lib/state/toasts";
-  import { personMarker, strong } from "../../lib/text.utils";
+  import { personMarker, strong, withoutLinks } from "../../lib/text.utils";
   import AvatarStack from "../ui/AvatarStack.svelte";
   import { AvatarSize } from "../ui/picture.constants";
   import FormField from "../ui/FormField.svelte";
@@ -31,6 +33,7 @@
   import Select from "../ui/Select.svelte";
   import Setting from "../ui/Setting.svelte";
   import { MenuAlign } from "../ui/menu.constants";
+  import { stepTop } from "../ui/step-top.svelte";
   import SetupActions from "./SetupActions.svelte";
   import MiningOrderList from "../account/drops/MiningOrderList.svelte";
   import SetupStepper from "./SetupStepper.svelte";
@@ -98,11 +101,10 @@
 
   const base = $derived(sourceAccount?.settings ?? accounts[0].settings);
 
-  // ! The master switches as the wizard shows them, by `FarmSwitchType.key`; each one not picked yet
-  // reads the base settings (all on for a new account).
+  // ! The switches as the wizard shows them (`setupSwitches`), by their key; each one not picked yet
+  // reads the base settings.
   let pickedSwitches = $state<Record<string, boolean>>({});
   let pickedOrder = $state<FarmRowType[] | null>(null);
-  let pickedAutoClaim = $state<boolean | null>(null);
   let pickedStreamers = $state<StreamerSettingsType[] | null>(null);
   let streamersStep = $state<ReturnType<typeof SetupStreamersStep>>();
 
@@ -110,14 +112,13 @@
   const switched = $derived.by((): AccountSettingsType => {
     const settings = $state.snapshot(base);
 
-    for (const farmSwitch of farmSwitches()) {
-      farmSwitch.set(settings, pickedSwitches[farmSwitch.key] ?? farmSwitch.on(base));
+    for (const one of setupSwitches()) {
+      one.set(settings, pickedSwitches[one.key] ?? one.on(base));
     }
 
     return settings;
   });
   const farmRows = $derived(pickedOrder ?? base.farm.rows);
-  const autoClaim = $derived(pickedAutoClaim ?? base.drops.auto_claim);
   const streamers = $derived(pickedStreamers ?? base.channel_points.streamers);
   const hides = setupSwitch?.hides;
   const listed = $derived(hides ? streamers.filter((s) => !hides(s.login)) : streamers);
@@ -134,9 +135,8 @@
     a.length === b.length && a.every((item, index) => item.login === b[index].login);
 
   const customized = $derived(
-    farmSwitches().some((farmSwitch) => farmSwitch.on(switched) !== farmSwitch.on(base)) ||
+    setupSwitches().some((one) => one.on(switched) !== one.on(base)) ||
       !sameFarmRows(farmRows, base.farm.rows) ||
-      autoClaim !== base.drops.auto_claim ||
       !sameLogins(streamers, base.channel_points.streamers),
   );
 
@@ -158,7 +158,6 @@
     source = value;
     pickedSwitches = {};
     pickedOrder = null;
-    pickedAutoClaim = null;
     pickedStreamers = null;
   };
 
@@ -212,7 +211,6 @@
     const picked = {
       switched: $state.snapshot(switched),
       farmRows: $state.snapshot(farmRows),
-      autoClaim,
       streamers: $state.snapshot(streamers),
       switchOn,
     };
@@ -231,21 +229,26 @@
     // ! Each account keeps its own proxy (already its batch's, for one
     // just imported; its own, for one re-logged-in or re-imported): the
     // wizard never has a proxy step of its own, see `ImportTokensDialog`
-    // for where a token import's batch proxy is chosen instead.
+    // for where a token import's batch proxy is chosen instead. Nor does it
+    // change how long an account keeps its predictions: a shorter time would
+    // erase those it recorded.
     const settingsFor = (subject: AccountSnapshotType): AccountSettingsType => {
       const subjectBase = $state.snapshot(sourceAccount?.settings ?? subject.settings);
 
       const settings: AccountSettingsType = {
         ...subjectBase,
         farm: { ...subjectBase.farm, rows: picked.farmRows },
-        drops: { ...subjectBase.drops, auto_claim: picked.autoClaim },
-        channel_points: { ...subjectBase.channel_points, streamers: streamersFor(subject) },
+        channel_points: {
+          ...subjectBase.channel_points,
+          prediction_retention: subject.settings.channel_points.prediction_retention,
+          streamers: streamersFor(subject),
+        },
         proxy: subject.settings.proxy,
         enabled: end === SetupEnd.START,
       };
 
-      for (const farmSwitch of farmSwitches()) {
-        farmSwitch.set(settings, farmSwitch.on(picked.switched));
+      for (const one of setupSwitches()) {
+        one.set(settings, one.on(picked.switched));
       }
 
       return settings;
@@ -273,8 +276,20 @@
   </div>
 {/snippet}
 
+{#snippet setupChoice(key: string, title: string, hint: string)}
+  <div data-setup-switch={key}>
+    <Setting
+      {title}
+      description={hint}
+      checked={setupSwitches().some((one) => one.key === key && one.on(switched))}
+      disabled={false}
+      onchange={(on) => (pickedSwitches = { ...pickedSwitches, [key]: on })}
+    />
+  </div>
+{/snippet}
+
 {#if accounts.length > 0}
-  <div class="flex flex-col gap-5">
+  <div class="flex flex-col gap-5" {@attach stepTop(() => step)}>
     <p class="flex items-center gap-2 text-hint text-muted-foreground">
       {#if accounts.length === 1}
         <RichText
@@ -320,16 +335,11 @@
         t.login_setup_farm_hint({ count: accounts.length }),
       )}
       <div class="flex flex-col divide-y rounded-lg border px-3" data-setup-switches>
-        {#each farmSwitches() as farmSwitch (farmSwitch.key)}
-          <div data-setup-switch={farmSwitch.key}>
-            <Setting
-              title={farmSwitch.label()}
-              description={farmSwitch.hint()}
-              checked={farmSwitch.on(switched)}
-              disabled={false}
-              onchange={(on) => (pickedSwitches = { ...pickedSwitches, [farmSwitch.key]: on })}
-            />
-          </div>
+        {#each farmSwitches() as { key, label, hint, links } (key)}
+          {@render setupChoice(key, label(), withoutLinks(hint(), links?.("") ?? []))}
+        {/each}
+        {#each PLATFORM_FARM_SWITCHES as { key, title, hint } (key)}
+          {@render setupChoice(key, title(), hint())}
         {/each}
       </div>
     {:else if step === SetupStep.DROPS}
@@ -339,15 +349,18 @@
       )}
       <div class="flex flex-col gap-2">
         <p class="text-hint text-muted-foreground">{t.farm_order_hint()}</p>
-        <MiningOrderList order={farmRows} onchange={(order) => (pickedOrder = order)} />
+        <MiningOrderList
+          order={farmRows}
+          masters={switched.farm.masters}
+          onchange={(order) => (pickedOrder = order)}
+          onmaster={() => goTo(steps.indexOf(SetupStep.FARM))}
+        />
       </div>
-      <Setting
-        title={t.account_drops_auto_claim()}
-        description={t.drops_auto_claim_hint()}
-        checked={autoClaim}
-        disabled={false}
-        onchange={(value) => (pickedAutoClaim = value)}
-      />
+      <div class="flex flex-col divide-y rounded-lg border px-3">
+        {#each dropsSwitches() as { key, title, hint } (key)}
+          {@render setupChoice(key, title(), hint())}
+        {/each}
+      </div>
     {:else if step === SetupStep.STREAMERS}
       {@render stepTitle(
         t.login_setup_streamers_title(),
@@ -380,13 +393,7 @@
       <p class="text-hint text-muted-foreground">
         {t.login_setup_later_hint({ count: accounts.length })}
       </p>
-      <SetupSummary
-        source={sourceAccount}
-        settings={switched}
-        {farmRows}
-        {autoClaim}
-        streamers={listed}
-      />
+      <SetupSummary source={sourceAccount} settings={switched} {farmRows} streamers={listed} />
       {#if farmsPoints(switched) && listed.length > 0}
         <NameList kind={NameListKind.WRAP} class="gap-x-4 gap-y-2 text-hint">
           {#each listed as streamer (streamer.login)}

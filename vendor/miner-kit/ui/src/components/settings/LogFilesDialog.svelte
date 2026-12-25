@@ -1,8 +1,9 @@
 <script lang="ts">
   import { Skeleton } from "$lib/components/ui/skeleton";
   import { downloadLogFile, fetchLogFiles } from "../../lib/api/log-files";
+  import type { ErrorApiMessage } from "../../lib/bindings/ErrorApiMessage";
   import type { LogFileType } from "../../lib/bindings/LogFileType";
-  import { describeError } from "../../lib/errors/errors.utils";
+  import { toApiError } from "../../lib/errors/errors.utils";
   import { byteSize } from "../../lib/format.utils";
   import { t } from "../../lib/i18n/i18n.svelte";
   import { IconName } from "../../lib/icons.constants";
@@ -10,7 +11,7 @@
   import { formatShortDateTime } from "../../lib/time/time.utils";
   import Dialog from "../ui/Dialog.svelte";
   import EmptyState from "../ui/EmptyState.svelte";
-  import RetryButton from "../ui/RetryButton.svelte";
+  import FailedState from "../ui/FailedState.svelte";
   import RichText from "../ui/RichText.svelte";
   import Part from "../ui/Part.svelte";
   import Parts from "../ui/Parts.svelte";
@@ -22,7 +23,7 @@
   let { open, onclose }: LogFilesDialogPropsType = $props();
 
   let files = $state<LogFileType[] | null>(null);
-  let problem = $state<string | null>(null);
+  let problem = $state<ErrorApiMessage | null>(null);
   let attempt = $state(0);
 
   // ! Read again at each opening: the newest file grows and a new day starts a new one.
@@ -37,7 +38,7 @@
     problem = null;
     fetchLogFiles().then(
       (list) => (files = list),
-      (e: unknown) => (problem = describeError(e)),
+      (e: unknown) => (problem = toApiError(e).code),
     );
   });
 </script>
@@ -54,9 +55,7 @@
 >
   <p class="text-hint text-muted-foreground">{t.logs_files_text()}</p>
   {#if problem}
-    <EmptyState title={t.logs_files_failed()} text={problem} icon={IconName.ALERT}>
-      {#snippet action()}<RetryButton onclick={() => (attempt += 1)} />{/snippet}
-    </EmptyState>
+    <FailedState title={t.logs_files_failed()} code={problem} onretry={() => (attempt += 1)} />
   {:else if files === null}
     <ul class="flex flex-col divide-y" aria-hidden="true">
       {#each { length: 3 }, index (index)}

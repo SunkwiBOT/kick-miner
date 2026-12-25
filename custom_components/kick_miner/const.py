@@ -13,7 +13,8 @@ MINER_MANUFACTURER: Final = "Sunkwi"
 MINER_MODEL: Final = "Kick Miner"
 ACCOUNT_MANUFACTURER: Final = "Kick"
 ACCOUNT_MODEL: Final = "Kick account"
-RELEASES_URL: Final = "https://github.com/SunkwiBOT/kick-miner/releases"
+REPOSITORY_URL: Final = "https://github.com/SunkwiBOT/kick-miner"
+RELEASES_URL: Final = f"{REPOSITORY_URL}/releases"
 
 INSTALL_KIND_HOME_ASSISTANT: Final = "home-assistant"
 
@@ -46,8 +47,8 @@ ATTR_ACCOUNT: Final = "account"
 ATTR_DURATION: Final = "duration"
 ATTR_DROP_ID: Final = "drop_id"
 
-# ! Every `EventKind` Kick Miner's local API can send (`miner-core/src/events.rs`'s
-# `EventKind::ALL`), mirrored here the same way `DEVICE_TRIGGER_TYPES` already is.
+# ! Every `EventKind` Kick Miner's local API can send (`EventKind::ALL` in its
+# `miner-core/src/events.rs`).
 ALL_EVENT_KINDS: Final = (
     "INFO",
     "ERROR",
@@ -67,6 +68,7 @@ ALL_EVENT_KINDS: Final = (
     "PREDICTION_PLACED",
     "PREDICTION_SKIPPED",
     "PREDICTION_RESULT",
+    "BETTING_STOPPED",
     "CHAT_MENTION",
     "STREAM_ONLINE",
     "STREAM_OFFLINE",
@@ -148,6 +150,7 @@ DEVICE_TRIGGER_TYPES: Final = (
     "level_up",
     "prediction_won",
     "prediction_lost",
+    "betting_stopped",
     "session_expired",
     "stream_online",
 )

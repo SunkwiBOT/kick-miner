@@ -1,25 +1,32 @@
 import { accountName } from "../accounts/account-name";
-import { type RedeemedRewardType, redeemedReward } from "../../platform/events";
 import type { AccountSnapshotType } from "../bindings/AccountSnapshotType";
 import type { MinerKind } from "../bindings/MinerKind";
 import type { MinerEventType } from "../bindings/MinerEventType";
 import { StopReason } from "../bindings/StopReason";
 import { t } from "../i18n/i18n.svelte";
+import { campaignsOf } from "../catalogue/catalogue.svelte";
+import { campaignPicture, eventGame, tilePicture } from "../catalogue/campaign-picture.utils";
 import {
-  type EventPictureType,
-  eventCampaignArt,
-  eventGame,
-} from "../catalogue/campaign-picture.utils";
-import { escapeEmphasis, strong, type TextCategoryType } from "../text.utils";
-import { type EventTextType, eventText } from "./event-text.utils";
+  escapeEmphasis,
+  personMarker,
+  picturedName,
+  plainSentence,
+  type SentenceType,
+  type TextCategoryType,
+  type TextPersonType,
+} from "../text.utils";
+import { eventText } from "./event-text.utils";
 
-const STOP_REASONS: Record<StopReason, (next: string) => string> = {
+// ! `next`: the channel or the campaign watched instead, by its name; `named` marks it.
+type StopTextType = (next: string, named: (name: string) => string) => string;
+
+const STOP_REASONS: Record<StopReason, StopTextType> = {
   [StopReason.STREAM_ENDED]: () => t.ev_stop_stream_ended(),
   [StopReason.STREAM_RESTARTED]: () => t.ev_stop_stream_restarted(),
   [StopReason.LEFT_CATEGORY]: () => t.ev_stop_left_category(),
   [StopReason.LEFT_LIVE_CHANNELS]: () => t.ev_stop_left_live_channels(),
-  [StopReason.LISTED_LIVE]: (next) => t.ev_stop_listed_live({ next: strong(next) }),
-  [StopReason.COMES_FIRST]: (next) => t.ev_stop_comes_first({ next: strong(next) }),
+  [StopReason.LISTED_LIVE]: (next, named) => t.ev_stop_listed_live({ next: named(next) }),
+  [StopReason.COMES_FIRST]: (next, named) => t.ev_stop_comes_first({ next: named(next) }),
   [StopReason.LEFT_ORDER]: () => t.ev_stop_left_order(),
   [StopReason.SET_ASIDE]: () => t.ev_stop_set_aside(),
   [StopReason.NO_LIVE_CHANNEL]: () => t.ev_stop_no_live_channel(),
@@ -31,15 +38,51 @@ const STOP_REASONS: Record<StopReason, (next: string) => string> = {
   [StopReason.STOPPED]: () => t.ev_stop_stopped(),
 };
 
+const stopSentence = (
+  { context }: MinerEventType,
+  reason: StopReason,
+  owner: AccountSnapshotType | undefined,
+): SentenceType => {
+  const people: TextPersonType[] = [];
+  const categories: TextCategoryType[] = [];
+
+  // ! The engine tells what comes next by its name: its picture is the one of the account's own
+  // channel or campaign of that name.
+  const named = (name: string): string => {
+    const channel =
+      reason === StopReason.LISTED_LIVE
+        ? owner?.streamers.find((view) => view.channel?.display_name === name)?.channel
+        : undefined;
+
+    if (channel) {
+      return personMarker(
+        people.push({ name, avatar: channel.avatar_url, channel: channel.login }) - 1,
+      );
+    }
+
+    const campaign =
+      reason === StopReason.COMES_FIRST && owner
+        ? campaignsOf(owner).find((item) => item.name === name)
+        : undefined;
+
+    return picturedName(name, tilePicture(campaign && campaignPicture(campaign)), categories);
+  };
+
+  return { text: STOP_REASONS[reason](context.next ?? "", named), links: [], people, categories };
+};
+
 // ! The parts of an event's detail line, split by « · » where shown (`Parts`).
-export const eventDetail = (event: MinerEventType): string[] => {
+export const eventDetail = (
+  event: MinerEventType,
+  owner: AccountSnapshotType | undefined,
+): SentenceType[] => {
   const reason = event.context.stop_reason;
 
   if (reason) {
-    return [STOP_REASONS[reason](event.context.next ?? "")];
+    return [stopSentence(event, reason, owner)];
   }
 
-  return event.detail ? [escapeEmphasis(event.detail)] : [];
+  return event.detail ? [plainSentence(escapeEmphasis(event.detail))] : [];
 };
 
 export type HistoryViewType = {
@@ -47,10 +90,8 @@ export type HistoryViewType = {
   accountName: string;
   login: string | undefined;
   miner: MinerKind | undefined;
-  sentence: EventTextType;
-  reward: RedeemedRewardType | null;
-  detail: string[];
-  picture: EventPictureType | null;
+  sentence: SentenceType;
+  detail: SentenceType[];
   game: TextCategoryType | null;
 };
 
@@ -66,9 +107,7 @@ export const historyView = (
     login: event.context.channel,
     miner: event.context.miner,
     sentence: eventText(event, { channelShown: true, linked: true, gameShown: true }),
-    reward: redeemedReward(event),
-    detail: eventDetail(event),
-    picture: eventCampaignArt(event),
+    detail: eventDetail(event, owner),
     game: eventGame(event),
   };
 };

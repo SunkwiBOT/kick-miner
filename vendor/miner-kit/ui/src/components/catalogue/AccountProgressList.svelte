@@ -79,7 +79,7 @@
     <SearchNoResult shown={shown.length === 0} {query} />
   {/if}
   <ul
-    class="flex max-h-104 flex-col divide-y overflow-y-auto rounded-lg border"
+    class="flex max-h-[min(26rem,50dvh)] flex-col divide-y overflow-y-auto rounded-lg border"
     {@attach edgeFade}
     {@attach overscrollWhenScrollable}
     hidden={shown.length === 0}

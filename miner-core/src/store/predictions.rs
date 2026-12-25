@@ -1,4 +1,5 @@
 use jiff::Timestamp;
+use miner_kit::predictions::journal::{self, JournalPredictionCursor, JournalPredictionsPage};
 use miner_kit::predictions::store::{self as history, PredictionBet, PredictionExportFilter};
 use miner_kit::predictions::{BetResult, PredictionEvent, PredictionRecord, Skip};
 
@@ -75,7 +76,41 @@ impl Store {
         Ok(history::read(self, filter, limit)?)
     }
 
-    pub fn prune_predictions(&self, cutoff: Timestamp) -> Result<usize> {
-        self.delete_in_batches(history::PRUNE_SQL, &cutoff.as_millisecond())
+    pub fn journal_predictions(
+        &self,
+        account_ids: Option<&[String]>,
+        before: Option<JournalPredictionCursor>,
+        limit: usize,
+    ) -> Result<JournalPredictionsPage> {
+        Ok(journal::page(self, account_ids, before, limit)?)
+    }
+
+    // ! `own`: the accounts that keep their predictions for a time of their own, `None` for ever.
+    pub fn prune_predictions(
+        &self,
+        cutoff: Option<Timestamp>,
+        own: &[(String, Option<Timestamp>)],
+    ) -> Result<usize> {
+        let mut deleted = 0;
+
+        for (account_id, cutoff) in own {
+            if let Some(cutoff) = cutoff {
+                deleted += self.delete_in_batches(
+                    history::PRUNE_ACCOUNT_SQL,
+                    &cutoff.as_millisecond(),
+                    &[account_id],
+                )?;
+            }
+        }
+
+        if let Some(cutoff) = cutoff {
+            let kept: Vec<&str> = own.iter().map(|(id, _)| id.as_str()).collect();
+            let kept = serde_json::Value::from(kept).to_string();
+
+            deleted +=
+                self.delete_in_batches(history::PRUNE_SQL, &cutoff.as_millisecond(), &[&kept])?;
+        }
+
+        Ok(deleted)
     }
 }

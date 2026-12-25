@@ -101,6 +101,17 @@ commands! {
             account_id: String,
             enabled: bool,
         },
+        // ! Betting stopped at its loss limit goes on, its count from nothing.
+        ResumeBetting {
+            account_id: String,
+            login: String,
+        },
+        // ! A virtual strategy starts again from its first balance, its bets forgotten.
+        RestartVirtualStrategy {
+            account_id: String,
+            login: String,
+            strategy_id: String,
+        },
         // ! Closes a tip for that account for good: only its « ? » shows it again.
         DismissNotice {
             account_id: String,
@@ -153,6 +164,21 @@ impl std::fmt::Debug for Command {
                 .debug_struct("SetAccountSettings")
                 .field("account_id", account_id)
                 .finish_non_exhaustive(),
+            Self::ResumeBetting { account_id, login } => f
+                .debug_struct("ResumeBetting")
+                .field("account_id", account_id)
+                .field("login", login)
+                .finish(),
+            Self::RestartVirtualStrategy {
+                account_id,
+                login,
+                strategy_id,
+            } => f
+                .debug_struct("RestartVirtualStrategy")
+                .field("account_id", account_id)
+                .field("login", login)
+                .field("strategy_id", strategy_id)
+                .finish(),
             Self::ReorderAccounts { account_ids } => f
                 .debug_struct("ReorderAccounts")
                 .field("account_ids", account_ids)

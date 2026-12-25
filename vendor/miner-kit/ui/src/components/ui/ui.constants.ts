@@ -1,4 +1,5 @@
 import { IconName } from "../../lib/icons.constants";
+import { INLINE_PICTURE_HEIGHT_CLASSES } from "./picture.constants";
 
 export enum BalanceAlign {
   START = "START",
@@ -117,11 +118,19 @@ export const INLINE_PICTURE_CLASSES =
 // main text's in a grey one (`--value-weight`, `--value-color`, values.css).
 export const VALUE_CLASSES = "font-(--value-weight) [color:var(--value-color,currentColor)]";
 
+// ! The platform's points icon: the link colour, its text's where that text has a tone of its own
+// (`--points-icon-color`, values.css).
+export const POINTS_ICON_CLASSES = `${INLINE_PICTURE_HEIGHT_CLASSES} aspect-square w-auto [color:var(--points-icon-color,var(--color-link))]`;
+
 export const TILE_CLASSES = "flex min-w-0 items-center gap-2.5 rounded-lg border p-2";
 
 // ! The whole tile is the link: hovering anywhere on it lights its title like any in-app link.
 export const TILE_INTERACTIVE_CLASSES =
   "group/link text-left transition-colors hover:bg-accent focus-visible:bg-accent";
+
+// ! A list that scrolls inside a window takes a part of the screen only: on a short one, what follows
+// it in the window still shows, so nobody misses it. `--window-list-height`: a list's own height.
+export const WINDOW_LIST_CLASSES = "max-h-[min(var(--window-list-height,20rem),30dvh)]";
 
 // ! A list row's hover and selected tints: one surface filling the whole row, edge to edge, with the
 // corners of the box it sits in, whatever its content's indent, so a nested row highlights like its

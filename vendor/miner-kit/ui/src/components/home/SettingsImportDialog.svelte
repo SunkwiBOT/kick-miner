@@ -1,10 +1,12 @@
 <script lang="ts">
   import { accountName } from "../../lib/accounts/account-name";
+  import { app } from "../../lib/state/app.svelte";
   import {
     planSettingsImport,
     SettingsFileProblem,
     type SettingsImportPlanType,
   } from "../../lib/accounts/settings-file";
+  import { settingsPartLabel } from "../../lib/accounts/settings-part-labels";
   import type { AccountSnapshotType } from "../../lib/bindings/AccountSnapshotType";
   import { listAll } from "../../lib/format.utils";
   import { t } from "../../lib/i18n/i18n.svelte";
@@ -34,6 +36,7 @@
   const PROBLEMS: Record<SettingsFileProblem, () => string> = {
     [SettingsFileProblem.NOT_JSON]: () => t.home_import_not_json(),
     [SettingsFileProblem.NOT_OURS]: () => t.home_import_not_ours(),
+    [SettingsFileProblem.DAMAGED]: () => t.home_import_damaged(),
   };
 
   let input = $state<HTMLInputElement>();
@@ -43,7 +46,7 @@
   let applying = $state(false);
 
   const plan = $derived<SettingsImportPlanType | null>(
-    text ? planSettingsImport(text, accounts) : null,
+    text && app.snapshot ? planSettingsImport(text, accounts, app.snapshot.new_streamer) : null,
   );
   const rows = $derived(plan && plan.problem === null ? plan.rows : []);
   const selected = $derived(
@@ -125,6 +128,13 @@
     {#if plan?.problem}
       <Notice tone={NoticeTone.DANGER} text={PROBLEMS[plan.problem]()} />
     {:else if plan}
+      <p class="text-muted-foreground" data-import-parts>
+        <RichText
+          text={t.home_import_parts({
+            parts: listAll(plan.parts.map((part) => strong(settingsPartLabel(part)))),
+          })}
+        />
+      </p>
       <CheckList
         items={rows.map((row) => ({
           value: row.account.id,

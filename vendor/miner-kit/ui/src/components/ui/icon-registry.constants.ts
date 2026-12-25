@@ -7,6 +7,7 @@ import AtSignIcon from "@lucide/svelte/icons/at-sign";
 import AwardIcon from "@lucide/svelte/icons/award";
 import BellIcon from "@lucide/svelte/icons/bell";
 import FunnelIcon from "@lucide/svelte/icons/funnel";
+import HeartIcon from "@lucide/svelte/icons/heart";
 import LightbulbIcon from "@lucide/svelte/icons/lightbulb";
 import BoldIcon from "@lucide/svelte/icons/bold";
 import CalendarIcon from "@lucide/svelte/icons/calendar";
@@ -79,6 +80,7 @@ import TimerIcon from "@lucide/svelte/icons/timer";
 import TrashIcon from "@lucide/svelte/icons/trash";
 import TriangleExclamationPointIcon from "@lucide/svelte/icons/triangle-exclamation-point";
 import TrophyIcon from "@lucide/svelte/icons/trophy";
+import ToggleLeftIcon from "@lucide/svelte/icons/toggle-left";
 import TvIcon from "@lucide/svelte/icons/tv";
 import UnderlineIcon from "@lucide/svelte/icons/underline";
 import UploadIcon from "@lucide/svelte/icons/upload";
@@ -89,6 +91,7 @@ import ZapIcon from "@lucide/svelte/icons/zap";
 import ZoomOutIcon from "@lucide/svelte/icons/zoom-out";
 
 import { IconName } from "../../lib/icons.constants";
+import { POINTS_DRAWING } from "../../platform/points-icon";
 
 // ! Typed from one per-icon module: importing the type from the package root
 // makes the type check load all ~4,500 icon declarations.
@@ -166,6 +169,7 @@ export const ICONS: Record<IconName, LucideIconType | IconDrawingType> = {
   [IconName.INFINITY]: InfinityIcon,
   [IconName.STAR]: StarIcon,
   [IconName.STAR_FILLED]: StarIcon,
+  [IconName.HEART_FILLED]: HeartIcon,
   [IconName.FLAME]: FlameIcon,
   [IconName.RADIO]: RadioIcon,
   [IconName.EYE_OFF]: EyeOffIcon,
@@ -173,6 +177,7 @@ export const ICONS: Record<IconName, LucideIconType | IconDrawingType> = {
   [IconName.LOG_IN]: LogInIcon,
   [IconName.CALENDAR]: CalendarIcon,
   [IconName.GRID]: LayoutGridIcon,
+  [IconName.SWITCH_OFF]: ToggleLeftIcon,
   [IconName.LIST]: ListIcon,
   [IconName.ELLIPSIS]: EllipsisIcon,
   [IconName.RIGHT]: ChevronRightIcon,
@@ -190,10 +195,7 @@ export const ICONS: Record<IconName, LucideIconType | IconDrawingType> = {
   // ! Apple's Control key glyph (⌃) is a caret.
   [IconName.CONTROL_KEY]: ChevronUpIcon,
   // ! Lucide has no brand logos and none of the platform's own glyphs: these few are drawn here, filled.
-  [IconName.CHANNEL_POINTS]: {
-    viewBox: "0 0 20 20",
-    path: "M10 6a4 4 0 0 1 4 4h-2a2 2 0 0 0-2-2V6zM2 10a8 8 0 1 1 16 0 8 8 0 0 1-16 0zm2 0a6 6 0 1 1 12 0 6 6 0 0 1-12 0z",
-  },
+  [IconName.CHANNEL_POINTS]: POINTS_DRAWING,
   [IconName.VIEWERS]: {
     viewBox: "0 0 24 24",
     path: "M6 8a6 6 0 1 1 7.025 5.913l.012.036A3 3 0 0 0 15.883 16H17a4 4 0 0 1 4 4v2h-2v-2a2 2 0 0 0-2-2h-1.117A5 5 0 0 1 12 16.15 5 5 0 0 1 8.117 18H7a2 2 0 0 0-2 2v2H3v-2a4 4 0 0 1 4-4h1.117a3 3 0 0 0 2.846-2.051l.012-.036A6.002 6.002 0 0 1 6 8Zm6 4a4 4 0 1 1 0-8 4 4 0 0 1 0 8Z",
@@ -241,7 +243,10 @@ export const ICONS: Record<IconName, LucideIconType | IconDrawingType> = {
   },
 };
 
-export const FILLED_ICONS: ReadonlySet<IconName> = new Set([IconName.STAR_FILLED]);
+export const FILLED_ICONS: ReadonlySet<IconName> = new Set([
+  IconName.STAR_FILLED,
+  IconName.HEART_FILLED,
+]);
 
 export const SPINNING_ICONS: ReadonlySet<IconName> = new Set([IconName.LOADER]);
 

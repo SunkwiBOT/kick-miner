@@ -28,6 +28,16 @@ impl Manager {
         blocking(move || history_page_from(&store, &query)).await
     }
 
+    pub async fn history_predictions(
+        &self,
+        query: &HistoryPredictionsQuery,
+    ) -> Result<JournalPredictionsPage> {
+        let store = self.store.clone();
+        let query = query.clone();
+
+        blocking(move || history_predictions_from(&store, &query)).await
+    }
+
     // ! Clamped against `history_retention` and a hard span cap, regardless
     // of what the caller asked for: the stats page and the per-streamer
     // curve never read more than one bounded period at a time.
@@ -174,8 +184,19 @@ impl Manager {
         let pruned = tokio::task::spawn_blocking(move || {
             if let Some(cutoff) = history_cutoff {
                 store.prune_history(cutoff)?;
-                store.prune_predictions(cutoff)?;
             }
+
+            let own: Vec<(String, Option<Timestamp>)> = store
+                .accounts()?
+                .into_iter()
+                .filter_map(|account| {
+                    let kept = account.settings.channel_points.prediction_retention?;
+
+                    Some((account.id, kept.max_age().map(|age| now - age)))
+                })
+                .collect();
+
+            store.prune_predictions(history_cutoff, &own)?;
 
             store.prune_requests(requests_cutoff)
         })

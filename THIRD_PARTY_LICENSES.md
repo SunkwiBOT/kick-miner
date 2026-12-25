@@ -43,7 +43,7 @@ built into the desktop app and the Docker image, and ships the fonts and the ico
 
 ## The author's artwork
 
-The app logo (`ui/public/app-mark.svg`, the PNG icons and favicons in `ui/public/`,
+The app logo (`ui/public/logo.svg`, the PNG pictures in `ui/public/`,
 `src-tauri/icons/`, `miner-core/assets/notify-test/logo.png`) and the logos of the
 author's other projects in `vendor/miner-kit/ui/src/lib/brands/logos/` (Twitch Alerts,
 Kick Alerts, Tickets, the DropsAlerts channel) are by the author, Sunkwi, and are under the project's MIT licence unless

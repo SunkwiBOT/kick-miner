@@ -1,6 +1,7 @@
 # Channel points
 
-Each account's channel list, its watch order, goals and followed channels.
+Each account's channel list, its watch order, goals, followed channels, bets on predictions and
+virtual strategies.
 
 ## The channel list
 
@@ -9,7 +10,7 @@ added through the search, imported from a list, another account or the channels 
 follows. Each channel of the list shows its place. An account never watches its own channel,
 where Kick credits neither channel points nor Drops.
 
-<img src="../media/en/channel-points.avif" alt="A channel found by search joins the list">
+<a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/channel-points.avif"><img src="../media/en/channel-points.avif" alt="A channel found by search joins the list"></a>
 
 ## Add the channels I follow
 
@@ -44,4 +45,37 @@ category or a title word excluded on the channel points side is skipped for the 
 ## Predictions
 
 “Bet on predictions”, in a channel's options, bets on that channel's predictions. Bets can lose
-channel points: keep the stake small.
+channel points: keep the stake small. With “Farm channel points” off, no bet is placed on any
+channel.
+
+<a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/predictions.avif"><img src="../media/en/predictions.avif" alt="A channel's betting options, its betting table, then its virtual strategies"></a>
+
+What you can set, channel by channel, all off by default:
+
+- **“Keep minimum odds after my bet”.** Your own bet lowers the odds. The stake is cut so that they
+  are at your minimum when the bet is placed, the bets of your other accounts counted in. The
+  bets of other people may still move them until voting ends.
+- **“Loss limit on this channel”.** The most the channel's bets can lose: a stake is cut to what is
+  left, the bets still open counted in, and betting stops once nothing is left. Wins bring the count
+  down, and only you turn betting back on: the losses then count from 0 again. A bet whose result
+  never came counts as lost.
+- **“My betting table”.** Each line gives a stake for a share of the channel points, with its own
+  maximum and an optional chance. ≤ bets on the side with the fewest channel points, ≥ on the
+  side with the most. The first line that fits places the bet, once the minimum of bettors is
+  reached. “Copy as text” shares the table, and “Paste a table” takes someone else's.
+- **“As soon as the conditions are met”**, in “When to bet”, bets after a minimum time, one minute by
+  default, once every condition is met. When voting ends without that, the Journal says why no bet
+  was placed.
+- **“The outcome with the chosen title”**, and “Only predictions whose title contains” your words.
+
+A bet under 10 channel points is never placed, nor one with nobody on another side: it could win
+nothing. Only “As soon as voting opens” still bets first, without a betting table.
+
+## Virtual strategies
+
+Up to 5 strategies per channel bet virtual channel points on its real predictions, side by side, in the
+channel's options. Each has its balance, stake, timing and conditions, and shows its net profit,
+ROI, win rate, maximum drawdown and why it last placed no bet. Its virtual stake counts in the
+odds it would have been paid, and it follows the rules of a real bet: none on a paused account, an
+excluded live or with “Farm channel points” off.
+No real channel point is ever spent, even with “Bet on predictions” off.

@@ -103,6 +103,7 @@
         {#if slot.points}
           <div class="col-start-2 @sm:col-start-auto">
             <PointsBalance
+              login={slot.channel.login}
               balance={slot.points.balance}
               earned={slot.points.earned_session}
               align={BalanceAlign.WRAP}

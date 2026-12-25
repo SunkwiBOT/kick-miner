@@ -23,7 +23,7 @@
   import { provideAddressTarget } from "../ui/address-target.svelte";
   import { ButtonSize, ButtonType, ButtonVariant } from "../ui/button.constants";
   import AccountSignIn from "./AccountSignIn.svelte";
-  import SiteBenefits from "./SiteBenefits.svelte";
+  import SiteAbout from "./SiteAbout.svelte";
 
   // ! The one site sign-in: the platform's first launch opens it by itself (`PLATFORM_WELCOME`),
   // the banner, the Settings and every other « Sign in » button open it (`app.accountDialog`).
@@ -104,20 +104,15 @@
 >
   <div class="flex items-start gap-3">
     <AppLogo class="size-12 shrink-0" />
-    <div class="flex min-w-0 flex-col gap-2 text-sm text-muted-foreground">
-      <p>
-        <RichText
-          text={welcoming && PLATFORM_WELCOME
-            ? PLATFORM_WELCOME.intro()
-            : t.account_sign_in_intro({ domain: strong(siteHost()) })}
-        />
-      </p>
-      <p data-account-site-role>
-        <RichText text={t.account_site_role({ domain: strong(siteHost()) })} />
-      </p>
-    </div>
+    <p class="min-w-0 text-sm text-muted-foreground">
+      <RichText
+        text={welcoming && PLATFORM_WELCOME
+          ? PLATFORM_WELCOME.intro()
+          : t.account_sign_in_intro({ domain: strong(siteHost()) })}
+      />
+    </p>
   </div>
-  <SiteBenefits />
+  <SiteAbout />
   <AccountSignIn {signIn} />
 
   {#snippet footer()}

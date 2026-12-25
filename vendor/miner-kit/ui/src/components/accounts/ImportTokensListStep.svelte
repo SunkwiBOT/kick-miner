@@ -24,6 +24,7 @@
   import RichText from "../ui/RichText.svelte";
   import TextButton from "../ui/TextButton.svelte";
   import { ButtonSize, ButtonType, ButtonVariant } from "../ui/button.constants";
+  import { WINDOW_LIST_CLASSES } from "../ui/ui.constants";
   import ImportTokenLine from "./ImportTokenLine.svelte";
   import { edgeFade } from "../ui/edge-fade.utils";
 
@@ -259,7 +260,10 @@
   </div>
 {:else}
   <ul
-    class="m-0 flex max-h-72 flex-col gap-1.5 overflow-y-auto rounded-lg border border-input bg-input/30 p-2"
+    class={cn(
+      "m-0 flex flex-col gap-1.5 overflow-y-auto rounded-lg border border-input bg-input/30 p-2",
+      WINDOW_LIST_CLASSES,
+    )}
     {@attach edgeFade}
     aria-label={t.import_tokens_title()}
     aria-busy={checking}

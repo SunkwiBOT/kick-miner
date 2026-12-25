@@ -8,6 +8,7 @@ impl Store {
         self.delete_in_batches(
             "DELETE FROM request WHERE id IN (SELECT id FROM request WHERE at < ?1 LIMIT ?2)",
             &cutoff.as_millisecond(),
+            &[],
         )
     }
 }

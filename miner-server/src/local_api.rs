@@ -91,7 +91,9 @@ pub fn route_callers(route: ApiRoute) -> Callers {
         // ! They reach any address the caller gives, from the miner's own
         // network position: an admin's call, like saving one.
         ApiRoute::NotificationsTest | ApiRoute::ProxyTest => Callers::Holding(Permission::Admin),
-        ApiRoute::History | ApiRoute::HistoryExport => Callers::Holding(Permission::LogsRead),
+        ApiRoute::History | ApiRoute::HistoryExport | ApiRoute::HistoryPredictions => {
+            Callers::Holding(Permission::LogsRead)
+        }
         ApiRoute::HistoryStats | ApiRoute::HistoryCurve | ApiRoute::PredictionsExport => {
             Callers::Holding(Permission::PointsRead)
         }
@@ -118,10 +120,13 @@ pub fn command_permission(command: &Command) -> Permission {
         | Command::PauseAllAccounts { .. }
         | Command::SetAccountMiningEnabled { .. }
         | Command::SetAccountNickname { .. }
+        | Command::RestartVirtualStrategy { .. }
         | Command::DismissNotice { .. }
         | Command::DisarmKickLogin {} => Permission::AccountsWrite,
         Command::RemoveAccount { .. } => Permission::AccountsDelete,
         Command::ClaimDrop { .. } => Permission::DropsWrite,
+        // ! It lets the account spend points by itself again.
+        Command::ResumeBetting { .. } => Permission::PointsWrite,
         Command::SetGlobalSettings { .. }
         | Command::CancelAccountSignIn {}
         | Command::SignOutAccount {}

@@ -28,7 +28,7 @@
   import LinkPair from "../ui/LinkPair.svelte";
   import LinkTwin from "../ui/LinkTwin.svelte";
   import LiveText from "../ui/LiveText.svelte";
-  import Notice from "../ui/Notice.svelte";
+  import AccountAlertNotice from "../account/AccountAlertNotice.svelte";
   import PauseControl from "../ui/PauseControl.svelte";
   import PointsBalance from "../ui/PointsBalance.svelte";
   import RichText from "../ui/RichText.svelte";
@@ -39,7 +39,7 @@
   import { MenuAlign } from "../ui/menu.constants";
   import { AvatarSize } from "../ui/picture.constants";
   import type { Sortable } from "../ui/sortable.svelte";
-  import { BalanceAlign, NoticeTone } from "../ui/ui.constants";
+  import { BalanceAlign } from "../ui/ui.constants";
   import AccountPickGrip from "./AccountPickGrip.svelte";
   import { fitHomeColumns } from "./home-list.utils";
 
@@ -160,7 +160,7 @@
                         <ChannelAvatar
                           url={slot.channel.avatar_url}
                           name={slot.channel.display_name}
-                          size={AvatarSize.MD}
+                          size={AvatarSize.LG}
                           live={slot.channel.live}
                         />
                       </LinkTwin>
@@ -171,6 +171,7 @@
                           size={LinkSize.SM}
                         />
                         {#if slot.points}<PointsBalance
+                            login={slot.channel.login}
                             balance={slot.points.balance}
                             earned={slot.points.earned_session}
                             align={BalanceAlign.START}
@@ -226,7 +227,7 @@
 
         {#if alert}
           <div class="col-span-full">
-            <Notice tone={NoticeTone.DANGER} text={alert} />
+            <AccountAlertNotice account={a} {alert} />
           </div>
         {/if}
         {#if !idle}

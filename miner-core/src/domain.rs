@@ -180,6 +180,11 @@ impl TimedDrop {
     pub fn earnable(&self, now: Timestamp, excluded: &[String]) -> bool {
         !self.complete() && self.minable(excluded) && self.ends_at > now
     }
+
+    // ! A watch moves it now.
+    fn open(&self, now: Timestamp, excluded: &[String]) -> bool {
+        !self.complete() && self.active_at(now) && self.minable(excluded)
+    }
 }
 
 // ! In rank order: "linked first" mines a known link, then an unknown one, then a known lack.
@@ -324,7 +329,7 @@ impl Campaign {
     ) -> Option<&TimedDrop> {
         self.drops
             .iter()
-            .filter(|d| !d.complete() && d.active_at(now) && d.minable(excluded))
+            .filter(|d| d.open(now, excluded))
             .min_by_key(|d| {
                 (
                     BenefitKind::rank_of(d.benefits.iter().map(|b| b.kind), priority),
@@ -332,6 +337,13 @@ impl Campaign {
                     d.id.clone(),
                 )
             })
+    }
+
+    // ! A watch now earns a reward of that kind: Kick counts it for every open reward at once.
+    pub fn leads_to(&self, kind: BenefitKind, now: Timestamp, excluded: &[String]) -> bool {
+        self.drops
+            .iter()
+            .any(|d| d.open(now, excluded) && d.benefits.iter().any(|b| b.kind == Some(kind)))
     }
 
     pub fn played(&self) -> impl Iterator<Item = &Category> {

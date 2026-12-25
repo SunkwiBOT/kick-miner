@@ -1,5 +1,7 @@
 <script lang="ts">
+  import { accountUnread } from "../../../lib/accounts/places.utils";
   import type { AccountSnapshotType } from "../../../lib/bindings/AccountSnapshotType";
+  import { PLATFORM_PLACES } from "../../../platform/page-views";
   import type { CampaignType } from "../../../lib/bindings/CampaignType";
   import type { RewardType } from "../../../lib/catalogue/campaign.utils";
   import { t } from "../../../lib/i18n/i18n.svelte";
@@ -94,7 +96,7 @@
     </p>
   {/if}
   {#if claimable.length === 0}
-    <EmptyState text={t.inventory_empty_claimable()} />
+    <EmptyState text={accountUnread(account, PLATFORM_PLACES) ?? t.inventory_empty_claimable()} />
   {:else}
     <List>
       {#each claimable as item (item.drop.id)}

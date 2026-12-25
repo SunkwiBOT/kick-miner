@@ -9,7 +9,7 @@ use serde_json::{json, Value};
 use url::Url;
 
 use super::clip::{clip, clip_line, clip_text, LineTarget};
-use super::format::{Line, Mark, Style};
+use super::format::{Line, Mark, Mention, Style};
 use super::{
     channel_name, heading, retry_after_header, seconds, Answer, Context, DiscordSettings, Error,
     Layout, Notice, Result, Shared, ATTACHMENT_SCHEME,
@@ -35,6 +35,8 @@ const CHANNEL_NAME_MAX: usize = 256;
 const DESCRIPTION_MAX: usize = 4096;
 const FOOTER_MAX: usize = 2048;
 const USERNAME_MAX: usize = 80;
+// ! Their text stays within a message's 2000 characters.
+const MENTIONS_MAX: usize = 80;
 const USERNAME_REFUSED: [&str; 6] = ["discord", "clyde", "@", "#", ":", "```"];
 const USERNAME_REFUSED_ALONE: [&str; 2] = ["everyone", "here"];
 const WEBHOOKS_PATH: &str = "/api/webhooks";
@@ -155,8 +157,68 @@ async fn answer(response: Response) -> Answer {
     }
 }
 
-// ! Names and chat messages come from other people: no mention may ping
-// anyone, whatever the text holds. One message speaks for one author.
+// ! Discord pings from a message's own text only, never from its embeds: the mentions of the user's
+// own lines, each once however many notices the message groups.
+fn mentions(notices: &[Notice]) -> Vec<&Mention> {
+    let mut called: Vec<&Mention> = Vec::new();
+
+    for notice in notices {
+        let line = match &notice.layout {
+            Layout::Line { line, .. } => Some(line),
+            Layout::Full => None,
+        };
+
+        for mention in notice
+            .mentions
+            .iter()
+            .chain(line.into_iter().flat_map(Line::mentions))
+        {
+            if !called.contains(&mention) && called.len() < MENTIONS_MAX {
+                called.push(mention);
+            }
+        }
+    }
+
+    called
+}
+
+pub(super) fn content(notices: &[Notice]) -> Option<String> {
+    let called = mentions(notices);
+
+    (!called.is_empty()).then(|| {
+        called
+            .iter()
+            .map(|mention| mention.to_string())
+            .collect::<Vec<_>>()
+            .join(" ")
+    })
+}
+
+// ! Names and chat messages come from other people: only what the user's own line calls may ping,
+// whatever the rest of the text holds.
+fn allowed_mentions(called: &[&Mention]) -> Value {
+    let ids = |id: fn(&Mention) -> Option<&str>| -> Vec<&str> {
+        called.iter().filter_map(|mention| id(mention)).collect()
+    };
+    let everyone = called
+        .iter()
+        .any(|mention| matches!(mention, Mention::Everyone | Mention::Here));
+    let parse: &[&str] = if everyone { &["everyone"] } else { &[] };
+
+    json!({
+        "parse": parse,
+        "roles": ids(|mention| match mention {
+            Mention::Role(id) => Some(id),
+            _ => None,
+        }),
+        "users": ids(|mention| match mention {
+            Mention::User(id) => Some(id),
+            _ => None,
+        }),
+    })
+}
+
+// ! One message speaks for one author.
 pub(super) fn payload<K: RequestKind>(
     shared: &Shared<K>,
     identity: bool,
@@ -167,8 +229,12 @@ pub(super) fn payload<K: RequestKind>(
     let mut payload = json!({
         "username": author.name,
         "embeds": embeds(shared, notices, attachment),
-        "allowed_mentions": {"parse": []},
+        "allowed_mentions": allowed_mentions(&mentions(notices)),
     });
+
+    if let Some(content) = content(notices) {
+        payload["content"] = Value::String(content);
+    }
 
     if let Some(avatar) = author.avatar {
         payload["avatar_url"] = Value::String(avatar);
@@ -472,6 +538,10 @@ impl<K: RequestKind> LineTarget for DiscordLine<'_, K> {
         }
     }
 
+    fn mention(&self, mention: &Mention) -> String {
+        mention.to_string()
+    }
+
     fn open<'a>(&self, mark: &'a Mark) -> Cow<'a, str> {
         match mark {
             Mark::Style(Style::CodeBlock) => Cow::Borrowed(CODE_BLOCK_OPEN),
@@ -499,7 +569,11 @@ fn line_text<K: RequestKind>(shared: &Shared<K>, notice: &Notice, line: &Line) -
         context: &notice.context,
     };
 
-    clip_line(&notice.shown_line(line), DESCRIPTION_MAX, &target)
+    clip_line(
+        &notice.shown_line(&line.below_its_mentions()),
+        DESCRIPTION_MAX,
+        &target,
+    )
 }
 
 fn full_embed<K: RequestKind>(

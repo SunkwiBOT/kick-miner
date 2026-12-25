@@ -55,6 +55,7 @@
     label={notice.title}
     title={notice.title}
     text={notice.text}
+    links={notice.links(account.id)}
     {actions}
     {help}
   />

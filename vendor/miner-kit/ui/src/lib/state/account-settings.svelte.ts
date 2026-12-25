@@ -1,3 +1,4 @@
+import type { PredictionSettingsType } from "../bindings/PredictionSettingsType";
 import { sendCommand } from "../api/client";
 import { PLATFORM_FARM_ROWS } from "../../platform/farm";
 import { followPinnedOnly, pinnedOnlyChanged } from "../accounts/farm.utils";
@@ -34,8 +35,22 @@ const serverOwned = (settings: AccountSettingsType): ServerOwnedType => ({
   dismissed_notices: settings.dismissed_notices,
 });
 
+// ! The core keeps a limit a write does not name: without one here, it is said to be removed.
+const withLimitSaid = <T extends { predictions: PredictionSettingsType }>(options: T): T => ({
+  ...options,
+  predictions: { ...options.predictions, loss_limit: options.predictions.loss_limit ?? null },
+});
+
 const withoutServerOwned = (settings: AccountSettingsType): AccountSettingsType => {
-  const rest = { ...settings };
+  const { channel_points: points } = settings;
+  const rest = {
+    ...settings,
+    channel_points: {
+      ...points,
+      streamers: points.streamers.map(withLimitSaid),
+      follow_sync: { ...points.follow_sync, options: withLimitSaid(points.follow_sync.options) },
+    },
+  };
 
   delete rest.paused_until;
   delete rest.dismissed_notices;

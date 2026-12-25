@@ -18,6 +18,7 @@ import {
   PLATFORM_STATE_VIEWS,
   platformFacetLabel,
 } from "../../platform/campaign-views";
+import { rewardPicture } from "../catalogue/campaign-picture.utils";
 import { minesCampaign } from "../catalogue/campaign-progress.utils";
 import { campaignNeedsLink, pinnedUnlinkedText } from "../../platform/campaigns";
 import { dropDone, dropNeedsSub, dropOwned, dropWatched } from "../../platform/drops";
@@ -26,12 +27,20 @@ import { t } from "../i18n/i18n.svelte";
 import { IconName } from "../icons.constants";
 import type { TimelineTagType } from "../catalogue/timeline.utils";
 import { relativeTime } from "../time/time.utils";
-import { linkMarker, strong, type TextLinkType } from "../text.utils";
+import {
+  linkMarker,
+  picturedName,
+  strong,
+  type TextCategoryType,
+  type TextLinkType,
+} from "../text.utils";
 import { openCampaignSheet } from "../state/sheets";
-import { openFarmRow } from "./farm-switches";
+import { openFarmRow, openFarmRows } from "./farm-switches";
 import { excludedByHint } from "./exclusions.utils";
 import { PLATFORM_FARM_ROWS } from "../../platform/farm";
 import { FarmRowKind } from "../bindings/FarmRowKind";
+import type { FarmRowType } from "../bindings/FarmRowType";
+import { farmRowTakes, letsPriorityPass } from "./farm.utils";
 import { BadgeMeaning } from "../badge-meanings.constants";
 import {
   QUEUE_REASON_HINTS,
@@ -64,7 +73,11 @@ export type CampaignStateViewType = {
   icon: IconName;
   hint: string;
   links?: TextLinkType[];
+  categories?: TextCategoryType[];
 };
+
+const unlinkedRow = (account: AccountSnapshotType, holds: (row: FarmRowType) => boolean): boolean =>
+  account.settings.farm.rows.some((row) => row.kind === FarmRowKind.UNLINKED && holds(row));
 
 // ! `text` names the state; given the campaign, it may say more about it (how many subscriptions).
 export type StateViewType = {
@@ -72,7 +85,14 @@ export type StateViewType = {
   meaning: BadgeMeaning;
   icon: IconName;
   hint: (entry: AccountCampaignType, now: number) => string;
+  // ! What its hint names with a picture, in order.
+  categories?: (entry: AccountCampaignType) => TextCategoryType[];
 };
+
+const rowName = (row: FarmRowKind): string => strong(PLATFORM_FARM_ROWS[row].label());
+
+const notPinnedHint = (row: FarmRowKind | undefined): string =>
+  row ? t.pin_hint_row_pinned_only({ row: rowName(row) }) : t.pin_hint_not_pinned();
 
 const STATE_VIEWS: Record<CampaignState, StateViewType> = {
   [CampaignState.MINING]: MINING_VIEW,
@@ -151,13 +171,13 @@ const STATE_VIEWS: Record<CampaignState, StateViewType> = {
   },
   [CampaignState.NOT_PINNED]: {
     ...NOT_PINNED_VIEW,
-    hint: () => t.pin_hint_not_pinned(),
+    hint: (entry) => notPinnedHint(entry.row),
   },
   [CampaignState.NOT_LINKED]: {
     ...NOT_LINKED_VIEW,
     hint: () =>
       t.farm_hint_not_linked({
-        row: strong(PLATFORM_FARM_ROWS[FarmRowKind.UNLINKED].label()),
+        row: rowName(FarmRowKind.UNLINKED),
         setting: strong(t.farm_order_title()),
       }),
   },
@@ -165,14 +185,19 @@ const STATE_VIEWS: Record<CampaignState, StateViewType> = {
     text: () => t.campaign_state_lane_off(),
     meaning: BadgeMeaning.OFF,
     icon: IconName.LIST_ORDERED,
-    hint: () => t.campaign_hint_lane_off({ setting: strong(t.farm_order_title()) }),
+    hint: ({ row }) =>
+      row
+        ? t.campaign_hint_row_off({ row: rowName(row), setting: strong(t.farm_order_title()) })
+        : t.campaign_hint_no_row({ setting: strong(t.farm_order_title()) }),
   },
   [CampaignState.MASTER_OFF]: {
     text: () => t.farm_state_master_off(),
     meaning: BadgeMeaning.OFF,
     icon: IconName.LIST_ORDERED,
     hint: (entry) =>
-      t.farm_hint_master_off({ setting: listAll((entry.mastersOff ?? []).map(strong)) }),
+      t.farm_hint_master_off({
+        setting: listAll((entry.mastersOff ?? []).map((master) => strong(master.label()))),
+      }),
   },
   [CampaignState.NOT_ACTIVE]: {
     text: () => t.campaign_state_not_active(),
@@ -196,6 +221,7 @@ export const campaignStateView = (
     meaning: view.meaning,
     icon: view.icon,
     hint: view.hint(entry, now),
+    categories: view.categories?.(entry),
   };
 };
 
@@ -331,7 +357,12 @@ export const filterOptions = (
   }));
 
 // ! `dropId`: the reward it is about, one finished that cannot be claimed; null for the campaign.
-export type LinkNoticeType = { text: string; links: TextLinkType[]; dropId: string | null };
+export type LinkNoticeType = {
+  text: string;
+  links: TextLinkType[];
+  categories: TextCategoryType[];
+  dropId: string | null;
+};
 
 // ! A campaign whose game account is not linked: its drops are only given once it is, and while
 // « Unlinked categories » is off it is not farmed at all (unless placed by hand), or only for the
@@ -357,7 +388,13 @@ export const linkNotice = (
   );
   const dropLinks: TextLinkType[] =
     waiting && !inSheet
-      ? [{ label: waiting.name, open: () => openCampaignSheet(campaign, account.id) }]
+      ? [
+          {
+            label: waiting.name,
+            picture: rewardPicture(waiting),
+            open: () => openCampaignSheet(campaign, account.id),
+          },
+        ]
       : [];
   const off = account.left_out.some(
     (item) => item.campaign_id === campaign.id && item.reason === LeftOutReason.NOT_LINKED,
@@ -368,13 +405,17 @@ export const linkNotice = (
     queued !== undefined &&
     queued.reason !== QueueReason.ORDERED &&
     dropsKeptOutUnlinked(queued) &&
-    account.settings.farm.rows.some((row) => row.kind === FarmRowKind.UNLINKED && !row.enabled);
-  const offArgs = { row: linkMarker(dropLinks.length), setting: strong(t.farm_order_title()) };
-  const offText = off
-    ? t.campaign_notice_unlinked_off(offArgs)
-    : dropsOff
-      ? t.campaign_notice_unlinked_off_drops(offArgs)
-      : null;
+    unlinkedRow(account, (row) => !farmRowTakes(row));
+  const offArgs = {
+    row: linkMarker(dropLinks.length),
+    setting: linkMarker(dropLinks.length + 1),
+  };
+  const priority = unlinkedRow(account, letsPriorityPass);
+  const offNotice = priority ? t.campaign_notice_unlinked_priority : t.campaign_notice_unlinked_off;
+  const dropsNotice = priority
+    ? t.campaign_notice_unlinked_priority_drops
+    : t.campaign_notice_unlinked_off_drops;
+  const offText = off ? offNotice(offArgs) : dropsOff ? dropsNotice(offArgs) : null;
   const links: TextLinkType[] = offText
     ? [
         ...dropLinks,
@@ -382,27 +423,31 @@ export const linkNotice = (
           label: PLATFORM_FARM_ROWS[FarmRowKind.UNLINKED].label(),
           open: () => openFarmRow(account.id, FarmRowKind.UNLINKED),
         },
+        { label: t.farm_order_title(), open: () => openFarmRows(account.id) },
       ]
     : dropLinks;
 
   if (waiting) {
+    const categories: TextCategoryType[] = [];
     const done = t.campaign_notice_unlinked_done({
-      drop: inSheet ? strong(waiting.name) : linkMarker(0),
+      drop: inSheet
+        ? picturedName(waiting.name, rewardPicture(waiting), categories)
+        : linkMarker(0),
     });
 
-    return { text: offText ? `${done} ${offText}` : done, links, dropId: waiting.id };
+    return { text: offText ? `${done} ${offText}` : done, links, categories, dropId: waiting.id };
   }
 
   if (offText) {
-    return { text: offText, links, dropId: null };
+    return { text: offText, links, categories: [], dropId: null };
   }
 
   if (queued && account.settings.farm.pinned_campaign_ids.includes(campaign.id)) {
-    return { text: pinnedUnlinkedText(), links, dropId: null };
+    return { text: pinnedUnlinkedText(), links, categories: [], dropId: null };
   }
 
   return minesCampaign(account, campaign.id)
-    ? { text: t.campaign_notice_unlinked_mining(), links, dropId: null }
+    ? { text: t.campaign_notice_unlinked_mining(), links, categories: [], dropId: null }
     : null;
 };
 
@@ -412,6 +457,7 @@ export const linkNoticeView = (notice: LinkNoticeType): CampaignStateViewType =>
   icon: NOT_LINKED_VIEW.icon,
   hint: notice.text,
   links: notice.links,
+  categories: notice.categories,
 });
 
 // ! What a « Not linked » or « Link unknown » badge opens: what it means for this account's
@@ -434,9 +480,9 @@ export const linkProblemView = (
   return { text: text(), meaning, icon, hint: hint() };
 };
 
-export const notPinnedView = (): CampaignStateViewType => ({
+export const notPinnedView = (row: FarmRowKind | undefined): CampaignStateViewType => ({
   text: NOT_PINNED_VIEW.text(),
   meaning: NOT_PINNED_VIEW.meaning,
   icon: NOT_PINNED_VIEW.icon,
-  hint: t.pin_hint_not_pinned(),
+  hint: notPinnedHint(row),
 });

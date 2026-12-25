@@ -108,27 +108,30 @@
   data-completing={completing ? "" : undefined}
   data-keeps-count={keepsCount ? "" : undefined}
 >
-  <!-- ! A count toward premium days is the taller bar, as in the support row it belongs to. -->
+  <!-- ! A count toward premium days is the taller bar, as in the support row it belongs to. The
+       track's border is a border of its own, never only its background colour: a row's hover or
+       selected tint can land on the exact same grey, and without it the track would vanish into
+       the row, leaving only the fill floating. -->
   <span
     class={cn(
-      "relative",
+      "relative rounded-full border border-border-strong",
       fill === ProgressFill.PREMIUM ? "h-2" : "h-1.5",
       beside ? "min-w-16 flex-1" : "w-full",
     )}
     style:--progress={value}
+    data-progress-track
   >
-    <!-- ! A border of its own, never only its background colour: a row's hover or selected tint
-         can land on the exact same grey as the track, and without it the track would vanish into
-         the row, leaving only the fill floating. -->
-    <Progress {value} class="h-full border border-border-strong" aria-label={spoken}>
+    <Progress {value} class="h-full" aria-label={spoken}>
       <span class="progress-stripes" aria-hidden="true"><span></span></span>
       <span class="progress-done" aria-hidden="true"></span>
       <span class="progress-blink" aria-hidden="true"></span>
     </Progress>
-    <span class="progress-edge progress-slide" aria-hidden="true">
-      <span class="progress-head">
-        <span class="progress-glow"></span>
-        <span class="progress-ring"></span>
+    <span class="progress-tip" aria-hidden="true">
+      <span class="progress-edge progress-slide">
+        <span class="progress-head">
+          <span class="progress-glow"></span>
+          <span class="progress-ring"></span>
+        </span>
       </span>
     </span>
   </span>

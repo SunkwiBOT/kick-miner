@@ -121,7 +121,10 @@
   // faded out, is unmounted. Only longer than that fade.
   const held = (_element: Element): TransitionConfig => ({ duration: 1000 });
 
-  // ! The close cross is never focused first: it would show selected, its tip open.
+  let body = $state<HTMLElement | null>(null);
+
+  // ! The close cross is never focused first: it would show selected, its tip open. Nor is a field
+  // further down than what shows: the window opens at its top.
   const focusFirst = (event: Event): void => {
     event.preventDefault();
     scrolled = false;
@@ -130,7 +133,10 @@
       "input:not([type=hidden]):not([disabled]), textarea:not([disabled])",
     );
 
-    (field ?? content)?.focus();
+    const inView =
+      field && body && field.getBoundingClientRect().bottom <= body.getBoundingClientRect().bottom;
+
+    (inView ? field : content)?.focus({ preventScroll: true });
   };
 
   const inToaster = (target: EventTarget | null): boolean =>
@@ -229,10 +235,13 @@
               // ! One column no wider than the dialog: a long unbroken line would widen the track past the edge.
               // ! A reserved gutter: content below (a reward grid's columns) never shifts between a sheet
               // that needs to scroll and one that does not.
-              "grid min-h-0 grid-cols-[minmax(0,1fr)] gap-4 overflow-y-auto px-5 pt-1 [scrollbar-gutter:stable]",
+              // ! `relative`: a text for screen readers alone stays in the part that scrolls, never past
+              // the window's edge.
+              "relative grid min-h-0 grid-cols-[minmax(0,1fr)] gap-4 overflow-y-auto px-5 pt-1 [scrollbar-gutter:stable]",
               footer ? "pb-4" : "pb-5",
               fill && "grid-rows-[minmax(0,1fr)]",
             )}
+            bind:this={body}
             onscroll={(event) => (scrolled = event.currentTarget.scrollTop > 0)}
             {@attach edgeFade}
           >

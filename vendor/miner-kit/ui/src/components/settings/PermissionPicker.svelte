@@ -16,7 +16,7 @@
   } from "../../lib/permissions/labels.utils";
   import { PERMISSION_GROUPS, permissionId } from "../../lib/permissions/permissions.constants";
   import { edgeFade } from "../ui/edge-fade.utils";
-  import { ROW_HOVER_CLASSES, ROW_SURFACE_CLASSES } from "../ui/ui.constants";
+  import { ROW_HOVER_CLASSES, ROW_SURFACE_CLASSES, WINDOW_LIST_CLASSES } from "../ui/ui.constants";
 
   type PermissionPickerPropsType = {
     permissions: LocalApiPermission[];
@@ -71,7 +71,11 @@
       />
     </div>
   </div>
-  <div class="flex max-h-80 flex-col overflow-y-auto" aria-label={label} {@attach edgeFade}>
+  <div
+    class={cn("flex flex-col overflow-y-auto", WINDOW_LIST_CLASSES)}
+    aria-label={label}
+    {@attach edgeFade}
+  >
     {#each PERMISSION_GROUPS as group (group.group)}
       {@const count = groupCount(group)}
       {@const complete = count === group.permissions.length}

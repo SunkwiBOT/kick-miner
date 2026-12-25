@@ -10,7 +10,7 @@ const KEPT = [
   OFFLINE_PAGE,
   scoped("offline.js"),
   scoped("offline-texts.js"),
-  scoped("app-mark.svg"),
+  scoped("logo.svg"),
   scoped("favicon.png"),
 ];
 

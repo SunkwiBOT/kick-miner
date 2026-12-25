@@ -8,6 +8,7 @@
   import Icon from "../../ui/Icon.svelte";
   import RichText from "../../ui/RichText.svelte";
   import Setting from "../../ui/Setting.svelte";
+  import SwitchedPart from "../../ui/SwitchedPart.svelte";
   import Toggle from "../../ui/Toggle.svelte";
   import ViewingRuleBody from "./ViewingRuleBody.svelte";
 
@@ -57,20 +58,22 @@
         </span>
       {/if}
     </div>
-    {#if fallbackOn && PLATFORM_POINTS_FALLBACK.options}
+    {#if PLATFORM_POINTS_FALLBACK.options}
       <div class="rounded-lg border bg-muted/35 px-3 pt-3" data-fallback-options>
-        <p class="text-hint text-muted-foreground">
-          <RichText text={PLATFORM_POINTS_FALLBACK.options.text()} />
-        </p>
-        {#each PLATFORM_POINTS_FALLBACK.options.switches as option (option.key)}
-          <Setting
-            title={option.title()}
-            description={option.text()}
-            checked={option.toggle.on(account.settings)}
-            disabled={false}
-            onchange={(on) => void switchOption(account, option, on)}
-          />
-        {/each}
+        <SwitchedPart on={fallbackOn}>
+          <p class="text-hint text-muted-foreground">
+            <RichText text={PLATFORM_POINTS_FALLBACK.options.text()} />
+          </p>
+          {#each PLATFORM_POINTS_FALLBACK.options.switches as option (option.key)}
+            <Setting
+              title={option.title()}
+              description={option.text()}
+              checked={option.toggle.on(account.settings)}
+              disabled={false}
+              onchange={(on) => void switchOption(account, option, on)}
+            />
+          {/each}
+        </SwitchedPart>
       </div>
     {/if}
   </div>

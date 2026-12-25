@@ -5,18 +5,18 @@ import type { MilestoneType } from "../bindings/MilestoneType";
 import type { ReachedMilestoneType } from "../bindings/ReachedMilestoneType";
 import type { StreamerSettingsType } from "../bindings/StreamerSettingsType";
 import type { StreamerViewType } from "../bindings/StreamerViewType";
-import { number } from "../format.utils";
 import { t } from "../i18n/i18n.svelte";
 import type { IconName } from "../icons.constants";
 import { strong } from "../text.utils";
 import { PLATFORM_MILESTONE_KINDS } from "../../platform/points";
 
-// ! One value a platform lets a milestone follow: `title` takes the value already formatted.
+// ! One value a platform lets a milestone follow: `written` is that value in a sentence.
 export type MilestoneKindSpecType = {
   label: () => string;
   icon: IconName;
   max: (limits: CoreLimitsType) => number;
   current: (view: StreamerViewType) => number;
+  written: (value: number, login: string | undefined) => string;
   title: (value: string) => string;
 };
 
@@ -134,5 +134,13 @@ export const milestoneCurrent = (
   kind: MilestoneKind,
 ): number | null => (view ? PLATFORM_MILESTONE_KINDS[kind].current(view) : null);
 
-export const milestoneTitle = (milestone: MilestoneKeyType): string =>
-  PLATFORM_MILESTONE_KINDS[milestone.kind].title(strong(number(milestone.value)));
+export const milestoneValue = (
+  kind: MilestoneKind,
+  value: number,
+  login: string | undefined,
+): string => PLATFORM_MILESTONE_KINDS[kind].written(value, login);
+
+export const milestoneTitle = (
+  { kind, value }: MilestoneKeyType,
+  login: string | undefined,
+): string => PLATFORM_MILESTONE_KINDS[kind].title(milestoneValue(kind, value, login));

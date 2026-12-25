@@ -2,6 +2,32 @@ use super::*;
 use crate::api::{CampaignProgress, DropProgressView, DropState};
 
 impl<T: KickApi> AccountMiner<T> {
+    // ! What the account shows: a problem that stops it or that it tells by itself once it is sure,
+    // else a read that keeps failing. A failure the next pass clears is for the logs alone.
+    fn shown_problem(&self) -> (Option<ErrorCode>, Option<FailingRead>) {
+        if !self.effectively_mining() || self.problem.is_some_and(ErrorCode::stops_account) {
+            return (self.problem, None);
+        }
+
+        let now = tokio::time::Instant::now();
+
+        [
+            (AccountRead::Session, &self.session_retry),
+            (AccountRead::Inventory, &self.progress_retry),
+            (AccountRead::Channels, &self.channels_retry),
+        ]
+        .into_iter()
+        .find_map(|(read, retry)| retry.lasting(read, now))
+        .map(|(code, failing)| {
+            // ! Refused as an ended session would be, the sign-in being checked and good.
+            (code.unwrap_or(ErrorCode::KickRejected), Some(failing))
+        })
+        .or(self.watch_socket_problem.map(|code| (code, None)))
+        .map_or((None, None), |(code, failing)| {
+            (Some(self.named(code)), failing)
+        })
+    }
+
     // ! Every known campaign is sent as its own account-specific state
     // (`progress`): a simpler, slightly heavier contract than diffing
     // against the shared catalogue copy, traded for not having to keep a
@@ -41,6 +67,12 @@ impl<T: KickApi> AccountMiner<T> {
                     },
                     paused_by: paused.and_then(|paused| paused.excluded_by),
                     goal_pending: self.goal_pending(streamer),
+                    bet_loss: self.bet_loss(streamer),
+                    virtual_results: self
+                        .virtual_results
+                        .get(&streamer.login)
+                        .cloned()
+                        .unwrap_or_default(),
                     milestones_reached: streamer
                         .milestones
                         .iter()
@@ -80,6 +112,7 @@ impl<T: KickApi> AccountMiner<T> {
             })
             .collect();
 
+        let (problem, failing_read) = self.shown_problem();
         let snapshot = AccountSnapshot {
             id: self.id.clone(),
             login: self.login.clone(),
@@ -90,8 +123,9 @@ impl<T: KickApi> AccountMiner<T> {
             avatar_url: self.avatar_url.clone(),
             settings: self.settings.clone(),
             status: self.status,
-            problem: self.problem,
-            state: self.status.state(self.problem),
+            problem,
+            failing_read,
+            state: self.status.state(problem),
             capacity: scheduler::capacity(
                 &self.settings,
                 self.slots.iter().map(|slot| &slot.purpose),

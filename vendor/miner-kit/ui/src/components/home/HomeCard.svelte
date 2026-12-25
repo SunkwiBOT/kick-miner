@@ -15,13 +15,12 @@
   import FreePlacesNotice from "../FreePlacesNotice.svelte";
   import AccountHeading from "../ui/AccountHeading.svelte";
   import LiveText from "../ui/LiveText.svelte";
-  import Notice from "../ui/Notice.svelte";
+  import AccountAlertNotice from "../account/AccountAlertNotice.svelte";
   import PauseControl from "../ui/PauseControl.svelte";
   import TextButton from "../ui/TextButton.svelte";
   import { ButtonSize, ButtonType, ButtonVariant } from "../ui/button.constants";
   import { MenuAlign } from "../ui/menu.constants";
   import type { Sortable } from "../ui/sortable.svelte";
-  import { NoticeTone } from "../ui/ui.constants";
   import AccountPickGrip from "./AccountPickGrip.svelte";
 
   // ! `editing`: the « select / edit » mode, where the card shows its box and grip and drags.
@@ -74,7 +73,7 @@
   </header>
   {#if alert}
     <div class="px-5 pt-4">
-      <Notice tone={NoticeTone.DANGER} text={alert} />
+      <AccountAlertNotice account={a} {alert} />
     </div>
   {/if}
   <div class="flex flex-col">

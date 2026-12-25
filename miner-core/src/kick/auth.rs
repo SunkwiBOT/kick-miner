@@ -19,7 +19,7 @@ pub struct Session {
 impl Session {
     // ! A session stored before its channel was read, or an answer naming none, falls back to
     // the slug Kick makes of the name: lower case, `-` for `_`. Kick's `username` keeps its
-    // capitals (`Sunkwi` for the slug `sunkwi`): only the slug names the channel.
+    // capitals (`Name` for the slug `name`): only the slug names the channel.
     pub fn own_channel(&self) -> String {
         self.channel.as_deref().map_or_else(
             || self.username.to_ascii_lowercase().replace('_', "-"),

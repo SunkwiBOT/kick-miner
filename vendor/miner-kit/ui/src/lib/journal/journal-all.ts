@@ -1,9 +1,17 @@
-import { fetchHistory, fetchLogs, fetchRequests } from "../api/client";
+import { fetchHistory, fetchHistoryPredictions, fetchLogs, fetchRequests } from "../api/client";
+import type { JournalPredictionCursorType } from "../bindings/JournalPredictionCursorType";
 import { REQUESTS_PAGE_SIZE } from "../requests/requests.constants";
 import { nextCursor, type RequestCursorType } from "../requests/requests.utils";
 import { coreLimits } from "../state/limits";
 import { HISTORY_PAGE_SIZE, TECHNICAL_PAGE_SIZE } from "./journal.constants";
-import { eventEntry, type JournalEntryType, lineEntry, requestEntry } from "./journal.utils";
+import {
+  eventEntry,
+  type JournalEntryType,
+  lineEntry,
+  predictionEntry,
+  requestEntry,
+  withoutToldSkips,
+} from "./journal.utils";
 
 type PageType<ItemType, CursorType> = { items: ItemType[]; next: CursorType | null };
 
@@ -26,11 +34,13 @@ const allPages = async <ItemType, CursorType>(
 };
 
 // ! Every event the miner still keeps, whatever the list's filters: the accounts alone narrow
-// them, on an account's own Journal.
+// them, on an account's own Journal, and `predictions` adds every recorded prediction.
 export const fetchAllEvents = async (
   accountIds: string[] | undefined,
+  predictions: boolean,
 ): Promise<JournalEntryType[]> => {
-  const events = await allPages(async (before: number | null) => {
+  const max = coreLimits().report_lines_max;
+  const readEvents = allPages(async (before: number | null) => {
     const page = await fetchHistory({
       account_ids: accountIds,
       before_id: before ?? undefined,
@@ -38,9 +48,23 @@ export const fetchAllEvents = async (
     });
 
     return { items: page.events, next: page.next_before_id ?? null };
-  }, coreLimits().report_lines_max);
+  }, max);
+  const readPredictions = predictions
+    ? allPages(async (before: JournalPredictionCursorType | null) => {
+        const page = await fetchHistoryPredictions({
+          account_ids: accountIds,
+          ...before,
+          limit: HISTORY_PAGE_SIZE,
+        });
 
-  return events.map(eventEntry);
+        return { items: page.predictions, next: page.next ?? null };
+      }, max)
+    : [];
+  const [events, told] = await Promise.all([readEvents, readPredictions]);
+
+  return withoutToldSkips(
+    [...events.map(eventEntry), ...told.map(predictionEntry)].sort((a, b) => b.ms - a.ms),
+  ).slice(0, max);
 };
 
 // ! Every technical line and request the miner still keeps, whatever the list's filters: the

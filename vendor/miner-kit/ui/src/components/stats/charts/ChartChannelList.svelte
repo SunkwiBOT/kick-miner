@@ -7,6 +7,7 @@
   import { t } from "../../../lib/i18n/i18n.svelte";
   import { strong } from "../../../lib/text.utils";
   import ChannelAvatar from "../../ui/ChannelAvatar.svelte";
+  import PointsAmount from "../../ui/PointsAmount.svelte";
   import RichText from "../../ui/RichText.svelte";
   import { AvatarSize } from "../../ui/picture.constants";
 
@@ -34,7 +35,7 @@
           />
           <span class="truncate">{channel?.display_name ?? row.login}</span>
         </span>
-        <span class="font-semibold tabular-nums">{number(row.points)}</span>
+        <PointsAmount text={number(row.points)} login={row.login} />
       </li>
     {/each}
     {#if othersCount > 0}
@@ -42,7 +43,7 @@
         <RichText
           text={t.stats_tooltip_other_channels({ channelCount: strong(number(othersCount)) })}
         />
-        <span class="font-semibold tabular-nums">{number(othersPoints)}</span>
+        <PointsAmount text={number(othersPoints)} login={undefined} />
       </li>
     {/if}
   </ul>

@@ -17,5 +17,5 @@
     text={t.event_kind_milestone_reached()}
     meaning={BadgeMeaning.DONE}
     icon={IconName.TARGET}
-    hint={reached.map((milestone) => milestoneTitle(milestone))}
+    hint={reached.map((milestone) => milestoneTitle(milestone, view?.login))}
   />{/if}

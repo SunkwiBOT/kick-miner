@@ -50,6 +50,7 @@ impl<T: KickApi> AccountMiner<T> {
                     state.earned_session = state.earned_session.saturating_add(earned);
                     state.enabled = true;
                     state.subscribed = subscribed;
+                    self.keep_credited_balance(login);
                 }
                 Ok(None) => {
                     self.points_at.insert(login.clone(), now);

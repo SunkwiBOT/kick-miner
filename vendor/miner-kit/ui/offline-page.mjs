@@ -98,7 +98,7 @@ ${blocks}
   </head>
   <body>
     <main>
-      <img src="./app-mark.svg" alt="" />
+      <img src="./logo.svg" alt="" />
       <h1 id="title">No connection</h1>
       <p id="text">${name} cannot reach its server. Check the connection, then try again.</p>
       <button id="retry" type="button">Try again</button>

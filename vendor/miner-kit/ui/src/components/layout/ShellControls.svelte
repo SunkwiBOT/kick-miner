@@ -5,16 +5,16 @@
   import { ErrorApiMessage } from "../../lib/bindings/ErrorApiMessage";
   import type { SnapshotType } from "../../lib/bindings/SnapshotType";
   import { VaultMode } from "../../lib/bindings/VaultMode";
-  import { describeError, toApiError } from "../../lib/errors/errors.utils";
+  import { toApiError } from "../../lib/errors/errors.utils";
   import { languageOptions, locale, t } from "../../lib/i18n/i18n.svelte";
   import { overlay } from "../../lib/state/overlay.svelte";
-  import { Page, ToastKind } from "../../lib/state/state.constants";
+  import { Page } from "../../lib/state/state.constants";
   import { app } from "../../lib/state/app.svelte";
   import { setPreference } from "../../lib/state/preferences.svelte";
   import ThemeButton from "../../platform/ThemeButton.svelte";
   import { openSettingsCard } from "../../lib/state/section-spy.svelte";
   import { run, sessionEnded } from "../../lib/state/session";
-  import { toast } from "../../lib/state/toasts";
+  import { failureToast } from "../../lib/state/toasts";
   import Dialog from "../ui/Dialog.svelte";
   import IconButton from "../ui/IconButton.svelte";
   import Select from "../ui/Select.svelte";
@@ -63,7 +63,7 @@
       await signOut();
     } catch (e: unknown) {
       if (toApiError(e).code !== ErrorApiMessage.UNAUTHORIZED) {
-        toast(ToastKind.ERROR, t.action_failed(), { description: describeError(e) });
+        failureToast(e);
         locking = false;
 
         return;

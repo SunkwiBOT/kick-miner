@@ -22,6 +22,7 @@ export enum RoutesApi {
   PROXY_TEST = "/api/proxy/test",
   HISTORY = "/api/history",
   HISTORY_EXPORT = "/api/history/export",
+  HISTORY_PREDICTIONS = "/api/history/predictions",
   PREDICTIONS_EXPORT = "/api/predictions/export",
   HISTORY_STATS = "/api/history/stats",
   HISTORY_CURVE = "/api/history/curve",

@@ -35,7 +35,9 @@ use crate::error::{Error, Result};
 
 pub use miner_kit::account::site_events::SiteNotificationSettings;
 pub use miner_kit::notifications::{DiscordSettings, TelegramSettings, WebhookSettings};
-pub use miner_kit::predictions::{BetFilter, BetTiming, PredictionSettings, Strategy};
+pub use miner_kit::predictions::{
+    BetFilter, BetRule, BetTiming, PredictionSettings, Strategy, VirtualStrategy,
+};
 
 // ! Kick credits at most 2 watched channels per account, a Drops channel
 // counting as one of them, and one tracking event credits points, Drops and

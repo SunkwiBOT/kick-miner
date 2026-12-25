@@ -1,5 +1,7 @@
 <script lang="ts">
   import { accountName } from "../../lib/accounts/account-name";
+  import { farmsPoints } from "../../lib/accounts/farm-switches";
+  import { recordPredictions } from "../../lib/accounts/prediction-history";
   import { NoticeKey } from "../../lib/bindings/NoticeKey";
   import { peopleMarkers } from "../../lib/format.utils";
   import { t } from "../../lib/i18n/i18n.svelte";
@@ -9,21 +11,22 @@
   import { Page } from "../../lib/state/state.constants";
   import { linkMarker, type TextLinkType, type TextPersonType } from "../../lib/text.utils";
   import DismissibleNotice from "../ui/DismissibleNotice.svelte";
+  import TurnOnButton from "../ui/TurnOnButton.svelte";
   import { NoticeTone } from "../ui/ui.constants";
   import type { StatsActionPropsType } from "./stats.types";
 
   // ! Above the page for an account that bets with its history off: each of its new predictions
   // is lost, whether or not the user ever opens the export menu. An account that never bets has
-  // nothing to lose. The setting's name is the link, to the first named account's switch, which
-  // offers « Apply to other accounts » once turned on; the accounts are named, never links. Closed,
-  // it names only the accounts it was not closed for, its « ? » in the page header once closed for
-  // all of them.
+  // nothing to lose. Its button turns the history on for the accounts it names; the setting's name is
+  // the link, to the first one's switch. Closed, it names only the accounts it was not closed for, its
+  // « ? » in the page header once closed for all of them.
   let { accounts, help = false }: StatsActionPropsType = $props();
 
   const notRecording = $derived(
     accounts.filter(
       (account) =>
         !account.settings.channel_points.prediction_history &&
+        farmsPoints(account.settings) &&
         account.settings.channel_points.streamers.some(
           (streamer) => streamer.enabled && streamer.predictions.enabled,
         ),
@@ -52,7 +55,6 @@
       channel: null,
     })),
   );
-  const markers = $derived(peopleMarkers(0, named.length));
 </script>
 
 {#if named.length > 0}
@@ -61,15 +63,17 @@
     notice={NoticeKey.PREDICTION_HISTORY}
     tone={NoticeTone.WARNING}
     label={t.account_points_prediction_history()}
-    text={named.length === accounts.length && accounts.length > 1
-      ? t.predictions_history_off({ setting: linkMarker(0), accounts: markers })
-      : t.predictions_history_off_for({
-          count: named.length,
-          setting: linkMarker(0),
-          accounts: markers,
-        })}
+    text={t.predictions_history_off_for({
+      count: named.length,
+      setting: linkMarker(0),
+      accounts: peopleMarkers(0, named.length),
+    })}
     {links}
     {people}
     {help}
-  />
+  >
+    {#snippet actions()}
+      <TurnOnButton onclick={() => void recordPredictions(named)} />
+    {/snippet}
+  </DismissibleNotice>
 {/if}

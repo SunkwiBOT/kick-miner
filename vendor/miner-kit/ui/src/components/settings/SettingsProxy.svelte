@@ -4,10 +4,10 @@
   import { testProxy } from "../../lib/api/client";
   import type { GlobalSettingsType } from "../../lib/bindings/GlobalSettingsType";
   import { ProxyTestTarget } from "../../lib/bindings/ProxyTestTarget";
-  import { describeError } from "../../lib/errors/errors.utils";
   import { t } from "../../lib/i18n/i18n.svelte";
+  import { AppSettingRow } from "../../lib/state/routes.constants";
   import { ToastKind } from "../../lib/state/state.constants";
-  import { toast } from "../../lib/state/toasts";
+  import { failureToast, toast } from "../../lib/state/toasts";
   import { strong } from "../../lib/text.utils";
   import ActionButton from "../ui/ActionButton.svelte";
   import FieldActions from "../ui/FieldActions.svelte";
@@ -41,7 +41,7 @@
         description: REACHED[target](await testProxy(proxy.trim(), target)),
       });
     } catch (e: unknown) {
-      toast(ToastKind.ERROR, t.action_failed(), { description: describeError(e) });
+      failureToast(e);
     } finally {
       testing = undefined;
     }
@@ -99,9 +99,11 @@
 {/snippet}
 
 <Panel title={t.settings_proxy()}>
-  <FormField id="default-proxy" label={t.settings_default_proxy()} hint={proxyHint()}>
-    <FieldActions field={defaultInput} actions={defaultTest} />
-  </FormField>
+  <div data-setting-row={AppSettingRow.DEFAULT_PROXY} data-spotlight-item>
+    <FormField id="default-proxy" label={t.settings_default_proxy()} hint={proxyHint()}>
+      <FieldActions field={defaultInput} actions={defaultTest} />
+    </FormField>
+  </div>
   <FormField
     id="account-proxy"
     label={t.settings_account_proxy()}

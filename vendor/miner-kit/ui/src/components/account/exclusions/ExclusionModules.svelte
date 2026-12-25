@@ -6,7 +6,12 @@
     exclusionRows,
     type ExclusionRowType,
   } from "../../../lib/accounts/exclusion-rows";
-  import { EXCLUSION_SIDES, liveSides } from "../../../lib/accounts/exclusions.utils";
+  import {
+    EXCLUSION_MODULES,
+    EXCLUSION_SIDES,
+    exclusionModule,
+    liveSides,
+  } from "../../../lib/accounts/exclusions.utils";
   import type { AccountSnapshotType } from "../../../lib/bindings/AccountSnapshotType";
   import type { CategoryEntryType } from "../../../lib/bindings/CategoryEntryType";
   import { ExclusionList } from "../../../lib/bindings/ExclusionList";
@@ -64,6 +69,16 @@
   const scope = $derived(focus.length > 0 ? focus.join("-").toLowerCase() : "all");
 
   let removing = $state<ExclusionRowType | null>(null);
+
+  const moduleCell = (
+    list: ExclusionList,
+    panel: PanelGridCellType["panel"],
+  ): PanelGridCellType => ({
+    key: EXCLUSION_MODULES[list],
+    wide: false,
+    folds: { holds: exclusionModule(list) },
+    panel,
+  });
 
   // ! Turning off the last side removes the entry: the same dialog as the bin.
   const toggle = (row: ExclusionRowType, side: ExclusionSide, on: boolean): void => {
@@ -232,7 +247,9 @@
     count={rows.ignored.length}
     description={t.exclusions_ignored_hint({ ignore: strong(t.campaign_ignore()) })}
   >
-    <div data-module="ignored">{@render list(rows.ignored, t.exclusions_ignored_empty())}</div>
+    <div data-module={EXCLUSION_MODULES[ExclusionList.IGNORED]}>
+      {@render list(rows.ignored, t.exclusions_ignored_empty())}
+    </div>
   </Panel>
 {/snippet}
 
@@ -251,7 +268,7 @@
         onpick={addCategory}
       />
     {/snippet}
-    <div data-module="categories">
+    <div data-module={EXCLUSION_MODULES[ExclusionList.CATEGORY]}>
       {@render list(rows.categories, t.exclusions_categories_empty())}
     </div>
   </Panel>
@@ -279,7 +296,9 @@
         onpick={addWord}
       />
     {/snippet}
-    <div data-module="words">{@render list(rows.words, t.exclusions_words_empty())}</div>
+    <div data-module={EXCLUSION_MODULES[ExclusionList.WORD]}>
+      {@render list(rows.words, t.exclusions_words_empty())}
+    </div>
   </Panel>
 {/snippet}
 
@@ -290,9 +309,9 @@
   <PanelGrid
     cells={[
       ...before,
-      { key: "ignored", wide: false, folds: {}, panel: ignoredPanel },
-      { key: "categories", wide: false, folds: {}, panel: categoriesPanel },
-      { key: "words", wide: false, folds: {}, panel: wordsPanel },
+      moduleCell(ExclusionList.IGNORED, ignoredPanel),
+      moduleCell(ExclusionList.CATEGORY, categoriesPanel),
+      moduleCell(ExclusionList.WORD, wordsPanel),
     ]}
   />
 </div>

@@ -14,8 +14,11 @@
     overlaid,
     timelineTag,
   } from "../../../lib/accounts/campaign-states.utils";
+  import { accountUnread } from "../../../lib/accounts/places.utils";
   import type { AccountSnapshotType } from "../../../lib/bindings/AccountSnapshotType";
+  import { PLATFORM_PLACES } from "../../../platform/page-views";
   import type { CampaignType } from "../../../lib/bindings/CampaignType";
+  import { campaignsOf } from "../../../lib/catalogue/catalogue.svelte";
   import { TIMELINE_VIEW_PARAM, TimelineView } from "../../../lib/catalogue/timeline.constants";
   import { t } from "../../../lib/i18n/i18n.svelte";
   import type { IconName } from "../../../lib/icons.constants";
@@ -61,6 +64,11 @@
   const ticked = $derived(offered.filter((key) => !hidden.includes(key)));
 
   const shown = $derived(visibleCampaigns(entries, normalizeSearch(query), new Set(hidden)));
+
+  // ! With any campaign at all, the list was read: an empty group is then a true one.
+  const unread = $derived(
+    campaignsOf(account).length === 0 ? accountUnread(account, PLATFORM_PLACES) : null,
+  );
 
   const byId = $derived(new Map(entries.map((entry) => [entry.campaign.id, entry])));
 
@@ -131,11 +139,20 @@
     {#if entry && !overlaid(entry.state)}
       {@const next = startsIn(entry)}
       {@const pill = next === null ? campaignStateView(entry, ticker.now) : etaView(next)}
-      <Badge text={pill.text} meaning={pill.meaning} icon={pill.icon} hint={pill.hint} />
+      <Badge
+        text={pill.text}
+        meaning={pill.meaning}
+        icon={pill.icon}
+        hint={pill.hint}
+        categories={pill.categories}
+      />
     {/if}
   {/snippet}
   {#snippet empty()}
-    <EmptyState text={entries.length ? t.campaigns_empty() : groupEmpty(group)} {icon} />
+    <EmptyState
+      text={entries.length ? t.campaigns_empty() : (unread ?? groupEmpty(group))}
+      {icon}
+    />
   {/snippet}
 </CampaignBrowser>
 <CampaignChooserDialog

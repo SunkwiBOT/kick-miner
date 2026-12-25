@@ -103,7 +103,7 @@ class KickMinerCoordinator(DataUpdateCoordinator[Snapshot]):
     def claimable_drops(self, account: AccountSnapshot) -> list[dict[str, Any]]:
         # ! The miner already requires progress to reach a Drop's required
         # minutes before calling it claimable (Kick gives every Drop its
-        # claim id from the start, so `instance_id` alone was no proof).
+        # claim id from the start: `instance_id` alone proves nothing).
         # A campaign whose game is not linked still waits for the link, as
         # on the dashboard.
         campaigns = self.campaigns or {}

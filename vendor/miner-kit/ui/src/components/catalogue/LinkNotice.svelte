@@ -28,6 +28,7 @@
       label={t.link_problem_title()}
       text={notice.text}
       links={notice.links}
+      categories={notice.categories}
       {actions}
       {help}
     />{/if}

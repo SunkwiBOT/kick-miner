@@ -192,6 +192,13 @@ pub fn plan<'a>(
         if let Some(index) = viable {
             let item = ranked.remove(index);
             ranked.insert(0, item);
+
+            // ! One more campaign is now ahead of those left out before its own place.
+            for left in plan.left_out.iter_mut().filter(|_| index > 0) {
+                if left.position <= index {
+                    left.position += 1;
+                }
+            }
         }
     }
 

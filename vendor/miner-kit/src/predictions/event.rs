@@ -74,7 +74,12 @@ impl PredictionEvent {
             .unwrap_or(self.created_at)
     }
 
+    // ! Resolved without its winner told, nothing says yet what a bet on it became.
     pub fn ended(&self) -> bool {
-        matches!(self.status.as_str(), RESOLVED | CANCELED)
+        match self.status.as_str() {
+            CANCELED => true,
+            RESOLVED => self.winning_outcome_id.is_some(),
+            _ => false,
+        }
     }
 }

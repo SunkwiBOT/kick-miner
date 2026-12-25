@@ -12,7 +12,8 @@ from homeassistant.components.sensor import (
     SensorStateClass,
 )
 from homeassistant.const import PERCENTAGE, UnitOfTime
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.typing import StateType
@@ -27,6 +28,8 @@ from .coordinator import (
 from .entity import KickMinerAccountEntity, KickMinerEntity, add_account_entities
 
 PARALLEL_UPDATES = 0
+
+CHANNEL_POINTS_KEY = "points_"
 
 ACCOUNT_STATUSES = ["starting", "mining", "idle", "paused", "login_required"]
 
@@ -316,6 +319,7 @@ async def async_setup_entry(
 ) -> None:
     coordinator = entry.runtime_data
     channels = set(entry.options.get(CONF_POINTS_CHANNELS, []))
+    _remove_unpicked_channels(hass, entry, channels)
     descriptions = [
         description for description in ACCOUNT_SENSORS if description.exists_fn(coordinator)
     ]
@@ -327,10 +331,30 @@ async def async_setup_entry(
         for streamer in account["streamers"]:
             if streamer["login"] in channels:
                 login = streamer["login"]
-                yield f"points_{login}", partial(ChannelPointsSensor, coordinator, account, login)
+                yield (
+                    f"{CHANNEL_POINTS_KEY}{login}",
+                    partial(ChannelPointsSensor, coordinator, account, login),
+                )
 
     async_add_entities([ActiveAccountsSensor(coordinator)])
     add_account_entities(entry, async_add_entities, build)
+
+
+@callback
+def _remove_unpicked_channels(
+    hass: HomeAssistant, entry: KickMinerConfigEntry, channels: set[str]
+) -> None:
+    registry = er.async_get(hass)
+
+    for entity in er.async_entries_for_config_entry(registry, entry.entry_id):
+        # ! `<entry>_<account>_<key>`: an account's id is a number, a login may hold underscores.
+        _, _, key = entity.unique_id.removeprefix(f"{entry.entry_id}_").partition("_")
+
+        if (
+            key.startswith(CHANNEL_POINTS_KEY)
+            and key.removeprefix(CHANNEL_POINTS_KEY) not in channels
+        ):
+            registry.async_remove(entity.entity_id)
 
 
 class ActiveAccountsSensor(KickMinerEntity, SensorEntity):
@@ -383,7 +407,7 @@ class ChannelPointsSensor(KickMinerAccountEntity, SensorEntity):
     def __init__(
         self, coordinator: KickMinerCoordinator, account: AccountSnapshot, login: str
     ) -> None:
-        super().__init__(coordinator, account, f"points_{login}")
+        super().__init__(coordinator, account, f"{CHANNEL_POINTS_KEY}{login}")
         self._login = login
         streamer = next(s for s in account["streamers"] if s["login"] == login)
         channel = streamer.get("channel")

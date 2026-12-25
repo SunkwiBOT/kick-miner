@@ -11,9 +11,11 @@
   import { ButtonSize, ButtonType, ButtonVariant } from "./button.constants";
 
   // ! A module's « Add … » button, for its header, and the search dialog it opens: `label` names
-  // both, `description` the account it adds to. Picking an offer closes the dialog.
+  // both, `description` the account it adds to. Picking an offer closes the dialog. `icon`: another
+  // than the « + », for a pick that adds nothing.
   type AddPickerPropsType = {
     label: string;
+    icon?: IconName;
     open?: boolean;
     placeholder: string;
     description: string;
@@ -31,6 +33,7 @@
 
   let {
     label,
+    icon = IconName.PLUS,
     open = $bindable(false),
     placeholder,
     description,
@@ -54,7 +57,7 @@
 <span class="contents" data-add-picker>
   <TextButton
     {label}
-    icon={IconName.PLUS}
+    {icon}
     variant={ButtonVariant.OUTLINE}
     size={ButtonSize.SM}
     type={ButtonType.BUTTON}

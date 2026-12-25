@@ -172,7 +172,7 @@
           {#if isSynced(account, streamer.login)}<Badge
               text={t.follow_sync_badge()}
               meaning={BadgeMeaning.LABEL}
-              icon={IconName.REFRESH}
+              icon={IconName.HEART_FILLED}
               hint={t.follow_sync_badge_hint()}
             />{/if}
           {#each PLATFORM_STREAMER_BADGES as PlatformBadge, index (index)}<PlatformBadge

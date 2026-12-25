@@ -24,6 +24,7 @@ export enum RouteParam {
   LEVEL = "level",
   SOURCE = "source",
   TYPE = "type",
+  PREDICTIONS = "predictions",
   // ! An account by its login: the streamer curve's one, the accounts a page's filter shows.
   ACCOUNT = "account",
   CHANNEL = "channel",
@@ -112,6 +113,19 @@ export enum JournalTab {
   TECHNICAL = "technical",
 }
 
+export enum JournalPredictions {
+  OWN = "own",
+  EVERY = "every",
+}
+
+export const JOURNAL_PREDICTIONS_PARAM: TabGroupType<JournalPredictions> = {
+  param: RouteParam.PREDICTIONS,
+  slugs: {
+    [JournalPredictions.OWN]: JournalPredictions.OWN,
+    [JournalPredictions.EVERY]: JournalPredictions.EVERY,
+  },
+};
+
 export const JOURNAL_TAB_PARAM: TabGroupType<JournalTab> = {
   param: RouteParam.TAB,
   slugs: {
@@ -128,17 +142,24 @@ export enum AccountSettingsSection {
   DROPS = "drops",
   POINTS = "points",
   EXCLUSIONS = "exclusions",
+  COPY = "copy",
   REMOVE = "remove",
 }
 
-// ! An account setting's row (`data-setting-row`) another page opens, its panel in the spotlight.
-// ! A row of the app's settings another page opens (`openSetting`).
+// ! A row of the app's settings (`data-setting-row`) another page opens, in the spotlight
+// (`openSetting`).
 export enum AppSettingRow {
   DROP_READY = "drop_ready",
+  DEFAULT_PROXY = "default_proxy",
+  QUIET_WINDOW = "quiet_window",
 }
 
+// ! The same of an account's settings.
 export enum AccountSettingRow {
+  SKIP_UNFINISHABLE = "skip_unfinishable",
   PREDICTION_HISTORY = "prediction_history",
+  PREDICTION_DETAILS = "prediction_details",
+  PREDICTION_RETENTION = "prediction_retention",
 }
 
 // ! The sections of the app's settings page, as its hash names them; the

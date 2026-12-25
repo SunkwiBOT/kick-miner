@@ -6,6 +6,7 @@
   import Badge from "../ui/Badge.svelte";
   import Markdown from "../ui/Markdown.svelte";
   import { edgeFade, overscrollWhenScrollable } from "../ui/edge-fade.utils";
+  import { WINDOW_LIST_CLASSES } from "../ui/ui.constants";
 
   type ReleaseNotesPropsType = { class?: string };
 
@@ -22,7 +23,10 @@
     <!-- ! Focusable so a keyboard can scroll long notes. -->
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
     <div
-      class="max-h-64 overflow-y-auto [scrollbar-gutter:stable] rounded-lg border bg-muted/30 px-3 py-2"
+      class={cn(
+        "overflow-y-auto [scrollbar-gutter:stable] rounded-lg border bg-muted/30 px-3 py-2 [--window-list-height:16rem]",
+        WINDOW_LIST_CLASSES,
+      )}
       {@attach edgeFade}
       {@attach overscrollWhenScrollable}
       tabindex="0"

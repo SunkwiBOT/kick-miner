@@ -37,6 +37,8 @@ pub enum EventKind {
     // ! A prediction let go without a bet, with its reason (`skip`): journal only.
     PredictionSkipped,
     PredictionResult,
+    // ! A channel's bets have lost as much as the user allows: only the user turns them back on.
+    BettingStopped,
     ChatMention,
     StreamOnline,
     StreamOffline,
@@ -53,7 +55,7 @@ pub enum EventKind {
 }
 
 impl EventKind {
-    pub const ALL: [EventKind; 31] = [
+    pub const ALL: [EventKind; 32] = [
         Self::Info,
         Self::Error,
         Self::WatchStarted,
@@ -72,6 +74,7 @@ impl EventKind {
         Self::PredictionPlaced,
         Self::PredictionSkipped,
         Self::PredictionResult,
+        Self::BettingStopped,
         Self::ChatMention,
         Self::StreamOnline,
         Self::StreamOffline,
@@ -103,6 +106,7 @@ impl EventKind {
             | Self::PredictionPlaced
             | Self::PredictionSkipped
             | Self::PredictionResult
+            | Self::BettingStopped
             | Self::ChatMention
             | Self::StreamOnline
             | Self::StreamOffline
@@ -165,6 +169,7 @@ impl EventKind {
             Self::PredictionPlaced => "PREDICTION_PLACED",
             Self::PredictionSkipped => "PREDICTION_SKIPPED",
             Self::PredictionResult => "PREDICTION_RESULT",
+            Self::BettingStopped => "BETTING_STOPPED",
             Self::ChatMention => "CHAT_MENTION",
             Self::PointsEarned => "POINTS_EARNED",
             Self::PointsSpent => "POINTS_SPENT",
@@ -430,6 +435,8 @@ pub struct EventContext {
     pub bet_result: Option<BetResult>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub skip: Option<Skip>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub prediction_id: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub points_won: Option<i64>,
     #[serde(skip_serializing_if = "Option::is_none")]

@@ -1,5 +1,6 @@
 import type { Attachment } from "svelte/attachments";
 
+import { scrollParent } from "../../components/ui/virtual-list.utils";
 import { showSpotlight } from "../spotlight.svelte";
 import { replaceSection, requestSection, sectionRequest } from "./address.svelte";
 import { navigate } from "./router";
@@ -10,8 +11,6 @@ const HOLD_MS = 1_200;
 
 // ! How far below the scroller's top a section's top counts as reached.
 const REACHED_PX = 24;
-
-const SCROLLABLE = /(auto|scroll)/;
 
 let held = false;
 let release: ReturnType<typeof setTimeout> | undefined;
@@ -38,8 +37,8 @@ export const openSettingsSection = (page: Page, section: string, accountId?: str
   requestSection(section, false, true);
 };
 
-// ! A settings page opened at one setting, from another page: the panel holding that setting's
-// row in the spotlight, not its whole section.
+// ! A settings page opened at one setting, from another page: that setting's row in the spotlight,
+// not its whole section.
 export const openSetting = (
   page: Page,
   section: string,
@@ -58,23 +57,13 @@ export const openSettingsCard = (page: Page, accountId?: string): void => {
   requestSection("", false);
 };
 
-const scrollerOf = (node: HTMLElement): HTMLElement | null => {
-  let box = node.parentElement;
-
-  while (box && !SCROLLABLE.test(getComputedStyle(box).overflowY)) {
-    box = box.parentElement;
-  }
-
-  return box;
-};
-
 const USER_SCROLLS = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
 
 // ! A card asked for from another page (the padlock, the update badge), centred and focused. The page
 // that just opened may still grow above it (a panel's data arriving): each time it does, the card
 // is centred again, until the user scrolls or acts there, or the card leaves.
 export const revealCard = (card: HTMLElement, focus: HTMLElement): void => {
-  const scroller = scrollerOf(card);
+  const scroller = scrollParent(card);
 
   card.scrollIntoView({ block: "center", behavior: "smooth" });
   focus.focus({ preventScroll: true });
@@ -130,7 +119,7 @@ export const revealCard = (card: HTMLElement, focus: HTMLElement): void => {
 export const sectionSpy =
   (onactive: (section: string) => void): Attachment<HTMLElement> =>
   (node) => {
-    const scroller = scrollerOf(node);
+    const scroller = scrollParent(node);
 
     if (!scroller) {
       return;

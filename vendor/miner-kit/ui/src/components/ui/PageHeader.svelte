@@ -1,23 +1,27 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
 
+  import type { TextLinkType } from "../../lib/text.utils";
   import RichText from "./RichText.svelte";
 
   type PageHeaderPropsType = {
     intro?: string;
+    introLinks?: TextLinkType[];
     meta?: Snippet;
     actions?: Snippet;
     children?: Snippet;
   };
 
-  let { intro, meta, actions, children }: PageHeaderPropsType = $props();
+  let { intro, introLinks, meta, actions, children }: PageHeaderPropsType = $props();
 </script>
 
 <header class="flex flex-col gap-3">
   <div class="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
     {#if intro || meta}
       <div class="flex min-w-0 flex-[1_1_20rem] flex-col gap-0.5">
-        {#if intro}<p class="text-hint text-muted-foreground"><RichText text={intro} /></p>{/if}
+        {#if intro}<p class="text-hint text-muted-foreground">
+            <RichText text={intro} links={introLinks} />
+          </p>{/if}
         {#if meta}<span class="text-xs text-muted-foreground">{@render meta()}</span>{/if}
       </div>
     {/if}

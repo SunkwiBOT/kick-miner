@@ -28,14 +28,15 @@
   import { WebhookDeliveryOutcome } from "../../lib/bindings/WebhookDeliveryOutcome";
   import type { WebhookDeliveryType } from "../../lib/bindings/WebhookDeliveryType";
   import type { WebhookViewType } from "../../lib/bindings/WebhookViewType";
-  import { describeError } from "../../lib/errors/errors.utils";
   import { EVENT_ICONS, MINING_TYPE_ALL } from "../../lib/events/events.constants";
   import { kindGroupsOf } from "../../lib/events/events.utils";
   import { EVENT_KIND_LABELS, KIND_GROUP_LABELS } from "../../lib/events/labels.utils";
   import { permissionId } from "../../lib/permissions/permissions.constants";
+  import type { ErrorApiMessage } from "../../lib/bindings/ErrorApiMessage";
+  import { toApiError } from "../../lib/errors/errors.utils";
   import { t } from "../../lib/i18n/i18n.svelte";
   import { ToastKind } from "../../lib/state/state.constants";
-  import { toast } from "../../lib/state/toasts";
+  import { failureToast, toast } from "../../lib/state/toasts";
   import { strong } from "../../lib/text.utils";
   import { relativeTime } from "../../lib/time/time.utils";
   import ActionButton from "../ui/ActionButton.svelte";
@@ -52,7 +53,8 @@
   import List from "../ui/List.svelte";
   import ListRow from "../ui/ListRow.svelte";
   import LoadingSkeleton from "../ui/LoadingSkeleton.svelte";
-  import RetryButton from "../ui/RetryButton.svelte";
+  import ErrorLogsLink from "../ui/ErrorLogsLink.svelte";
+  import FailedState from "../ui/FailedState.svelte";
   import MultiSelect from "../ui/MultiSelect.svelte";
   import Panel from "../ui/Panel.svelte";
   import PermissionPicker from "./PermissionPicker.svelte";
@@ -131,15 +133,11 @@
       .map((entry) => entry.trim())
       .filter(Boolean);
 
-  const failed = (e: unknown): void => {
-    toast(ToastKind.ERROR, t.action_failed(), { description: describeError(e) });
-  };
-
   // ! `null` while read; a failed read is told with its retry, never shown as an empty list.
   let tokens = $state<LocalApiTokenViewType[] | null>(null);
   let webhooks = $state<WebhookViewType[] | null>(null);
-  let tokensProblem = $state<string | null>(null);
-  let webhooksProblem = $state<string | null>(null);
+  let tokensProblem = $state<ErrorApiMessage | null>(null);
+  let webhooksProblem = $state<ErrorApiMessage | null>(null);
 
   // ! The desktop app opens a port of its own (`local_api_server_*`); a server answers the local
   // API at the dashboard's own address.
@@ -161,7 +159,7 @@
     if (desktop) {
       fetchLocalApiServerStatus()
         .then((status) => (server = status))
-        .catch(failed);
+        .catch(failureToast);
     }
   });
 
@@ -231,7 +229,7 @@
         portDialogOpen = false;
       }
     } catch (e: unknown) {
-      failed(e);
+      failureToast(e);
     } finally {
       opening = false;
     }
@@ -245,7 +243,7 @@
     try {
       await switchLocalApi(enabled);
     } catch (e: unknown) {
-      failed(e);
+      failureToast(e);
     } finally {
       switching = false;
     }
@@ -257,7 +255,7 @@
     try {
       server = await stopLocalApiServer();
     } catch (e: unknown) {
-      failed(e);
+      failureToast(e);
     } finally {
       closing = false;
     }
@@ -270,7 +268,7 @@
     try {
       tokens = await fetchLocalApiTokens();
     } catch (e: unknown) {
-      tokensProblem = describeError(e);
+      tokensProblem = toApiError(e).code;
     }
   };
 
@@ -281,7 +279,7 @@
     try {
       webhooks = await fetchWebhooks();
     } catch (e: unknown) {
-      webhooksProblem = describeError(e);
+      webhooksProblem = toApiError(e).code;
     }
   };
 
@@ -362,7 +360,7 @@
       newTokenOpen = false;
       createdTokenSecret = response.secret;
     } catch (e: unknown) {
-      failed(e);
+      failureToast(e);
     } finally {
       creatingToken = false;
     }
@@ -382,7 +380,7 @@
       tokens = (tokens ?? []).filter((token) => token.id !== revoked.id);
       revokingToken = null;
     } catch (e: unknown) {
-      failed(e);
+      failureToast(e);
     } finally {
       revokingBusy = false;
     }
@@ -403,7 +401,7 @@
   let testingWebhookId = $state<string | null>(null);
   let deliveriesFor = $state<WebhookViewType | null>(null);
   let deliveries = $state<WebhookDeliveryType[] | null>(null);
-  let deliveriesProblem = $state<string | null>(null);
+  let deliveriesProblem = $state<ErrorApiMessage | null>(null);
 
   const isEventKind = (name: string): name is EventKind =>
     (Object.values(EventKind) as string[]).includes(name);
@@ -461,7 +459,7 @@
       newWebhookOpen = false;
       createdWebhookSecret = response.secret;
     } catch (e: unknown) {
-      failed(e);
+      failureToast(e);
     } finally {
       creatingWebhook = false;
     }
@@ -476,7 +474,7 @@
         entry.id === webhook.id ? { ...entry, enabled: !entry.enabled } : entry,
       );
     } catch (e: unknown) {
-      failed(e);
+      failureToast(e);
     } finally {
       busyWebhookId = null;
     }
@@ -498,7 +496,7 @@
         });
       }
     } catch (e: unknown) {
-      failed(e);
+      failureToast(e);
     } finally {
       testingWebhookId = null;
     }
@@ -517,7 +515,7 @@
       regeneratedSecret = (await regenerateWebhookSecret(webhook.id)).secret;
       regeneratingWebhook = null;
     } catch (e: unknown) {
-      failed(e);
+      failureToast(e);
     } finally {
       regeneratingBusy = false;
     }
@@ -537,7 +535,7 @@
       webhooks = (webhooks ?? []).filter((webhook) => webhook.id !== deleted.id);
       deletingWebhook = null;
     } catch (e: unknown) {
-      failed(e);
+      failureToast(e);
     } finally {
       deletingBusy = false;
     }
@@ -551,10 +549,12 @@
     try {
       deliveries = await fetchWebhookDeliveries(webhook.id);
     } catch (e: unknown) {
-      deliveriesProblem = describeError(e);
+      deliveriesProblem = toApiError(e).code;
     }
   };
 </script>
+
+{#snippet logs()}<ErrorLogsLink accountId={null} />{/snippet}
 
 {#snippet docsAction()}
   <ExternalButton
@@ -624,7 +624,11 @@
           {#if localApi?.enabled && server?.problem !== undefined && !portDialogOpen}
             <!-- ! Its fix, choosing a port again, is a button only while the port is open: the
                  warning carries it itself. -->
-            <Notice tone={NoticeTone.WARNING} text={problemText(server.problem, localApi.port)}>
+            <Notice
+              tone={NoticeTone.WARNING}
+              text={problemText(server.problem, localApi.port)}
+              after={server.problem === LocalApiServerProblem.PORT_OUT_OF_RANGE ? undefined : logs}
+            >
               {#snippet actions()}
                 <ActionButton
                   icon={IconName.EDIT}
@@ -678,13 +682,11 @@
 
     <Panel title={t.local_api_tokens_title()} actions={tokenActions}>
       {#if tokensProblem}
-        <EmptyState
-          icon={IconName.ALERT}
+        <FailedState
           title={t.local_api_tokens_load_failed()}
-          text={tokensProblem}
-        >
-          {#snippet action()}<RetryButton onclick={loadTokens} />{/snippet}
-        </EmptyState>
+          code={tokensProblem}
+          onretry={loadTokens}
+        />
       {:else if tokens === null}
         <LoadingSkeleton rows={2} />
       {:else if tokens.length === 0}
@@ -728,13 +730,11 @@
 
     <Panel title={t.local_api_webhooks_title()} actions={webhookActions}>
       {#if webhooksProblem}
-        <EmptyState
-          icon={IconName.ALERT}
+        <FailedState
           title={t.local_api_webhooks_load_failed()}
-          text={webhooksProblem}
-        >
-          {#snippet action()}<RetryButton onclick={loadWebhooks} />{/snippet}
-        </EmptyState>
+          code={webhooksProblem}
+          onretry={loadWebhooks}
+        />
       {:else if webhooks === null}
         <LoadingSkeleton rows={2} />
       {:else if webhooks.length === 0}
@@ -1015,15 +1015,11 @@
     <p class="text-hint break-all text-muted-foreground">{deliveriesFor.url}</p>
   {/if}
   {#if deliveriesProblem}
-    <EmptyState
-      icon={IconName.ALERT}
+    <FailedState
       title={t.local_api_deliveries_load_failed()}
-      text={deliveriesProblem}
-    >
-      {#snippet action()}<RetryButton
-          onclick={() => deliveriesFor && openDeliveries(deliveriesFor)}
-        />{/snippet}
-    </EmptyState>
+      code={deliveriesProblem}
+      onretry={() => deliveriesFor && openDeliveries(deliveriesFor)}
+    />
   {:else if deliveries === null}
     <LoadingSkeleton rows={3} />
   {:else if deliveries.length === 0}

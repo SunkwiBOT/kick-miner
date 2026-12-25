@@ -12,10 +12,8 @@
 [data-progress-line],
 [data-reward-segment] {
   --progress-dir: 1;
-  /* ! The dot riding the fill's tip: its disc (2.5 units radius, 1.15 times that at the top of its
-     pulse) fits inside, only its glow spreads past it. */
+  /* ! What the dot riding the fill's tip is measured in, its disc 2.5 of them in radius. */
   --progress-unit: 1px;
-  --progress-head: calc(6 * var(--progress-unit));
 }
 
 :is([data-slot="progress"], [data-progress-line], [data-reward-segment]):dir(rtl) {
@@ -35,23 +33,28 @@
   }
 }
 
-/* ! The head travels the track less its own size: flush with the track's start at 0 %, with its
-   end at 100 %, never past either, whatever the bar's width or direction. */
+/* ! The layer carrying the head is the fill's own box (the track inside its border) moved by the
+   fill's own transform, so its end is the fill's end at every value and every frame, in both
+   directions. */
+.progress-tip,
 .progress-edge {
   position: absolute;
-  inset-block: 0;
-  inset-inline-start: 0;
-  inset-inline-end: var(--progress-head);
+  inset: 0;
   pointer-events: none;
 }
 
+/* ! On the fill's end, its disc whole inside the track at both ends: the layer is the track moved
+   by what is left to fill, hence the two bounds. */
 .progress-head {
   position: absolute;
   top: 50%;
-  inset-inline-start: 100%;
-  width: var(--progress-head);
-  height: var(--progress-head);
-  margin-top: calc(var(--progress-head) / -2);
+  inset-inline-start: clamp(
+    calc((100 - var(--progress)) * 1% + 2.5 * var(--progress-unit)),
+    100%,
+    calc((200 - var(--progress)) * 1% - 2.5 * var(--progress-unit))
+  );
+  width: 0;
+  height: 0;
 }
 
 /* ! The filled part of the fill, its end: the stripes never slide off-screen. */

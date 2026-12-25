@@ -7,6 +7,8 @@
   import { CommandName } from "../../lib/bindings/CommandName";
   import { campaignsOf } from "../../lib/catalogue/catalogue.svelte";
   import { t } from "../../lib/i18n/i18n.svelte";
+  import { shownApart } from "../../lib/state/page-views";
+  import { PLATFORM_CAMPAIGN_KINDS } from "../../platform/drops-tabs";
   import { InventoryTab, INVENTORY_TAB_PARAM } from "../../lib/accounts/accounts.constants";
   import { openTab, showTab } from "../../lib/state/router";
   import { openCampaignSheet } from "../../lib/state/sheets";
@@ -18,6 +20,7 @@
   import Notice from "../ui/Notice.svelte";
   import Segmented from "../ui/Segmented.svelte";
   import AccountListHeader from "./AccountListHeader.svelte";
+  import AccountStoppedAction from "./AccountStoppedAction.svelte";
   import { IconName } from "../../lib/icons.constants";
   import { NoticeTone } from "../ui/ui.constants";
   import InventoryClaimableTab from "./inventory/InventoryClaimableTab.svelte";
@@ -29,7 +32,9 @@
   let { account }: AccountInventoryPropsType = $props();
 
   const rewards = $derived<RewardType[]>(
-    campaignsOf(account).flatMap((campaign) => campaign.drops.map((drop) => ({ campaign, drop }))),
+    campaignsOf(account)
+      .filter((campaign) => !shownApart(campaign, PLATFORM_CAMPAIGN_KINDS))
+      .flatMap((campaign) => campaign.drops.map((drop) => ({ campaign, drop }))),
   );
 
   let claimedHere = $state<string[]>([]);
@@ -114,7 +119,9 @@
 
 <AccountListHeader {account} readAt={account.inventory_read_at} intro={t.inventory_hint()} />
 {#if account.status === AccountStatus.PAUSED && campaignsOf(account).length === 0}
-  <Notice tone={NoticeTone.INFO} text={t.inventory_paused()} />
+  <Notice tone={NoticeTone.INFO} text={t.inventory_paused()}>
+    {#snippet actions()}<AccountStoppedAction {account} />{/snippet}
+  </Notice>
 {/if}
 
 <div class="flex flex-wrap items-center justify-between gap-3">

@@ -1,23 +1,14 @@
 <script lang="ts">
-  import { accountName } from "../../lib/accounts/account-name";
   import { Button } from "$lib/components/ui/button";
   import { Command, CommandItem, CommandList, CommandSeparator } from "$lib/components/ui/command";
   import { Popover, PopoverContent, PopoverTrigger } from "$lib/components/ui/popover";
   import { cn } from "$lib/utils";
-  import { saveAccountSettingsFile } from "../../lib/api/client";
-  import { isTauri } from "../../lib/api/tauri";
   import { ImportSource } from "../../lib/accounts/accounts.constants";
-  import { settingsFile, settingsFileName } from "../../lib/accounts/settings-file";
   import type { AccountSnapshotType } from "../../lib/bindings/AccountSnapshotType";
-  import { describeError } from "../../lib/errors/errors.utils";
-  import { peopleMarkers } from "../../lib/format.utils";
   import { t } from "../../lib/i18n/i18n.svelte";
   import { IconName } from "../../lib/icons.constants";
   import { app } from "../../lib/state/app.svelte";
   import { overlay } from "../../lib/state/overlay.svelte";
-  import { ToastKind } from "../../lib/state/state.constants";
-  import { toast } from "../../lib/state/toasts";
-  import { code } from "../../lib/text.utils";
   import ImportDialog from "../account/points/ImportDialog.svelte";
   import Icon from "../ui/Icon.svelte";
   import RichText from "../ui/RichText.svelte";
@@ -33,6 +24,7 @@
   import { BulkDialog } from "../pages/home.constants";
   import ApplySettingsDialog from "./ApplySettingsDialog.svelte";
   import RemoveAccountsDialog from "./RemoveAccountsDialog.svelte";
+  import SettingsExportDialog from "./SettingsExportDialog.svelte";
   import SettingsImportDialog from "./SettingsImportDialog.svelte";
   import SyncDialog from "./SyncDialog.svelte";
 
@@ -58,41 +50,6 @@
     open = false;
     targetIds = accounts.map((a) => a.id);
     dialog = next;
-  };
-
-  const exportSettings = async (): Promise<void> => {
-    open = false;
-
-    const now = new Date();
-    const name = settingsFileName(now);
-    const chosen = accounts;
-
-    try {
-      const path = await saveAccountSettingsFile(
-        JSON.stringify(settingsFile(chosen, now), null, 2),
-        name,
-      );
-
-      if (path) {
-        toast(ToastKind.SUCCESS, t.home_export_title(), {
-          description: t.export_saved_to({ path: code(path) }),
-        });
-      } else if (!isTauri()) {
-        toast(ToastKind.SUCCESS, t.home_export_title(), {
-          description: t.home_export_detail({
-            account: peopleMarkers(0, chosen.length),
-            file: code(name),
-          }),
-          people: chosen.map((a) => ({
-            name: accountName(a),
-            avatar: a.avatar_url,
-            channel: null,
-          })),
-        });
-      }
-    } catch (e: unknown) {
-      toast(ToastKind.ERROR, t.action_failed(), { description: describeError(e) });
-    }
   };
 </script>
 
@@ -147,7 +104,7 @@
         <CommandItem
           value="export"
           class={MENU_ITEM_CLASSES}
-          onSelect={() => void exportSettings()}
+          onSelect={() => show(BulkDialog.EXPORT)}
         >
           {t.home_bulk_export()}
         </CommandItem>
@@ -186,6 +143,11 @@
     open={dialog === BulkDialog.CHANNELS}
     accounts={targets}
     start={ImportSource.SEARCH}
+    onclose={() => (dialog = null)}
+  />
+  <SettingsExportDialog
+    open={dialog === BulkDialog.EXPORT}
+    accounts={targets}
     onclose={() => (dialog = null)}
   />
   <SettingsImportDialog

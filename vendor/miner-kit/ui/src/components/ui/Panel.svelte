@@ -17,7 +17,7 @@
     CardTitle,
   } from "$lib/components/ui/card";
   import { number } from "../../lib/format.utils";
-  import { strong } from "../../lib/text.utils";
+  import { strong, type TextLinkType } from "../../lib/text.utils";
   import Badge from "./Badge.svelte";
   import Icon from "./Icon.svelte";
   import RichText from "./RichText.svelte";
@@ -29,6 +29,7 @@
     title: string;
     count?: number;
     description?: string;
+    descriptionLinks?: TextLinkType[];
     class?: string;
     actions?: Snippet;
     // ! Right after the title: the « ? » of a tip closed in this module (`DismissibleNotice`).
@@ -41,6 +42,7 @@
     title,
     count,
     description,
+    descriptionLinks,
     class: className,
     actions,
     help,
@@ -94,7 +96,7 @@
     {/if}
     {#if description && shown}
       <CardDescription class="basis-full text-hint">
-        <RichText text={description} />
+        <RichText text={description} links={descriptionLinks} />
       </CardDescription>
     {/if}
   </CardHeader>

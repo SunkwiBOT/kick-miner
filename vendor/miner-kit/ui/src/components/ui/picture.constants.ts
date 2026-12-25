@@ -37,7 +37,7 @@ export const PICTURE_SHAPES: Record<PictureKind, { ratio: number; corners: strin
 // ! Every picture inside a line of text: 1.15 times the text tall, whatever its kind.
 export const INLINE_PICTURE_HEIGHT_CLASSES = "h-[1.15em]";
 
-// ! The miners' pixel mark (`app-mark.svg`) is 16 grid pixels wide: under one screen pixel per grid
+// ! The miners' pixel mark (`logo.svg`) is 16 grid pixels wide: under one screen pixel per grid
 // pixel, its top and bottom rows vanish and it looks cropped. Inline, it takes the 16 px multiple
 // nearest 1.15 em, never less than 16 px.
 export const INLINE_PIXEL_MARK_SIZE_CLASSES = "size-[max(16px,round(nearest,1.15em,16px))]";

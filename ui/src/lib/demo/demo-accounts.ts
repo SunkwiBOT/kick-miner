@@ -1,3 +1,4 @@
+import { demoBetting } from "./demo-betting";
 import { AccountSource } from "../bindings/AccountSource";
 import { AccountStatus } from "../bindings/AccountStatus";
 import type { CampaignType } from "../bindings/CampaignType";
@@ -57,7 +58,7 @@ const configuredStreamers = (
   watchingLogins.map((login) => ({
     ...demoNewStreamer,
     login,
-    predictions: { ...demoNewStreamer.predictions, enabled: betsOn.includes(login) },
+    ...(betsOn.includes(login) ? demoBetting(demoNewStreamer.predictions) : {}),
   }));
 
 type DemoAccountOptionsType = {

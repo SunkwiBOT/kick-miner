@@ -4,4 +4,5 @@ export enum BetTiming {
   AT_OPEN = "AT_OPEN",
   BEFORE_CLOSE = "BEFORE_CLOSE",
   PERCENT = "PERCENT",
+  WHEN_READY = "WHEN_READY",
 }

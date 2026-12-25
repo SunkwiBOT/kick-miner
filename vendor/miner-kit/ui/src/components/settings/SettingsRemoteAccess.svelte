@@ -9,20 +9,20 @@
   import { RemoteAccessMethod } from "../../lib/bindings/RemoteAccessMethod";
   import { RemoteAccessProblem } from "../../lib/bindings/RemoteAccessProblem";
   import type { RemoteAccessStatusType } from "../../lib/bindings/RemoteAccessStatusType";
-  import { describeError } from "../../lib/errors/errors.utils";
+  import type { ErrorApiMessage } from "../../lib/bindings/ErrorApiMessage";
+  import { toApiError } from "../../lib/errors/errors.utils";
   import { t } from "../../lib/i18n/i18n.svelte";
   import { strong } from "../../lib/text.utils";
-  import { ToastKind } from "../../lib/state/state.constants";
-  import { toast } from "../../lib/state/toasts";
+  import { failureToast } from "../../lib/state/toasts";
   import ActionButton from "../ui/ActionButton.svelte";
   import Badge from "../ui/Badge.svelte";
   import CopyButton from "../ui/CopyButton.svelte";
-  import EmptyState from "../ui/EmptyState.svelte";
   import FormField from "../ui/FormField.svelte";
   import Notice from "../ui/Notice.svelte";
   import LoadingSkeleton from "../ui/LoadingSkeleton.svelte";
   import Panel from "../ui/Panel.svelte";
-  import RetryButton from "../ui/RetryButton.svelte";
+  import ErrorLogsLink from "../ui/ErrorLogsLink.svelte";
+  import FailedState from "../ui/FailedState.svelte";
   import SecretInput from "../ui/SecretInput.svelte";
   import Select from "../ui/Select.svelte";
   import { Input } from "$lib/components/ui/input";
@@ -60,18 +60,14 @@
   let busy = $state(false);
   const qrSvg = $derived(status?.url ? renderSVG(status.url, { border: 1, ecc: "M" }) : "");
 
-  const failed = (e: unknown): void => {
-    toast(ToastKind.ERROR, t.action_failed(), { description: describeError(e) });
-  };
-
-  let problem = $state<string | null>(null);
+  let problem = $state<ErrorApiMessage | null>(null);
 
   const load = async (): Promise<void> => {
     try {
       status = await fetchRemoteAccessStatus();
       problem = null;
     } catch (e: unknown) {
-      problem = describeError(e);
+      problem = toApiError(e).code;
     }
   };
 
@@ -141,12 +137,14 @@
     try {
       status = await action();
     } catch (e: unknown) {
-      failed(e);
+      failureToast(e);
     } finally {
       busy = false;
     }
   };
 </script>
+
+{#snippet logs()}<ErrorLogsLink accountId={null} />{/snippet}
 
 <Panel title={t.settings_remote_access()} description={t.settings_remote_access_hint()}>
   {#snippet actions()}
@@ -161,9 +159,7 @@
 
   <div class="flex flex-col gap-3">
     {#if status === null && problem}
-      <EmptyState title={t.remote_access_load_failed()} text={problem} icon={IconName.ALERT}>
-        {#snippet action()}<RetryButton onclick={load} />{/snippet}
-      </EmptyState>
+      <FailedState title={t.remote_access_load_failed()} code={problem} onretry={load} />
     {:else if status === null}
       <LoadingSkeleton rows={3} />
     {/if}
@@ -174,6 +170,7 @@
           PROBLEM_LABELS[status.problem](minChars),
           running ? undefined : PROBLEM_METHODS[status.problem],
         )}
+        after={status.problem === RemoteAccessProblem.PASSWORD_TOO_SHORT ? undefined : logs}
       />
     {/if}
     {#if status && !running}
@@ -196,7 +193,21 @@
               : t.remote_access_tailscale_missing(),
             method,
           )}
-        />
+        >
+          {#snippet actions()}
+            <ActionButton
+              icon={IconName.REFRESH}
+              label={t.common_retry()}
+              busyLabel={t.common_testing()}
+              {busy}
+              disabled={false}
+              variant={ButtonVariant.OUTLINE}
+              size={ButtonSize.SM}
+              type={ButtonType.BUTTON}
+              onclick={() => void load()}
+            />
+          {/snippet}
+        </Notice>
       {/if}
       <FormField
         id="remote-access-password"

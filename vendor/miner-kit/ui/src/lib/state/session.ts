@@ -15,7 +15,7 @@ import { ErrorApiMessage } from "../bindings/ErrorApiMessage";
 import { EventKind } from "../bindings/EventKind";
 import { forgetChannelLookups } from "../channels/channels.svelte";
 import type { SnapshotType } from "../bindings/SnapshotType";
-import { describeError, toApiError } from "../errors/errors.utils";
+import { toApiError } from "../errors/errors.utils";
 import { eventNotice } from "../events/event-text.utils";
 import { shownEvent } from "../events/shown.svelte";
 import { EVENT_KIND_LABELS } from "../events/labels.utils";
@@ -47,7 +47,7 @@ import { SCROLL_IDLE_MS, scrolling } from "./scrolling";
 import { closeSheets } from "./sheets";
 import { showShared } from "./snapshot-share";
 import { LIVE_EVENTS_MAX, RELOAD_WAIT_MS, SCROLL_HOLD_MAX_MS, ToastKind } from "./state.constants";
-import { dismissToasts, toast } from "./toasts";
+import { dismissToasts, failureToast, toast } from "./toasts";
 import { forgetViewMemory } from "./view-memory";
 import { PLATFORM_EVENT_TOASTS, PLATFORM_LISTENERS, platformSignIn } from "../../platform/session";
 import { logWarning } from "../errors/log.utils";
@@ -243,7 +243,7 @@ export const reportFailure = (e: unknown): boolean => {
     return false;
   }
 
-  toast(ToastKind.ERROR, t.action_failed(), { description: describeError(e) });
+  failureToast(e);
 
   return true;
 };

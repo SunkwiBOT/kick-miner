@@ -184,7 +184,7 @@ fn main() {
 
                     without_deadline(
                         &mut entries,
-                        &i18n::text(resolved, "notify_claim_before", &[]),
+                        &i18n::text(resolved, "notify_campaign_ends", &[]),
                     );
                     variants.insert(variant_key(mode, show_image, identity), entries);
                 }

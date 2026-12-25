@@ -1,23 +1,110 @@
 // ! The prediction history in the app's own database: every prediction an
 // account sees while its history is on, with the bet the app placed or why
 // it placed none. Tables: `prediction` and `prediction_outcome`, created by
-// the app's own schema, read beside `account(id, login)`.
+// the app's own schema, read beside `account(id, login)`, and those of `SCHEMA`.
 
 use jiff::Timestamp;
-use rusqlite::params;
+use rusqlite::{params, OptionalExtension};
 use serde::Serialize;
 
 use super::decision::Skip;
 use super::event::{PredictionEvent, ACTIVE, CANCELED, LOCKED, RESOLVED};
-use super::history::{BetResult, OutcomeRecord, OutcomeSnapshot, PredictionRecord};
-use super::settings::Strategy;
+use super::history::{
+    BetResult, DecisionCheck, OutcomePoint, OutcomeRecord, OutcomeSnapshot, PredictionDetails,
+    PredictionRecord, PredictionSnapshot,
+};
+use super::settings::{PredictionSettings, Strategy};
 use crate::sql::{unreadable, AccountIds, Database, DatabaseError};
 
-// ! Oldest first, at most the app's batch size at a time (`?2`), older than `?1`.
+pub const SCHEMA: &str = "
+CREATE TABLE IF NOT EXISTS prediction_loss (
+    account_id TEXT NOT NULL REFERENCES account(id) ON DELETE CASCADE,
+    channel_id TEXT NOT NULL,
+    channel    TEXT NOT NULL,
+    lost       INTEGER NOT NULL,
+    stopped_at INTEGER,
+    PRIMARY KEY (account_id, channel_id)
+) STRICT;
+
+CREATE TABLE IF NOT EXISTS prediction_stake (
+    account_id    TEXT NOT NULL REFERENCES account(id) ON DELETE CASCADE,
+    prediction_id TEXT NOT NULL,
+    channel_id    TEXT NOT NULL,
+    channel       TEXT NOT NULL,
+    outcome       TEXT NOT NULL,
+    stake         INTEGER NOT NULL,
+    placed_at     INTEGER NOT NULL,
+    confirmed     INTEGER NOT NULL,
+    PRIMARY KEY (account_id, prediction_id)
+) STRICT;
+
+CREATE TABLE IF NOT EXISTS virtual_bet (
+    account_id    TEXT NOT NULL REFERENCES account(id) ON DELETE CASCADE,
+    channel       TEXT NOT NULL,
+    strategy_id   TEXT NOT NULL,
+    prediction_id TEXT NOT NULL,
+    outcome       TEXT NOT NULL,
+    stake         INTEGER NOT NULL,
+    placed_at     INTEGER NOT NULL,
+    result        TEXT,
+    payout        INTEGER,
+    settled_at    INTEGER,
+    PRIMARY KEY (account_id, channel, strategy_id, prediction_id)
+) STRICT;
+CREATE INDEX IF NOT EXISTS virtual_bet_open ON virtual_bet(account_id, prediction_id)
+    WHERE result IS NULL;
+
+CREATE TABLE IF NOT EXISTS prediction_detail (
+    account_id     TEXT NOT NULL,
+    prediction_id  TEXT NOT NULL,
+    category       TEXT,
+    planned_at     INTEGER,
+    decided_at     INTEGER,
+    settings       TEXT,
+    checks         TEXT,
+    balance_before INTEGER,
+    balance_after  INTEGER,
+    PRIMARY KEY (account_id, prediction_id),
+    FOREIGN KEY (account_id, prediction_id) REFERENCES prediction(account_id, id) ON DELETE CASCADE
+) STRICT;
+
+CREATE TABLE IF NOT EXISTS prediction_snapshot (
+    account_id    TEXT NOT NULL,
+    prediction_id TEXT NOT NULL,
+    at            INTEGER NOT NULL,
+    outcomes      TEXT NOT NULL,
+    PRIMARY KEY (account_id, prediction_id, at),
+    FOREIGN KEY (account_id, prediction_id) REFERENCES prediction(account_id, id) ON DELETE CASCADE
+) STRICT;
+";
+
+// ! A prediction's window gives about twenty snapshots, its last numbers one more.
+const SNAPSHOTS_PER_WINDOW: i64 = 20;
+
+// ! Oldest first, at most the app's batch size at a time (`?2`), older than `?1`, the accounts that
+// keep theirs for a time of their own (`?3`, a JSON list) left alone.
 pub const PRUNE_SQL: &str = "DELETE FROM prediction WHERE rowid IN
-     (SELECT rowid FROM prediction WHERE created_at < ?1 LIMIT ?2)";
+     (SELECT rowid FROM prediction WHERE created_at < ?1
+        AND account_id NOT IN (SELECT value FROM json_each(?3)) LIMIT ?2)";
+
+// ! The same for one of those accounts (`?3`).
+pub const PRUNE_ACCOUNT_SQL: &str = "DELETE FROM prediction WHERE rowid IN
+     (SELECT rowid FROM prediction WHERE created_at < ?1 AND account_id = ?3 LIMIT ?2)";
+
+// ! The numbers kept of an account's predictions (`?1`), some twenty rows each: removed on their own
+// first, or each batch of predictions would take them all with it.
+pub const SNAPSHOTS_OF_ACCOUNT_SQL: &str = "DELETE FROM prediction_snapshot WHERE rowid IN
+     (SELECT rowid FROM prediction_snapshot WHERE account_id = ?1 LIMIT ?2)";
 
 const ENDED: [&str; 2] = [RESOLVED, CANCELED];
+
+pub struct PredictionDecision<'a> {
+    pub category: Option<&'a str>,
+    pub planned_at: Timestamp,
+    pub decided_at: Timestamp,
+    pub settings: &'a PredictionSettings,
+    pub checks: &'a [DecisionCheck],
+}
 
 pub struct PredictionBet<'a> {
     pub strategy: Strategy,
@@ -105,6 +192,7 @@ impl ExportRow {
             payout: self.payout,
             skip_reason: self.skip,
             outcomes: self.outcome.into_iter().collect(),
+            details: None,
         })
     }
 }
@@ -441,5 +529,172 @@ pub fn read(
         }
     }
 
+    drop(statement);
+
+    for record in &mut records {
+        record.details = details(&connection, record)?;
+    }
+
     Ok(records)
+}
+
+fn details(
+    connection: &rusqlite::Connection,
+    record: &PredictionRecord,
+) -> Result<Option<PredictionDetails>, DatabaseError> {
+    let closes_at = record
+        .created_at
+        .checked_add(jiff::SignedDuration::from_secs(record.window_seconds))
+        .unwrap_or(record.created_at);
+    let kept = connection
+        .prepare_cached(
+            "SELECT category, planned_at, decided_at, settings, checks, balance_before, balance_after
+             FROM prediction_detail WHERE account_id = ?1 AND prediction_id = ?2",
+        )?
+        .query_row(params![record.account_id, record.id], |row| {
+            Ok((
+                PredictionDetails {
+                    category: row.get(0)?,
+                    planned_at: time(row.get(1)?),
+                    decided_at: time(row.get(2)?),
+                    closes_at,
+                    settings: None,
+                    checks: Vec::new(),
+                    balance_before: row.get(5)?,
+                    balance_after: row.get(6)?,
+                    snapshots: Vec::new(),
+                },
+                row.get::<_, Option<String>>(3)?,
+                row.get::<_, Option<String>>(4)?,
+            ))
+        })
+        .optional()?;
+    let Some((mut details, settings, checks)) = kept else {
+        return Ok(None);
+    };
+    let read = |error| unreadable("a prediction's details", error);
+
+    details.settings = settings
+        .map(|settings| serde_json::from_str(&settings))
+        .transpose()
+        .map_err(read)?;
+    details.checks = checks
+        .map(|checks| serde_json::from_str(&checks))
+        .transpose()
+        .map_err(read)?
+        .unwrap_or_default();
+
+    let mut statement = connection.prepare_cached(
+        "SELECT at, outcomes FROM prediction_snapshot
+         WHERE account_id = ?1 AND prediction_id = ?2 ORDER BY at",
+    )?;
+    let snapshots: Vec<(i64, String)> = statement
+        .query_map(params![record.account_id, record.id], |row| {
+            Ok((row.get(0)?, row.get(1)?))
+        })?
+        .collect::<rusqlite::Result<_>>()?;
+
+    for (at, outcomes) in snapshots {
+        details.snapshots.push(PredictionSnapshot {
+            at: time(Some(at)).ok_or_else(|| unreadable("a prediction date", "out of range"))?,
+            outcomes: serde_json::from_str(&outcomes).map_err(read)?,
+        });
+    }
+
+    Ok(Some(details))
+}
+
+// ! The numbers as the prediction moves: at most one per share of its window, and the last ones
+// once it no longer takes bets.
+pub fn record_snapshot(
+    database: &impl Database,
+    account_id: &str,
+    event: &PredictionEvent,
+    category: Option<&str>,
+    now: Timestamp,
+) -> Result<(), DatabaseError> {
+    let outcomes: Vec<OutcomePoint> = event
+        .outcomes
+        .iter()
+        .map(|o| OutcomePoint {
+            points: o.total_points,
+            users: o.total_users,
+            largest_bet: o.top_points,
+            odds: o.odds,
+        })
+        .collect();
+    let outcomes = serde_json::to_string(&outcomes)
+        .map_err(|error| unreadable("a prediction's details", error))?;
+    let gap = if event.status == ACTIVE {
+        event.window_seconds.saturating_mul(1_000) / SNAPSHOTS_PER_WINDOW
+    } else {
+        0
+    };
+    let mut connection = database.connection();
+    let transaction = connection.transaction()?;
+
+    transaction.execute(
+        "INSERT INTO prediction_detail(account_id, prediction_id, category)
+         SELECT ?1, ?2, ?3 WHERE EXISTS (SELECT 1 FROM prediction WHERE account_id = ?1 AND id = ?2)
+         ON CONFLICT(account_id, prediction_id) DO UPDATE SET
+             category = COALESCE(category, excluded.category)",
+        params![account_id, event.id, category],
+    )?;
+    transaction.execute(
+        "INSERT OR IGNORE INTO prediction_snapshot(account_id, prediction_id, at, outcomes)
+         SELECT ?1, ?2, ?3, ?4
+         WHERE EXISTS (SELECT 1 FROM prediction WHERE account_id = ?1 AND id = ?2)
+           AND NOT EXISTS (SELECT 1 FROM prediction_snapshot
+                           WHERE account_id = ?1 AND prediction_id = ?2
+                             AND (at > ?3 - ?5 OR outcomes = ?4))",
+        params![account_id, event.id, now.as_millisecond(), outcomes, gap],
+    )?;
+    transaction.commit()?;
+
+    Ok(())
+}
+
+pub fn record_decision(
+    database: &impl Database,
+    account_id: &str,
+    event_id: &str,
+    decision: &PredictionDecision,
+) -> Result<(), DatabaseError> {
+    let read = |error| unreadable("a prediction's details", error);
+
+    database.connection().execute(
+        "UPDATE prediction_detail
+         SET category = COALESCE(?3, category), planned_at = ?4, decided_at = ?5,
+             settings = ?6, checks = ?7
+         WHERE account_id = ?1 AND prediction_id = ?2",
+        params![
+            account_id,
+            event_id,
+            decision.category,
+            decision.planned_at.as_millisecond(),
+            decision.decided_at.as_millisecond(),
+            serde_json::to_string(decision.settings).map_err(read)?,
+            serde_json::to_string(decision.checks).map_err(read)?,
+        ],
+    )?;
+
+    Ok(())
+}
+
+// ! The first word on each stays: the credit and the result come in either order.
+pub fn record_balances(
+    database: &impl Database,
+    account_id: &str,
+    event_id: &str,
+    before: Option<i64>,
+    after: Option<i64>,
+) -> Result<(), DatabaseError> {
+    database.connection().execute(
+        "UPDATE prediction_detail
+         SET balance_before = COALESCE(balance_before, ?3), balance_after = COALESCE(balance_after, ?4)
+         WHERE account_id = ?1 AND prediction_id = ?2",
+        params![account_id, event_id, before, after],
+    )?;
+
+    Ok(())
 }

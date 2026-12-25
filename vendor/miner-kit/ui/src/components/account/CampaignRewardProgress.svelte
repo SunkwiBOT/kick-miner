@@ -11,6 +11,7 @@
     minesCampaign,
     shownRewards,
   } from "../../lib/catalogue/campaign-progress.utils";
+  import { rewardPicture } from "../../lib/catalogue/campaign-picture.utils";
   import { dropTotals } from "../../lib/catalogue/campaign.utils";
   import { number } from "../../lib/format.utils";
   import { shownName, t } from "../../lib/i18n/i18n.svelte";
@@ -72,7 +73,7 @@
   </span>
   {#if under === CampaignRewards.STEP && current}
     {@const totals = dropTotals(current)}
-    <span class="min-w-0" data-campaign-step>
+    <span class="flex min-w-0" data-campaign-step>
       <Parts class="text-xs text-muted-foreground">
         <Part>
           <!-- ! The reward in progress opens its campaign's sheet on it, as its row does. -->
@@ -85,6 +86,7 @@
             links={[
               {
                 label: shownName(current.name),
+                picture: rewardPicture(current),
                 open: () => openRewardSheet(campaign, account.id, current.id),
               },
             ]}

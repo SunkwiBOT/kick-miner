@@ -109,6 +109,10 @@ export const NOTIFICATION_EVENTS: ReadonlyArray<{
     event: "prediction_result",
     variables: ["account", "channel", "game", "event", "message", "points", "balance"],
   },
+  {
+    event: "betting_stopped",
+    variables: ["account", "channel", "game", "event", "message", "points", "balance"],
+  },
   { event: "stream_online", variables: ["account", "channel", "game", "event", "message"] },
   { event: "stream_offline", variables: ["account", "channel", "game", "event", "message"] },
   { event: "session_expired", variables: ["account", "channel", "game", "event", "message"] },

@@ -127,7 +127,8 @@ pub fn idle_refused<'a>(
     campaigns.into_iter().any(|campaign| {
         takes_drops_session(campaign, channel, now)
             && (excluded(settings, campaign)
-                || row_of(&input, campaign, now) == Err(LeftOutReason::NotPinned))
+                || row_of(&input, campaign, now)
+                    .is_err_and(|refusal| refusal.reason == LeftOutReason::NotPinned))
     })
 }
 

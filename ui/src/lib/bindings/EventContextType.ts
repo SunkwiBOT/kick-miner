@@ -58,6 +58,7 @@ export type EventContextType = {
   outcome?: string;
   bet_result?: BetResult;
   skip?: PredictionSkip;
+  prediction_id?: string;
   points_won?: number;
   staked?: number;
   reason?: string;

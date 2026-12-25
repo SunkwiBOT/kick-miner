@@ -5,10 +5,11 @@ use miner_core::api::{
     AutostartResponse, CatalogResponse, ChannelQuery, ChannelResponse, ChannelsLookupRequest,
     ChannelsLookupResponse, CheckPastedTokenRequest, CheckPastedTokenResponse, Command,
     CommandName, CoreLimits, CreateLocalApiTokenRequest, CreateLocalApiTokenResponse,
-    CreateWebhookRequest, CreateWebhookResponse, DashboardLoginRequest, DesktopEvent, FollowsQuery,
-    FollowsResponse, ForwardedHeader, HistoryCurveQuery, HistoryCurveResponse, HistoryExportQuery,
-    HistoryExportResponse, HistoryQuery, HistoryResponse, HistoryStatsQuery, HistoryStatsResponse,
-    ImportTokenOutcomeKind, ImportTokensRequest, ImportTokensResponse, KickLoginRequest,
+    CreateWebhookRequest, CreateWebhookResponse, DashboardLoginRequest, DataHost, DesktopEvent,
+    FollowsQuery, FollowsResponse, ForwardedHeader, HistoryCurveQuery, HistoryCurveResponse,
+    HistoryExportQuery, HistoryExportResponse, HistoryPredictionsQuery, HistoryQuery,
+    HistoryResponse, HistoryStatsQuery, HistoryStatsResponse, ImportTokenOutcomeKind,
+    ImportTokensRequest, ImportTokensResponse, JournalPredictionsPage, KickLoginRequest,
     KickLoginResponse, KickLoginRoute, KickPage, LocalApiServerStatus, LocalApiSwitchRequest,
     LocalApiTokenIdRequest, LocalApiTokensResponse, LogFileQuery, LogFilesResponse, LogsQuery,
     LogsResponse, NotificationPreviewEntry, NotificationPreviewRequest,
@@ -146,6 +147,8 @@ fn main() {
     export::<UpdateCheckResponse>(&cfg);
     export::<Command>(&cfg);
     export::<HistoryResponse>(&cfg);
+    export::<HistoryPredictionsQuery>(&cfg);
+    export::<JournalPredictionsPage>(&cfg);
     export::<CheckPastedTokenRequest>(&cfg);
     export::<CheckPastedTokenResponse>(&cfg);
     export::<ImportTokensRequest>(&cfg);
@@ -208,6 +211,7 @@ fn main() {
     export::<ApiRoute>(&cfg);
     export::<ForwardedHeader>(&cfg);
     export::<WatchSocketHost>(&cfg);
+    export::<DataHost>(&cfg);
     export::<KickPage>(&cfg);
     export::<ApiError>(&cfg);
     export::<ErrorCode>(&cfg);

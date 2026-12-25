@@ -1,12 +1,9 @@
 import type { CampaignType } from "../bindings/CampaignType";
 import type { MinerEventType } from "../bindings/MinerEventType";
+import type { TimedDropType } from "../bindings/TimedDropType";
 import { campaignOwnImage } from "../../platform/campaigns";
-import { account } from "../state/app.svelte";
-import { PictureKind } from "../../components/ui/picture.constants";
-import { BoxArtSize } from "../format.constants";
-import { boxArt } from "../format.utils";
-import type { TextCategoryType } from "../text.utils";
-import { campaignOf, catalogueCampaign } from "./catalogue.svelte";
+import { PictureKind, ThumbSize } from "../../components/ui/picture.constants";
+import type { TextCategoryType, TextPictureType } from "../text.utils";
 import { textCategory } from "./categories.utils";
 
 // ! What stands for a campaign named in a sentence: its own picture, else its first reward's (which
@@ -15,35 +12,29 @@ export const campaignPicture = (campaign: CampaignType): string | undefined =>
   campaignOwnImage(campaign) ??
   campaign.drops.flatMap((drop) => drop.benefits).find((benefit) => benefit.image_url)?.image_url;
 
-export const eventCampaignPicture = (event: MinerEventType): string | undefined => {
-  const id = event.context.campaign_id;
+export const tilePicture = (
+  url: string | undefined,
+  color?: string,
+): TextPictureType | undefined => (url ? { url, kind: PictureKind.TILE, color } : undefined);
 
-  if (id === undefined) {
-    return undefined;
-  }
+export const rewardPicture = (drop: TimedDropType): TextPictureType | undefined =>
+  tilePicture(drop.benefits.at(0)?.image_url);
 
-  const owner = account(event.account_id);
-  const campaign = owner ? campaignOf(owner, id) : catalogueCampaign(id);
-
-  return campaign && campaignPicture(campaign);
+// ! The tile as wide as a game's box art of each size, so a list's rows stay aligned.
+const TILE_SIZES: Partial<Record<ThumbSize, ThumbSize>> = {
+  [ThumbSize.XL]: ThumbSize.LG,
+  [ThumbSize.LG]: ThumbSize.MD,
 };
 
-export type EventPictureType = { src: string; kind: PictureKind };
-
-// ! An event about a campaign shows the campaign's picture, its game's box art without one.
-export const eventCampaignArt = (event: MinerEventType): EventPictureType | null => {
-  const own = eventCampaignPicture(event);
-
-  if (own) {
-    return { src: own, kind: PictureKind.TILE };
-  }
-
-  const art = event.context.campaign_id
-    ? boxArt(event.context.art, BoxArtSize.ACTIVITY)
-    : undefined;
-
-  return art ? { src: art, kind: PictureKind.GAME } : null;
-};
+// ! A campaign of no category shows its own reward's picture, whole on its tile; any other the box
+// art of its game.
+export const campaignArtShape = (
+  campaign: CampaignType | undefined,
+  size: ThumbSize,
+): { kind: PictureKind; size: ThumbSize } =>
+  campaign && !campaign.category.name
+    ? { kind: PictureKind.TILE, size: TILE_SIZES[size] ?? size }
+    : { kind: PictureKind.BOX_ART, size };
 
 // ! The game of an event, a campaign's or the one its channel played, shown beside its sentence
 // rather than inside it.

@@ -37,13 +37,13 @@ const PREDICTION_ANNOTATION_STYLES: Record<PredictionAnnotationKindType, StatsCu
   },
 };
 
-// ! A prediction's result splits further by `bet_result`; every other marked kind is the
-// platform's own, with one marker each.
+// ! A prediction's result splits further by `bet_result`, and a bet whose result never came counts
+// as lost; every other marked kind is the platform's own, with one marker each.
 export const curveMarker = (event: MinerEventType): StatsCurveMarkerType | null => {
   if (event.kind === EventKind.PREDICTION_RESULT) {
-    return event.context.bet_result
-      ? PREDICTION_ANNOTATION_STYLES[`${EventKind.PREDICTION_RESULT}_${event.context.bet_result}`]
-      : null;
+    return PREDICTION_ANNOTATION_STYLES[
+      `${EventKind.PREDICTION_RESULT}_${event.context.bet_result ?? BetResult.LOSE}`
+    ];
   }
 
   if (event.kind === EventKind.PREDICTION_PLACED) {

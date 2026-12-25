@@ -303,6 +303,7 @@ impl<T: KickApi> AccountMiner<T> {
             channel_id: resolved.id,
             cancel,
             socket_failures: 0,
+            no_live_since: None,
             unshared_seconds: 0,
         });
     }
@@ -602,8 +603,11 @@ impl<T: KickApi> AccountMiner<T> {
         };
 
         match event {
-            ViewerEvent::Connected => {
+            // ! Only watch time Kick counts ends the problem: a connection that opens, then drops each
+            // time, counts none.
+            ViewerEvent::TrackingSent(credited) => {
                 self.slots[index].socket_failures = 0;
+                self.slots[index].no_live_since = None;
 
                 if self
                     .slots
@@ -611,9 +615,9 @@ impl<T: KickApi> AccountMiner<T> {
                     .all(|slot| slot.socket_failures < WATCH_SOCKET_FAILURES_MAX)
                 {
                     self.watch_socket_problem = None;
+                    self.watch_socket_told = None;
                 }
-            }
-            ViewerEvent::TrackingSent(credited) => {
+
                 self.count_watched(credited);
 
                 if let SlotPurpose::Drop { campaign_id, .. } = &self.slots[index].purpose {
@@ -621,6 +625,25 @@ impl<T: KickApi> AccountMiner<T> {
                 }
 
                 self.share_watch(index, credited);
+            }
+            ViewerEvent::Unread(error) => {
+                if self.socket_failures_last(index, &error.to_string()) {
+                    self.watch_unread(&error).await;
+                }
+            }
+            // ! No failure of Kick's while its stream can just have ended: the next channels read
+            // ends that watch. One that still says it live makes it an answer that cannot be used.
+            ViewerEvent::NoLive => {
+                let since = *self.slots[index]
+                    .no_live_since
+                    .get_or_insert_with(tokio::time::Instant::now);
+                let error = Error::InvalidResponse("no live named".into());
+
+                if self.socket_failures_last(index, &error.to_string())
+                    && self.channels_at.is_some_and(|at| at > since)
+                {
+                    self.watch_unread(&error).await;
+                }
             }
             ViewerEvent::Failed(error) => {
                 self.socket_failed(index, ErrorCode::WatchSocketUnreachable, &error.to_string());
@@ -633,6 +656,17 @@ impl<T: KickApi> AccountMiner<T> {
         }
     }
 
+    // ! Shown while it lasts and told nowhere, as any read that keeps failing.
+    async fn watch_unread(&mut self, error: &Error) {
+        self.ask_sign_in_host(error).await;
+
+        let code = retried(error).unwrap_or(ErrorCode::KickRejected);
+
+        self.watch_socket_problem = Some(code);
+        self.problem = Some(self.named(code));
+        self.push_snapshot();
+    }
+
     fn count_watched(&mut self, credited: Duration) {
         self.watched_seconds += credited.as_secs();
         self.stats.minutes_watched = self
@@ -643,27 +677,39 @@ impl<T: KickApi> AccountMiner<T> {
     }
 
     fn socket_failed(&mut self, index: usize, code: ErrorCode, cause: &str) {
+        if self.socket_failures_last(index, cause) {
+            let login = self.slots[index].channel.login.clone();
+
+            self.watch_socket_failed(code, cause, login);
+        }
+    }
+
+    // ! One more: true once they are no passing hiccup.
+    fn socket_failures_last(&mut self, index: usize, cause: &str) -> bool {
         let slot = &mut self.slots[index];
 
         slot.socket_failures = slot.socket_failures.saturating_add(1);
 
         tracing::debug!(account = %self.login, channel = %slot.channel.login, failures = slot.socket_failures, cause, "viewer socket failed");
 
-        if slot.socket_failures >= WATCH_SOCKET_FAILURES_MAX {
-            let login = slot.channel.login.clone();
-
-            self.watch_socket_failed(code, cause, login);
-        }
+        slot.socket_failures >= WATCH_SOCKET_FAILURES_MAX
     }
 
-    // ! Nothing is credited while no viewer socket connects, Drops included:
+    // ! Nothing is credited while no viewer socket holds, Drops included:
     // the account shows it, and the Journal tells it once per episode.
     fn watch_socket_failed(&mut self, code: ErrorCode, cause: &str, login: String) {
-        if self.watch_socket_problem == Some(code) {
+        let shown = self.watch_socket_problem.replace(code) == Some(code);
+
+        if self.watch_socket_told == Some(code) {
+            if !shown {
+                self.problem = Some(code);
+                self.push_snapshot();
+            }
+
             return;
         }
 
-        self.watch_socket_problem = Some(code);
+        self.watch_socket_told = Some(code);
         self.problem = Some(code);
 
         let host = WatchSocketHost::Websockets.name();

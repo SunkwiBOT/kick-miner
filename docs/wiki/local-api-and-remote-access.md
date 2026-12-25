@@ -9,4 +9,4 @@ phone.
 - **Remote access**: the desktop app's dashboard on your phone through a Cloudflare Quick Tunnel
   or Tailscale, in **App settings › Security & proxy**.
 
-<img src="../media/en/local-api.avif" alt="The dashboard password, the proxies, then the local API">
+<a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/local-api.avif"><img src="../media/en/local-api.avif" alt="The dashboard password, the proxies, then the local API"></a>

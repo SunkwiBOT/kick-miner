@@ -22,15 +22,16 @@ use miner_core::api::{
     ChannelsLookupResponse, CheckPastedTokenRequest, CheckPastedTokenResponse, Command,
     CreateLocalApiTokenRequest, CreateLocalApiTokenResponse, CreateWebhookRequest,
     CreateWebhookResponse, FollowsQuery, FollowsResponse, HistoryCurveQuery, HistoryCurveResponse,
-    HistoryExportQuery, HistoryExportResponse, HistoryQuery, HistoryResponse, HistoryStatsQuery,
-    HistoryStatsResponse, ImportTokensRequest, ImportTokensResponse, KickLoginRoute,
-    LocalApiSwitchRequest, LocalApiTokenIdRequest, LocalApiTokensResponse, LogFileQuery,
-    LogFilesResponse, LogsQuery, LogsResponse, NotificationPreviewRequest,
-    NotificationPreviewResponse, NotificationTest, NotificationTestRequest, PredictionExportQuery,
-    PredictionExportResponse, ProxyTestRequest, ProxyTestResponse, RegenerateWebhookSecretResponse,
-    RequestsQuery, RequestsResponse, SearchQuery, SearchResponse, ServerMessage, SettingsCaller,
-    SnapshotResponse, UpdateCheck, UpdateCheckResponse, UpdateWebhookRequest,
-    WebhookDeliveriesResponse, WebhookDelivery, WebhookIdRequest, WebhooksResponse,
+    HistoryExportQuery, HistoryExportResponse, HistoryPredictionsQuery, HistoryQuery,
+    HistoryResponse, HistoryStatsQuery, HistoryStatsResponse, ImportTokensRequest,
+    ImportTokensResponse, JournalPredictionsPage, KickLoginRoute, LocalApiSwitchRequest,
+    LocalApiTokenIdRequest, LocalApiTokensResponse, LogFileQuery, LogFilesResponse, LogsQuery,
+    LogsResponse, NotificationPreviewRequest, NotificationPreviewResponse, NotificationTest,
+    NotificationTestRequest, PredictionExportQuery, PredictionExportResponse, ProxyTestRequest,
+    ProxyTestResponse, RegenerateWebhookSecretResponse, RequestsQuery, RequestsResponse,
+    SearchQuery, SearchResponse, ServerMessage, SettingsCaller, SnapshotResponse, UpdateCheck,
+    UpdateCheckResponse, UpdateWebhookRequest, WebhookDeliveriesResponse, WebhookDelivery,
+    WebhookIdRequest, WebhooksResponse,
 };
 use miner_core::error::{ApiError, ErrorCode};
 use miner_core::Manager;
@@ -188,6 +189,10 @@ pub fn router(state: Shared) -> Router {
         .route(ApiRoute::ProxyTest.path(), post(test_proxy))
         .route(ApiRoute::History.path(), get(history))
         .route(ApiRoute::HistoryExport.path(), get(history_export))
+        .route(
+            ApiRoute::HistoryPredictions.path(),
+            get(history_predictions),
+        )
         .route(ApiRoute::PredictionsExport.path(), get(predictions_export))
         .route(ApiRoute::ViewState.path(), get(view_state))
         .route(ApiRoute::ViewStateUpdate.path(), post(update_view_state))
@@ -505,6 +510,13 @@ async fn history(
     Params(query): Params<HistoryQuery>,
 ) -> Result<Json<HistoryResponse>, Failure> {
     Ok(Json(state.manager.history_page(&query).await?))
+}
+
+async fn history_predictions(
+    State(state): State<Shared>,
+    Params(query): Params<HistoryPredictionsQuery>,
+) -> Result<Json<JournalPredictionsPage>, Failure> {
+    Ok(Json(state.manager.history_predictions(&query).await?))
 }
 
 async fn history_export(

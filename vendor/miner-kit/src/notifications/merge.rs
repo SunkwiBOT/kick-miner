@@ -152,6 +152,7 @@ pub(super) fn finalize(brand: &'static super::Brand, mut notice: Notice) -> Noti
     // ! The chosen line was written for the first account alone: a merged notice reads its own
     // title there instead, the same way a line showing no text does.
     if let Layout::Line { line, .. } = &mut notice.layout {
+        notice.mentions = line.mentions().cloned().collect();
         *line = Line::sentence("", &notice.title);
     }
 

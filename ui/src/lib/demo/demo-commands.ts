@@ -1,3 +1,4 @@
+import { demoRestartStrategy, demoResumeBetting } from "./demo-betting";
 import { followPinnedOnly } from "../accounts/farm.utils";
 import { PLATFORM_FARM_ROWS } from "../../platform/farm";
 import { readDemoFollows, savedDemoFollows } from "./demo-follow-sync";
@@ -153,6 +154,14 @@ export const handleCommand = (command: CommandType): void => {
       demo.welcomeDone = true;
       break;
     }
+
+    case "RESUME_BETTING":
+      demoResumeBetting(command.account_id, command.login);
+      break;
+
+    case "RESTART_VIRTUAL_STRATEGY":
+      demoRestartStrategy(command.strategy_id);
+      break;
 
     case "DISMISS_NOTICE": {
       const account = demo.accounts.find((candidate) => candidate.id === command.account_id);

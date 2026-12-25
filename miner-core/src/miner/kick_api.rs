@@ -24,6 +24,9 @@ pub(crate) trait KickApi {
 
     fn set_username(&mut self, username: &str);
 
+    // ! `ErrorCode::DataBlocked`, told by the calls already made.
+    fn data_blocked(&self) -> bool;
+
     async fn drops_progress(&self) -> Result<Vec<DropProgress>>;
 
     async fn claim_drop(&self, reward_id: &str, campaign_id: &str) -> Result<ClaimOutcome>;
@@ -86,6 +89,10 @@ impl KickApi for KickClient {
 
     fn set_username(&mut self, username: &str) {
         username.clone_into(&mut self.username);
+    }
+
+    fn data_blocked(&self) -> bool {
+        self.http.data_blocked()
     }
 
     async fn drops_progress(&self) -> Result<Vec<DropProgress>> {

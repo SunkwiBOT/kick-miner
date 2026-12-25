@@ -38,6 +38,14 @@ impl BetResult {
             _ => Self::Refund,
         }
     }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Win => "WIN",
+            Self::Lose => "LOSE",
+            Self::Refund => "REFUND",
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
@@ -78,7 +86,67 @@ pub struct PredictionRecord {
     pub payout: Option<i64>,
     pub skip_reason: Option<String>,
     pub outcomes: Vec<OutcomeRecord>,
+    // ! Only what the detailed history kept.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub details: Option<PredictionDetails>,
 }
+
+// ! One value read when the bet was decided, what the settings ask of it and whether it passed.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct DecisionCheck {
+    pub check: DecisionCheckKind,
+    pub value: f64,
+    pub wanted: f64,
+    pub passed: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum DecisionCheckKind {
+    Balance,
+    Bettors,
+    Filter,
+    // ! With the smallest bet the platform takes.
+    OddsAfterBet,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct OutcomePoint {
+    pub points: i64,
+    pub users: i64,
+    pub largest_bet: i64,
+    pub odds: f64,
+}
+
+// ! The outcomes in the platform's order, as they stood at `at`.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct PredictionSnapshot {
+    pub at: Timestamp,
+    pub outcomes: Vec<OutcomePoint>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct PredictionDetails {
+    pub category: Option<String>,
+    pub planned_at: Option<Timestamp>,
+    pub decided_at: Option<Timestamp>,
+    pub closes_at: Timestamp,
+    pub settings: Option<serde_json::Value>,
+    pub checks: Vec<DecisionCheck>,
+    pub balance_before: Option<i64>,
+    pub balance_after: Option<i64>,
+    pub snapshots: Vec<PredictionSnapshot>,
+}
+
+const CSV_DETAILS: [&str; 7] = [
+    "Category",
+    "Planned bet time",
+    "Decision time",
+    "Planned closing",
+    "Balance before",
+    "Balance after",
+    "Largest bet",
+];
 
 const CSV_HEADER: [&str; 25] = [
     "Prediction ID",
@@ -117,10 +185,18 @@ pub fn render(records: &[PredictionRecord], format: ExportFormat) -> serde_json:
 // ! One row per outcome, the prediction's own columns repeated on each: a
 // long table any spreadsheet or dataframe filters and pivots without
 // unpacking nested cells.
+// The details' columns come last, and only where some were kept: without them
+// the file is the one a spreadsheet already reads.
 fn csv(records: &[PredictionRecord]) -> String {
     let mut csv = String::from(CSV_BOM);
+    let detailed = records.iter().any(|record| record.details.is_some());
 
-    push_csv_row(&mut csv, CSV_HEADER);
+    push_csv_row(
+        &mut csv,
+        CSV_HEADER
+            .into_iter()
+            .chain(CSV_DETAILS.into_iter().filter(|_| detailed)),
+    );
 
     let time = |at: Option<Timestamp>| at.map(|at| at.to_string()).unwrap_or_default();
     let number = |value: Option<i64>| value.map(|value| value.to_string()).unwrap_or_default();
@@ -142,7 +218,24 @@ fn csv(records: &[PredictionRecord]) -> String {
         let stake = number(record.stake);
         let payout = number(record.payout);
 
-        for outcome in &record.outcomes {
+        let details = record.details.as_ref();
+        let last = details.and_then(|details| details.snapshots.last());
+        let kept = [
+            details
+                .and_then(|details| details.category.clone())
+                .unwrap_or_default(),
+            time(details.and_then(|details| details.planned_at)),
+            time(details.and_then(|details| details.decided_at)),
+            time(details.map(|details| details.closes_at)),
+            number(details.and_then(|details| details.balance_before)),
+            number(details.and_then(|details| details.balance_after)),
+        ];
+
+        for (position, outcome) in record.outcomes.iter().enumerate() {
+            let largest = number(
+                last.and_then(|last| last.outcomes.get(position))
+                    .map(|outcome| outcome.largest_bet),
+            );
             let winner = flag(
                 record
                     .winning_outcome_id
@@ -186,7 +279,14 @@ fn csv(records: &[PredictionRecord]) -> String {
                     record.result.as_deref().unwrap_or_default(),
                     payout.as_str(),
                     record.skip_reason.as_deref().unwrap_or_default(),
-                ],
+                ]
+                .into_iter()
+                .chain(
+                    kept.iter()
+                        .map(String::as_str)
+                        .chain([largest.as_str()])
+                        .filter(|_| detailed),
+                ),
             );
         }
     }

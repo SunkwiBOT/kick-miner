@@ -7,7 +7,7 @@
   import { BoxArtSize } from "../../lib/format.constants";
   import { boxArt, number, shortDuration } from "../../lib/format.utils";
   import { nameText, strong } from "../../lib/text.utils";
-  import { shownName, t } from "../../lib/i18n/i18n.svelte";
+  import { t } from "../../lib/i18n/i18n.svelte";
   import { ticker } from "../../lib/state/ticker.svelte";
   import { NEW_MS, URGENT_MS } from "./catalogue.constants";
   import { NEW_VIEW } from "../../lib/badge-views.constants";
@@ -24,6 +24,8 @@
   import { linkFacet } from "../../lib/accounts/campaign-groups.utils";
   import TimeLeftBadge from "./TimeLeftBadge.svelte";
   import CategoryName from "../ui/CategoryName.svelte";
+  import LinkText from "../ui/LinkText.svelte";
+  import { LinkMark, LinkSize } from "../ui/link.constants";
   import { categoryArt } from "../../lib/catalogue/categories.utils";
 
   type CampaignCardPropsType = {
@@ -42,7 +44,7 @@
 </script>
 
 <button
-  class="group flex min-w-0 flex-col gap-1.5 rounded-lg text-left outline-none"
+  class="group/link group flex min-w-0 flex-col gap-1.5 rounded-lg text-left outline-none"
   type="button"
   onclick={() => onopen(campaign)}
 >
@@ -83,7 +85,7 @@
         tabindex="-1"
         class="line-clamp-2 min-h-[2lh] text-hint leading-tight font-semibold"
       >
-        {shownName(campaign.name)}
+        <LinkText text={campaign.name} mark={LinkMark.NONE} size={LinkSize.MD} fit={false} />
       </span>
     {/snippet}
   </Tip>

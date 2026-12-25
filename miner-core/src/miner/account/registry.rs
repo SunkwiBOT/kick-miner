@@ -58,7 +58,7 @@ pub(super) struct ClaimRegistry {
     // ! An unlinked campaign's drop never becomes `claimed`: told once, not every tick.
     told_unlinked: HashSet<String>,
     failed: HashMap<String, FailedClaim>,
-    // ! Drops whose last claim Kick answered with a refusal (`KickRejected`), until one goes
+    // ! Drops whose last claim Kick answered with a refusal (`Error::ClaimRefused`), until one goes
     // through.
     rejected: HashSet<String>,
 }

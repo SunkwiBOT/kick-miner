@@ -881,6 +881,7 @@ impl Store {
         self.delete_in_batches(
             "DELETE FROM history WHERE id IN (SELECT id FROM history WHERE at < ?1 LIMIT ?2)",
             &cutoff.as_millisecond(),
+            &[],
         )
     }
 }

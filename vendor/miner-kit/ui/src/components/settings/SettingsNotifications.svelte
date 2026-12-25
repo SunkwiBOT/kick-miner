@@ -6,14 +6,14 @@
   import { DropReadyNotice } from "../../lib/bindings/DropReadyNotice";
   import type { NotificationTestRequestType } from "../../lib/bindings/NotificationTestRequestType";
   import { NotificationTarget } from "../../lib/bindings/NotificationTarget";
-  import { describeCode, describeError } from "../../lib/errors/errors.utils";
+  import { describeCode } from "../../lib/errors/errors.utils";
   import { t } from "../../lib/i18n/i18n.svelte";
   import { accountOptions, visibleAccountIds } from "../../lib/accounts/account-filter.utils";
   import { siteHost } from "../../lib/site-account/site.utils";
   import { isSignedIn } from "../../lib/site-account/site-account.utils";
   import { app } from "../../lib/state/app.svelte";
   import { ToastKind } from "../../lib/state/state.constants";
-  import { toast } from "../../lib/state/toasts";
+  import { failureToast, logsAction, toast } from "../../lib/state/toasts";
   import { EXTENSION_MARK, strong } from "../../lib/text.utils";
   import { PLATFORM_SITE_EVENTS } from "../../platform/notifications";
   import { Input } from "$lib/components/ui/input";
@@ -29,6 +29,7 @@
   import RichText from "../ui/RichText.svelte";
   import Select from "../ui/Select.svelte";
   import Setting from "../ui/Setting.svelte";
+  import SwitchedPart from "../ui/SwitchedPart.svelte";
   import TextButton from "../ui/TextButton.svelte";
   import { ButtonSize, ButtonType, ButtonVariant } from "../ui/button.constants";
   import { IconName } from "../../lib/icons.constants";
@@ -74,6 +75,7 @@
             service: strong(target),
             error: describeCode(result.problem),
           }),
+          action: logsAction(result.problem),
         });
       } else {
         toast(ToastKind.SUCCESS, t.settings_test_ok_title(), {
@@ -81,7 +83,7 @@
         });
       }
     } catch (e: unknown) {
-      toast(ToastKind.ERROR, t.action_failed(), { description: describeError(e) });
+      failureToast(e);
     } finally {
       testing[request.target] = false;
     }
@@ -155,20 +157,18 @@
               disabled={false}
               onchange={(enabled) => (draft.notifications.discord.enabled = enabled)}
             />
-            {#if draft.notifications.discord.enabled}
-              <div class="pb-3">
-                <FormField id="n-discord" label={t.settings_discord_url()}>
-                  <FieldActions field={discordField} actions={discordTest} />
-                </FormField>
-                <Setting
-                  title={t.notify_identity()}
-                  description={t.notify_identity_hint()}
-                  checked={draft.notifications.discord.identity}
-                  disabled={false}
-                  onchange={(identity) => (draft.notifications.discord.identity = identity)}
-                />
-              </div>
-            {/if}
+            <SwitchedPart on={draft.notifications.discord.enabled} class="pb-3">
+              <FormField id="n-discord" label={t.settings_discord_url()}>
+                <FieldActions field={discordField} actions={discordTest} />
+              </FormField>
+              <Setting
+                title={t.notify_identity()}
+                description={t.notify_identity_hint()}
+                checked={draft.notifications.discord.identity}
+                disabled={false}
+                onchange={(identity) => (draft.notifications.discord.identity = identity)}
+              />
+            </SwitchedPart>
           </div>
           <div class="flex min-w-0 flex-col @3xl:-ml-3 @3xl:border-l @3xl:pl-3" data-column-rule>
             <Setting
@@ -178,47 +178,45 @@
               disabled={false}
               onchange={(enabled) => (draft.notifications.telegram.enabled = enabled)}
             />
-            {#if draft.notifications.telegram.enabled}
-              <div class="pb-3">
-                <div class={FIELD_GRID_CLASSES}>
-                  <FormField id="n-tg-token" label={t.settings_telegram_token()}>
-                    <SecretInput
-                      id="n-tg-token"
-                      class="font-mono"
-                      autocomplete="off"
-                      bind:value={draft.notifications.telegram.bot_token}
-                    />
-                  </FormField>
-                  <FormField id="n-tg-chat" label={t.settings_telegram_chat()}>
-                    <Input
-                      id="n-tg-chat"
-                      class="font-mono"
-                      bind:value={draft.notifications.telegram.chat_id}
-                    />
-                  </FormField>
-                </div>
-                <div class="flex flex-wrap justify-end gap-2 pt-2">
-                  <ActionButton
-                    icon={IconName.TELEGRAM}
-                    label={t.settings_telegram_test()}
-                    ariaLabel={`${t.settings_telegram_test()} ${t.settings_telegram()}`}
-                    busyLabel={t.common_testing()}
-                    busy={testing[NotificationTarget.TELEGRAM]}
-                    disabled={!draft.notifications.telegram.bot_token.trim() ||
-                      !draft.notifications.telegram.chat_id.trim()}
-                    variant={ButtonVariant.DEFAULT}
-                    size={ButtonSize.MD}
-                    type={ButtonType.BUTTON}
-                    onclick={() =>
-                      void testTarget({
-                        target: NotificationTarget.TELEGRAM,
-                        bot_token: draft.notifications.telegram.bot_token,
-                        chat_id: draft.notifications.telegram.chat_id,
-                      })}
+            <SwitchedPart on={draft.notifications.telegram.enabled} class="pb-3">
+              <div class={FIELD_GRID_CLASSES}>
+                <FormField id="n-tg-token" label={t.settings_telegram_token()}>
+                  <SecretInput
+                    id="n-tg-token"
+                    class="font-mono"
+                    autocomplete="off"
+                    bind:value={draft.notifications.telegram.bot_token}
                   />
-                </div>
+                </FormField>
+                <FormField id="n-tg-chat" label={t.settings_telegram_chat()}>
+                  <Input
+                    id="n-tg-chat"
+                    class="font-mono"
+                    bind:value={draft.notifications.telegram.chat_id}
+                  />
+                </FormField>
               </div>
-            {/if}
+              <div class="flex flex-wrap justify-end gap-2 pt-2">
+                <ActionButton
+                  icon={IconName.TELEGRAM}
+                  label={t.settings_telegram_test()}
+                  ariaLabel={`${t.settings_telegram_test()} ${t.settings_telegram()}`}
+                  busyLabel={t.common_testing()}
+                  busy={testing[NotificationTarget.TELEGRAM]}
+                  disabled={!draft.notifications.telegram.bot_token.trim() ||
+                    !draft.notifications.telegram.chat_id.trim()}
+                  variant={ButtonVariant.DEFAULT}
+                  size={ButtonSize.MD}
+                  type={ButtonType.BUTTON}
+                  onclick={() =>
+                    void testTarget({
+                      target: NotificationTarget.TELEGRAM,
+                      bot_token: draft.notifications.telegram.bot_token,
+                      chat_id: draft.notifications.telegram.chat_id,
+                    })}
+                />
+              </div>
+            </SwitchedPart>
           </div>
         </div>
         {#if draft.notifications.discord.enabled || draft.notifications.telegram.enabled}
@@ -241,57 +239,55 @@
             disabled={false}
             onchange={(enabled) => (draft.notifications.webhook.enabled = enabled)}
           />
-          {#if draft.notifications.webhook.enabled}
-            <div class="pb-3">
-              <div class={FIELD_GRID_CLASSES}>
-                <FormField id="n-wh" label={t.settings_webhook_url()}>
-                  <SecretInput
-                    id="n-wh"
-                    class="font-mono"
-                    autocomplete="off"
-                    bind:value={draft.notifications.webhook.url}
-                  />
-                </FormField>
-                <FormField id="n-wh-auth" label={t.settings_webhook_auth()}>
-                  <SecretInput
-                    id="n-wh-auth"
-                    class="font-mono"
-                    autocomplete="off"
-                    bind:value={draft.notifications.webhook.authorization}
-                  />
-                </FormField>
-              </div>
-              {#if snapshot.public_dashboard}
-                <Setting
-                  title={t.settings_webhook_allow_local()}
-                  description={t.settings_webhook_allow_local_hint()}
-                  checked={draft.notifications.webhook.allow_local}
-                  disabled={false}
-                  onchange={(allowed) => (draft.notifications.webhook.allow_local = allowed)}
+          <SwitchedPart on={draft.notifications.webhook.enabled} class="pb-3">
+            <div class={FIELD_GRID_CLASSES}>
+              <FormField id="n-wh" label={t.settings_webhook_url()}>
+                <SecretInput
+                  id="n-wh"
+                  class="font-mono"
+                  autocomplete="off"
+                  bind:value={draft.notifications.webhook.url}
                 />
-              {/if}
-              <div class="flex flex-wrap justify-end gap-2 pt-2">
-                <ActionButton
-                  icon={IconName.WEBHOOK}
-                  label={t.settings_webhook_test()}
-                  ariaLabel={`${t.settings_webhook_test()} ${t.settings_webhook()}`}
-                  busyLabel={t.common_testing()}
-                  busy={testing[NotificationTarget.WEBHOOK]}
-                  disabled={!draft.notifications.webhook.url.trim()}
-                  variant={ButtonVariant.DEFAULT}
-                  size={ButtonSize.MD}
-                  type={ButtonType.BUTTON}
-                  onclick={() =>
-                    void testTarget({
-                      target: NotificationTarget.WEBHOOK,
-                      url: draft.notifications.webhook.url,
-                      authorization: draft.notifications.webhook.authorization,
-                      allow_local: draft.notifications.webhook.allow_local,
-                    })}
+              </FormField>
+              <FormField id="n-wh-auth" label={t.settings_webhook_auth()}>
+                <SecretInput
+                  id="n-wh-auth"
+                  class="font-mono"
+                  autocomplete="off"
+                  bind:value={draft.notifications.webhook.authorization}
                 />
-              </div>
+              </FormField>
             </div>
-          {/if}
+            {#if snapshot.public_dashboard}
+              <Setting
+                title={t.settings_webhook_allow_local()}
+                description={t.settings_webhook_allow_local_hint()}
+                checked={draft.notifications.webhook.allow_local}
+                disabled={false}
+                onchange={(allowed) => (draft.notifications.webhook.allow_local = allowed)}
+              />
+            {/if}
+            <div class="flex flex-wrap justify-end gap-2 pt-2">
+              <ActionButton
+                icon={IconName.WEBHOOK}
+                label={t.settings_webhook_test()}
+                ariaLabel={`${t.settings_webhook_test()} ${t.settings_webhook()}`}
+                busyLabel={t.common_testing()}
+                busy={testing[NotificationTarget.WEBHOOK]}
+                disabled={!draft.notifications.webhook.url.trim()}
+                variant={ButtonVariant.DEFAULT}
+                size={ButtonSize.MD}
+                type={ButtonType.BUTTON}
+                onclick={() =>
+                  void testTarget({
+                    target: NotificationTarget.WEBHOOK,
+                    url: draft.notifications.webhook.url,
+                    authorization: draft.notifications.webhook.authorization,
+                    allow_local: draft.notifications.webhook.allow_local,
+                  })}
+              />
+            </div>
+          </SwitchedPart>
         </div>
         {#if isTauri()}
           <Setting
@@ -408,7 +404,7 @@
       <div class="grid items-start gap-x-8 *:border-t @3xl:grid-cols-2" data-notify-events>
         {#each NOTIFY_KEYS as key (key)}
           {#if key === "drop_ready"}
-            <div data-setting-row={AppSettingRow.DROP_READY}>
+            <div data-setting-row={AppSettingRow.DROP_READY} data-spotlight-item>
               <Setting
                 title={NOTIFY_LABELS[key]()}
                 info={t.notify_drop_ready_info({ setting: strong(t.account_drops_auto_claim()) })}
@@ -416,29 +412,27 @@
                 disabled={false}
                 onchange={(enabled) => (draft.notifications.events[key] = enabled)}
               />
-              {#if draft.notifications.events[key]}
-                <div class="flex flex-col gap-1.5 pb-3">
-                  <div class="w-full max-w-72">
-                    <Select
-                      value={draft.notifications.drop_ready}
-                      options={[
-                        { value: DropReadyNotice.EACH, label: t.notify_drop_ready_each() },
-                        { value: DropReadyNotice.CAMPAIGN, label: t.notify_drop_ready_campaign() },
-                      ]}
-                      label={NOTIFY_LABELS[key]()}
-                      align={MenuAlign.LEFT}
-                      onchange={(notice) => (draft.notifications.drop_ready = notice)}
-                    />
-                  </div>
-                  <p class="text-hint text-muted-foreground">
-                    <RichText
-                      text={t.notify_drop_ready_reminder({
-                        hours: strong(shortDuration(limits.drop_ready_reminder_hours * HOUR_MS)),
-                      })}
-                    />
-                  </p>
+              <SwitchedPart on={draft.notifications.events[key]} class="flex flex-col gap-1.5 pb-3">
+                <div class="w-full max-w-72">
+                  <Select
+                    value={draft.notifications.drop_ready}
+                    options={[
+                      { value: DropReadyNotice.EACH, label: t.notify_drop_ready_each() },
+                      { value: DropReadyNotice.CAMPAIGN, label: t.notify_drop_ready_campaign() },
+                    ]}
+                    label={NOTIFY_LABELS[key]()}
+                    align={MenuAlign.LEFT}
+                    onchange={(notice) => (draft.notifications.drop_ready = notice)}
+                  />
                 </div>
-              {/if}
+                <p class="text-hint text-muted-foreground">
+                  <RichText
+                    text={t.notify_drop_ready_reminder({
+                      hours: strong(shortDuration(limits.drop_ready_reminder_hours * HOUR_MS)),
+                    })}
+                  />
+                </p>
+              </SwitchedPart>
             </div>
           {:else}
             <Setting

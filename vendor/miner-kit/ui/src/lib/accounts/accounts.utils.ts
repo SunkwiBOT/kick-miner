@@ -14,17 +14,18 @@ import {
   singlePointsPriorityHint,
 } from "../../platform/farm";
 import { loginInPath, PLATFORM_CHANNEL_HOST, PLATFORM_LOGIN_PATTERN } from "../../platform/logins";
-import { describeCode } from "../errors/errors.utils";
+import { app } from "../state/app.svelte";
+import { accountProblemView } from "./account-problem.utils";
 import { formatClock, formatDate, formatShortDateTime, relativeTime } from "../time/time.utils";
 import { IconName } from "../icons.constants";
 import { t } from "../i18n/i18n.svelte";
-import { liveCount } from "../format.utils";
-import { type LiveTextType, strong } from "../text.utils";
+import { liveCount, points } from "../format.utils";
+import { type LiveTextType, strong, withoutLinks } from "../text.utils";
 import { PauseScope } from "./account-state.constants";
 import { scheduledPause } from "./account-state.utils";
 import { PROXY_CREDENTIALS_MASK } from "./accounts.constants";
 import { MinerKind } from "../bindings/MinerKind";
-import { campaignSwitches, farmSwitches, farmsNothing } from "./farm-switches";
+import { campaignSwitches, farmSwitches, farmsNothing, masterLinks } from "./farm-switches";
 import { MINING_BADGE_HINTS, miningBadgeText } from "../events/labels.utils";
 
 const STATUS_LABELS: Record<AccountStatus, () => string> = {
@@ -55,9 +56,11 @@ export const activeMiners = (account: AccountSnapshotType): MinerKind[] => {
   const switches = farmSwitches();
 
   return Object.values(MinerKind).filter((kind) => {
-    const own = switches.find((farmSwitch) => farmSwitch.miner === kind);
+    const own = switches.filter((farmSwitch) => farmSwitch.miner === kind);
 
-    return own ? own.on(account.settings) : account.slots.some((slot) => slot.miner === kind);
+    return own.length > 0
+      ? own.some((farmSwitch) => farmSwitch.on(account.settings))
+      : account.slots.some((slot) => slot.miner === kind);
   });
 };
 
@@ -67,8 +70,11 @@ export const accountTotals = ({ stats }: AccountSnapshotType): LiveTextType[] =>
   liveCount(stats.drops_claimed, TOTAL_DIGITS.drops, (dropCount) =>
     t.accounts_stats_drops({ dropCount }),
   ),
-  liveCount(stats.points_earned, TOTAL_DIGITS.points, (pointCount) =>
-    t.accounts_stats_points({ pointCount }),
+  liveCount(
+    stats.points_earned,
+    TOTAL_DIGITS.points,
+    (pointCount) => t.accounts_stats_points({ pointCount }),
+    points,
   ),
   liveCount(stats.minutes_watched, TOTAL_DIGITS.minutes, (watchedMinutes) =>
     t.accounts_stats_minutes({ watchedMinutes }),
@@ -153,7 +159,14 @@ export const accountStateHint = (
   now: number,
 ): string | string[] | undefined => {
   if (account.problem && account.status !== AccountStatus.LOGIN_REQUIRED) {
-    return describeCode(account.problem);
+    const { title, text } = accountProblemView(
+      account.problem,
+      account,
+      app.snapshot?.settings.default_proxy ?? "",
+      now,
+    );
+
+    return title === null ? text : [title, text];
   }
 
   if (state !== AccountState.PAUSED) {
@@ -163,7 +176,9 @@ export const accountStateHint = (
       return miners.map((kind) => MINING_BADGE_HINTS[kind]());
     }
 
-    return idleOnPurpose(account) ? farmNothingHint() : STATUS_HINTS[account.status]?.();
+    return idleOnPurpose(account)
+      ? withoutLinks(farmNothingHint(), masterLinks(account.id))
+      : STATUS_HINTS[account.status]?.();
   }
 
   const until = pausedUntil(account, now);

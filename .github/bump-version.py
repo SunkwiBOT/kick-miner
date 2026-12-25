@@ -33,8 +33,8 @@ def product_name() -> str:
     return json.loads(TAURI_CONF.read_text(encoding="utf-8"))["productName"]
 
 
-# ! The Home Assistant integration ships in this repository: the Marketplace installs
-# the tag of a release and reads its version from the manifest.
+# ! The Home Assistant integration has its own repository, but one installed from this one before
+# still gets the tag of each release: the Marketplace reads its version from the manifest.
 def ha_manifest() -> Path:
     return APP_DIR / "custom_components" / app_name().replace("-", "_") / "manifest.json"
 

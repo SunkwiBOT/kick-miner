@@ -1,7 +1,10 @@
 import { NotificationStyle } from "../bindings/NotificationStyle";
+import { APP_LOGO_URL } from "../partners.constants";
 import { publicAsset } from "../public-asset.utils";
 
-export const PREVIEW_ATTACHMENT_URL = publicAsset("/app-icon.png");
+// ! The app's logo as its test messages carry it: a picture, and an avatar cut to a circle.
+export const PREVIEW_ATTACHMENT_URL = APP_LOGO_URL;
+export const PREVIEW_AVATAR_URL = publicAsset("/avatar.png");
 
 // ! The page asks the miner again once the typing pauses.
 export const PREVIEW_DEBOUNCE_MS = 250;
@@ -27,6 +30,10 @@ export const PERCENT_MAX = 100;
 export const MILESTONE_SEPARATORS = /[\s,;]+/;
 
 export const MILESTONES_EXAMPLE = "50, 90, 100";
+
+// ! What Discord shows once a role is typed with a backslash before it.
+export const MENTION_TYPED_EXAMPLE = "\\@MyRole";
+export const MENTION_SHOWN_EXAMPLE = "<@&123456789012345678>";
 
 // ! How the miner fences a code block on Discord (`miner-kit` `DiscordLine`): its first and last
 // line breaks are the fences'.

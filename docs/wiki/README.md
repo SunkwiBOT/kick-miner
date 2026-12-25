@@ -7,15 +7,17 @@ detail, and running it on a server.
 
 - [Install](install.md): the desktop app on Windows, macOS and Linux, the server alone, updates and
   where the data lives.
-- [Add an account](add-an-account.md): Miner Connect, Cookie-Editor, and the setup of each new
-  account.
+- [Add an account](add-an-account.md): Miner Connect, Cookie-Editor, the setup of each new account,
+  and applying, copying or exporting settings.
 
 ## Farm
 
 - [Drops](drops.md): every campaign, the farm list, exclusions and the inventory.
-- [Channel points](channel-points.md): the channel list, the watch order, goals and followed channels.
+- [Channel points](channel-points.md): the channel list, the watch order, goals, followed channels,
+  bets on predictions and virtual strategies.
 - [Level & challenges](level-and-challenges.md): the level, XP, cases and challenges.
-- [Journal & statistics](journal-and-statistics.md): every event and request, and the Stats page.
+- [Journal & statistics](journal-and-statistics.md): every event and request, every prediction, the
+  Stats page, and what an account's error messages mean.
 - [Notifications](notifications.md): Discord, Telegram and webhooks.
 - [Kick Alerts account](kick-alerts-account.md): what signing in to kick-alerts.com brings.
 

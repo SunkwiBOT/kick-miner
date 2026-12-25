@@ -163,7 +163,12 @@
         {:else}
           {#each entries as entry (entry.key)}
             {#if entry.kind === JournalEntryKind.EVENT}
-              <HistoryEvent event={entry.event} {showAccount} wide={true} />
+              <HistoryEvent
+                event={entry.event}
+                prediction={entry.prediction}
+                {showAccount}
+                wide={true}
+              />
             {:else}
               <TechnicalRow {entry} {showAccount} wide={true} />
             {/if}
@@ -180,7 +185,12 @@
       {:else}
         {#each entries as entry (entry.key)}
           {#if entry.kind === JournalEntryKind.EVENT}
-            <HistoryEvent event={entry.event} {showAccount} wide={false} />
+            <HistoryEvent
+              event={entry.event}
+              prediction={entry.prediction}
+              {showAccount}
+              wide={false}
+            />
           {:else}
             <TechnicalRow {entry} {showAccount} wide={false} />
           {/if}

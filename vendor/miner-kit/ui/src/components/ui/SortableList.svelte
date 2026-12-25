@@ -15,6 +15,7 @@
   import { untrack } from "svelte";
 
   import { cn } from "$lib/utils";
+  import type { TextLinkType } from "../../lib/text.utils";
   import EmptyState from "./EmptyState.svelte";
   import GripArrows from "./GripArrows.svelte";
   import Icon from "./Icon.svelte";
@@ -40,18 +41,31 @@
     row: Snippet<[T, number]>;
     background?: Snippet<[T]>;
     lead?: Snippet<[T]>;
+    // ! What a row is, as an icon on its tile, `muted` with a row that takes nothing: beside its
+    // grip, or above its arrows on a phone, where its text needs the width.
+    icon?: (item: T) => { name: IconName; muted: boolean };
     header?: Snippet;
     actions?: Snippet<[T, number]>;
     empty: string;
+    emptyLinks?: TextLinkType[];
     upLabel: string;
     downLabel: string;
     // ! A row the list holds but the user does not move (one a linked library adds): no grip, no
     // arrows, and no other row moves past it.
     pinned?: (item: T) => boolean;
-    // ! A line shown above the rows it holds, by their place in the list, with no effect on how
-    // they move.
-    note?: { holds: (item: T, place: number) => boolean; label: Snippet };
-    // ! `ListSize.WHOLE` for the only module of its page, with nothing below it.
+    // ! The lines of the list that hold no place in its order: the rows move past them, and none of
+    // them moves. The `whole` ones are drawn by `line` alone, edge to edge; the others as any row,
+    // without a grip.
+    aside?: {
+      holds: (item: T) => boolean;
+      whole: (item: T) => boolean;
+      line: Snippet<[T]>;
+    };
+    // ! What shows above the rows it holds, by their place in the list, with no effect on how they
+    // move.
+    note?: { holds: (item: T, place: number) => boolean; label: Snippet<[T]> };
+    // ! `ListSize.WHOLE` for the only module of its page, with nothing below it, or inside a window,
+    // whose content scrolls as one.
     size?: ListSize;
     // ! Each row shows its place in the list, where the place itself matters (a limit counted in the
     // list's order); the number mode's own places stand in for it while it is on.
@@ -69,12 +83,15 @@
     row,
     background,
     lead,
+    icon,
     header,
     actions,
     empty,
+    emptyLinks,
     upLabel,
     downLabel,
     pinned = () => false,
+    aside,
     note,
     size = ListSize.BOX,
     ranked = false,
@@ -88,6 +105,7 @@
     name: (item) => name(item),
     onreorder: (next, moved) => onreorder(next, moved),
     pinned: (item) => pinned(item),
+    aside: (item) => aside?.holds(item) ?? false,
     window: () => list,
   });
 
@@ -95,7 +113,7 @@
     count: () => sortable.entries.length,
     columns: () => 1,
     key: (row) => sortable.keyAt(row),
-    find: (wanted) => sortable.shown.indexOf(wanted),
+    find: (wanted) => sortable.lines.indexOf(wanted),
     size: () => size,
     estimate: () => ROW_ESTIMATE_PX,
     gap: () => 0,
@@ -110,9 +128,10 @@
   });
 </script>
 
-{#if items.length === 0 && !filter}
-  <EmptyState text={empty} />
-{:else}
+{#if sortable.count() === 0 && !filter}
+  <EmptyState text={empty} links={emptyLinks} />
+{/if}
+{#if items.length > 0 || filter}
   <!-- ! Clipped, not hidden: the number mode's bar stays at the bottom of the screen. -->
   <div class="flex flex-col overflow-clip rounded-lg border">
     {#if header}
@@ -140,10 +159,11 @@
         {@attach list.attach}
         {@attach sortable.zone}
       >
-        {#each sortable.drawn as entry, drawnIndex (entry.id)}
+        {#each sortable.drawn as entry (entry.id)}
           {@const item = sortable.itemOf(entry) as T}
-          {@const index = sortable.start + drawnIndex}
+          {@const index = sortable.placeOf(entry)}
           {@const place = filter ? filter.placeOf(item) : index}
+          {@const placed = !aside?.holds(item)}
           <div
             class={cn(
               "relative isolate shrink-0 overflow-hidden border-b bg-card last:border-b-0",
@@ -151,65 +171,93 @@
             )}
             role="listitem"
             aria-label={name(item)}
-            aria-posinset={place + 1}
-            aria-setsize={filter ? filter.total : sortable.entries.length}
+            aria-posinset={placed ? place + 1 : undefined}
+            aria-setsize={placed ? (filter ? filter.total : sortable.count()) : undefined}
+            data-spotlight-item
             data-picture-ground={background ? "" : undefined}
           >
             {#if background}{@render background(item)}{/if}
             {#if note?.holds(item, place)}
-              <div class="border-b border-dashed bg-muted/60 px-3 py-2 text-hint" data-row-note>
-                {@render note.label()}
+              <div class="border-b border-dashed bg-muted/60 text-hint" data-row-note>
+                {@render note.label(item)}
               </div>
             {/if}
-            <!-- ! On a phone the row's buttons take a line of their own, under the content. The
+            {#if aside?.whole(item)}
+              {@render aside.line(item)}
+            {:else}
+              <!-- ! On a phone the row's buttons take a line of their own, under the content. The
           hover tint sits on this layer, above the row's banner, half see-through so the banner shows. -->
-            <div
-              class={cn(
-                "flex min-h-13 items-center gap-3 px-3 py-2.5 max-sm:flex-wrap max-sm:gap-2",
-                ROW_SURFACE_CLASSES,
-                "hover:before:bg-accent/50",
-              )}
-            >
-              {#if ranked}
-                <!-- ! A place is a control, not a value: plain, never bold. -->
-                <span
-                  class="min-w-[3ch] shrink-0 text-right text-sm tabular-nums"
-                  data-row-rank={place + 1}
-                >
-                  {#if !sortable.numbering}{number(place + 1)}{/if}
-                </span>
-              {/if}
-              {#if lead}{@render lead(item)}{/if}
-              {#if pinned(item)}
-                <span class="w-7 shrink-0" aria-hidden="true"></span>
-              {:else if filter}
-                <Tip text={filter.reason}>
-                  {#snippet children(props)}
-                    <span
-                      {...props}
-                      class="relative z-10 inline-flex size-7 shrink-0 cursor-help items-center justify-center text-muted-foreground opacity-50"
-                      role="img"
-                      aria-label={filter.reason}
-                      data-grip-locked
-                    >
-                      <Icon name={IconName.GRIP} size={18} class="[stroke-width:3.25]" />
-                    </span>
-                  {/snippet}
-                </Tip>
-              {:else}
-                <GripArrows {sortable} {index} id={key(item)} {upLabel} {downLabel} />
-              {/if}
-              <div class="flex min-w-0 flex-1 items-center gap-3">{@render row(item, index)}</div>
               <div
-                class={[
-                  RAISED_CLASSES,
-                  "flex shrink-0 items-center gap-1.5 max-sm:w-full max-sm:justify-end sm:data-stacked:flex-col",
-                ]}
-                {@attach actionsInLine ? undefined : stackedControls}
+                class={cn(
+                  "flex min-h-13 items-center gap-3 px-3 py-2.5 max-sm:gap-2",
+                  ROW_SURFACE_CLASSES,
+                  "hover:before:bg-accent/50",
+                )}
               >
-                {#if actions}{@render actions(item, index)}{/if}
+                {#if ranked}
+                  <!-- ! A place is a control, not a value: plain, never bold. -->
+                  <span
+                    class="min-w-[3ch] shrink-0 text-right text-sm tabular-nums"
+                    data-row-rank={place + 1}
+                  >
+                    {#if !sortable.numbering}{number(place + 1)}{/if}
+                  </span>
+                {/if}
+                {#if lead}{@render lead(item)}{/if}
+                <div
+                  class="flex shrink-0 items-center gap-3 max-sm:flex-col max-sm:gap-1"
+                  data-row-handle
+                >
+                  {#if icon}
+                    {@const own = icon(item)}
+                    <span
+                      class={cn(
+                        "flex size-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-link sm:order-last",
+                        own.muted && "opacity-50",
+                      )}
+                      data-row-icon
+                    >
+                      <Icon name={own.name} size={16} />
+                    </span>
+                  {/if}
+                  {#if !placed || pinned(item)}
+                    <span class="w-7 shrink-0" aria-hidden="true"></span>
+                  {:else if filter}
+                    <Tip text={filter.reason}>
+                      {#snippet children(props)}
+                        <span
+                          {...props}
+                          class="relative z-10 inline-flex size-7 shrink-0 cursor-help items-center justify-center text-muted-foreground opacity-50"
+                          role="img"
+                          aria-label={filter.reason}
+                          data-grip-locked
+                        >
+                          <Icon name={IconName.GRIP} size={18} class="[stroke-width:3.25]" />
+                        </span>
+                      {/snippet}
+                    </Tip>
+                  {:else}
+                    <GripArrows {sortable} {index} id={key(item)} {upLabel} {downLabel} />
+                  {/if}
+                </div>
+                <div
+                  class="flex min-w-0 flex-1 items-center gap-3 max-sm:flex-col max-sm:items-stretch max-sm:gap-2"
+                >
+                  <div class="flex min-w-0 flex-1 items-center gap-3">
+                    {@render row(item, index)}
+                  </div>
+                  {#if actions}<div
+                      class={[
+                        RAISED_CLASSES,
+                        "flex shrink-0 items-center gap-1.5 not-has-[*]:hidden max-sm:justify-end sm:data-stacked:flex-col",
+                      ]}
+                      {@attach actionsInLine ? undefined : stackedControls}
+                    >
+                      {@render actions(item, index)}
+                    </div>{/if}
+                </div>
               </div>
-            </div>
+            {/if}
           </div>
         {/each}
       </div>

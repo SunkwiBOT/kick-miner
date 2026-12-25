@@ -2,7 +2,7 @@
 
 use std::borrow::Cow;
 
-use super::format::{Line, Mark, Segment, Style};
+use super::format::{Line, Mark, Mention, Segment, Style};
 
 pub(crate) const ELLIPSIS: char = '…';
 
@@ -53,6 +53,7 @@ pub(crate) trait LineTarget {
     }
     fn text(&self, part: &str, code: Option<Style>, room: usize) -> (String, bool);
     fn channel(&self, code: bool, link: bool) -> String;
+    fn mention(&self, mention: &Mention) -> String;
     fn open<'a>(&self, mark: &'a Mark) -> Cow<'a, str>;
     fn close<'a>(&self, mark: &'a Mark) -> Cow<'a, str>;
 }
@@ -110,7 +111,7 @@ fn write_line(line: &Line, max: usize, target: &impl LineTarget, reserved: bool)
                     pending.splice(0..0, outside_code.drain(..));
                 }
             }
-            Segment::Text(_) | Segment::Channel => {
+            Segment::Text(_) | Segment::Mention(_) | Segment::Channel => {
                 let code_style = pending.iter().chain(&open).find_map(|mark| match mark {
                     Mark::Style(style) if style.code() => Some(*style),
                     _ => None,
@@ -128,7 +129,7 @@ fn write_line(line: &Line, max: usize, target: &impl LineTarget, reserved: bool)
                         )
                     }
                     Segment::Text(part) => ("", part.as_str(), ""),
-                    Segment::Channel | Segment::Open(_) | Segment::Close(_) => ("", "", ""),
+                    _ => ("", "", ""),
                 };
                 let linked = pending
                     .iter()
@@ -166,11 +167,14 @@ fn write_line(line: &Line, max: usize, target: &impl LineTarget, reserved: bool)
                         code_style,
                         room.saturating_sub(target.units(lead) + target.units(trail)),
                     ),
-                    _ => {
-                        let link = target.channel(code, linked);
+                    whole => {
+                        let whole = match whole {
+                            Segment::Mention(mention) => target.mention(mention),
+                            _ => target.channel(code, linked),
+                        };
 
-                        if target.units(&link) <= room {
-                            (link, false)
+                        if target.units(&whole) <= room {
+                            (whole, false)
                         } else if room >= ELLIPSIS.len_utf16() {
                             (ELLIPSIS.to_string(), true)
                         } else {

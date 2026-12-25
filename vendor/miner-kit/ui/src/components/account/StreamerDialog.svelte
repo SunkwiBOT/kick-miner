@@ -6,19 +6,22 @@
     differingOptions,
     STREAMER_OPTIONS,
   } from "../../lib/accounts/options.utils";
+  import { activeValue } from "../../lib/accounts/predictions.utils";
+  import { streamerView } from "../../lib/accounts/streamer-view.utils";
   import { lookupChannel } from "../../lib/api/client";
   import { sameValue } from "../../lib/compare.utils";
   import type { AccountSnapshotType } from "../../lib/bindings/AccountSnapshotType";
   import type { ChannelType } from "../../lib/bindings/ChannelType";
   import type { StreamerSettingsType } from "../../lib/bindings/StreamerSettingsType";
   import { t } from "../../lib/i18n/i18n.svelte";
-  import { changedWhenSaved, streamerChange } from "../../lib/state/bulk.svelte";
+  import { announceChange, changedWhenSaved, streamerChange } from "../../lib/state/bulk.svelte";
   import { ChangeKind } from "../../lib/state/state.constants";
   import { updateAccountSettings } from "../../lib/state/account-settings.svelte";
   import TextButton from "../ui/TextButton.svelte";
   import Dialog from "../ui/Dialog.svelte";
   import StreamerChannelCard from "./StreamerChannelCard.svelte";
   import StreamerOptions from "./StreamerOptions.svelte";
+  import VirtualStrategies from "./points/VirtualStrategies.svelte";
   import { ButtonSize, ButtonType, ButtonVariant } from "../ui/button.constants";
   import { IconName } from "../../lib/icons.constants";
 
@@ -37,6 +40,16 @@
   let draft = $state<StreamerSettingsType | null>(null);
   let opened = $state<StreamerSettingsType | null>(null);
   const dirty = $derived(!sameValue(draft, opened));
+  const view = $derived(streamerView(account, login));
+  // ! The saved limit, not the draft's: what the bets were stopped at.
+  const stopped = $derived.by(() => {
+    const saved = account.settings.channel_points.streamers.find((s) => s.login === login);
+    const limit = saved ? activeValue(saved.predictions, "loss_limit") : null;
+
+    return view?.bet_loss?.stopped_at && limit !== null
+      ? { accountId: account.id, lost: view.bet_loss.lost, limit }
+      : undefined;
+  });
 
   const lookUp = async (wanted: string): Promise<void> => {
     try {
@@ -90,18 +103,24 @@
       }
     });
 
-    void changedWhenSaved(
-      saved,
-      account.id,
-      streamerChange(ChangeKind.STREAMER_EDITED, subject),
-      (settings) => {
+    const said = streamerChange(ChangeKind.STREAMER_EDITED, subject);
+
+    // ! The virtual strategies stay the channel's own: alone, they leave nothing to apply elsewhere.
+    if (options.length === 0) {
+      void saved.then((done) => {
+        if (done) {
+          announceChange([account.id], said);
+        }
+      });
+    } else {
+      void changedWhenSaved(saved, account.id, said, (settings) => {
         const target = settings.channel_points.streamers.find((s) => s.login === next.login);
 
         if (target) {
           copyOptions(next, target, options);
         }
-      },
-    );
+      });
+    }
 
     onclose();
   };
@@ -121,7 +140,14 @@
     <StreamerChannelCard {channel} name={channel?.display_name ?? login} />
 
     {#if draft}
-      <StreamerOptions bind:options={draft} />
+      <StreamerOptions bind:options={draft} lost={view?.bet_loss?.lost} {stopped} />
+      <div class="@container">
+        <VirtualStrategies
+          accountId={account.id}
+          bind:streamer={draft}
+          results={view?.virtual_results ?? []}
+        />
+      </div>
     {/if}
   </div>
   {#snippet footer()}

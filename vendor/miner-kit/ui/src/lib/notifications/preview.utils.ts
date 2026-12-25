@@ -2,6 +2,7 @@ import { accountName } from "../accounts/account-name";
 import { NotificationStyle } from "../bindings/NotificationStyle";
 import type { NotificationSampleType } from "../bindings/NotificationSampleType";
 import type { SnapshotType } from "../bindings/SnapshotType";
+import { t } from "../i18n/i18n.svelte";
 import {
   DISCORD_CODE_BLOCK,
   DISCORD_MARKERS,
@@ -13,12 +14,28 @@ import {
 } from "./preview.constants";
 
 // ! One run of a message's text as the client draws it: its styles, and its link if it is one.
-export type PreviewSegmentType = { text: string; styles: NotificationStyle[]; href: string | null };
+export type PreviewSegmentType = {
+  text: string;
+  styles: NotificationStyle[];
+  href: string | null;
+  mention?: boolean;
+};
 
 const SAFE_LINK = /^https?:\/\//;
 // ! A picture drawn in the page itself (an invented demo account's) shows as it is, like one on
 // the web.
 const SHOWN_PICTURE = /^(https?:\/\/|data:image\/)/;
+
+const MENTION = /^<@(&?)\d+>/;
+
+// ! Discord shows a mention by its name, which only the server knows.
+const mentionLabel = (role: boolean): string =>
+  `@${role ? t.notify_mention_role() : t.notify_mention_member()}`;
+
+const mentionSegment = (text: string, styles: Set<NotificationStyle>): PreviewSegmentType => ({
+  ...segment(text, styles, null),
+  mention: true,
+});
 
 const STYLE_ORDER = Object.values(NotificationStyle);
 
@@ -42,7 +59,13 @@ const merged = (segments: PreviewSegmentType[]): PreviewSegmentType[] =>
   segments.reduce<PreviewSegmentType[]>((runs, next) => {
     const last = runs.at(-1);
 
-    if (last && last.href === next.href && last.styles.join() === next.styles.join()) {
+    if (
+      last &&
+      !last.mention &&
+      !next.mention &&
+      last.href === next.href &&
+      last.styles.join() === next.styles.join()
+    ) {
       last.text += next.text;
     } else if (next.text) {
       runs.push({ ...next });
@@ -79,11 +102,15 @@ const discordRuns = (
     const blockEnd = markdown.startsWith(DISCORD_CODE_BLOCK, index)
       ? markdown.indexOf(DISCORD_CODE_BLOCK, index + DISCORD_CODE_BLOCK.length)
       : -1;
+    const mention = char === "<" ? MENTION.exec(markdown.slice(index)) : null;
     const codeEnd = char === "`" ? markdown.indexOf("`", index + 1) : -1;
 
     if (char === "\\" && index + 1 < markdown.length) {
       out.push(segment(markdown[index + 1] ?? "", styles, href));
       index += 2;
+    } else if (mention) {
+      out.push(mentionSegment(mentionLabel(mention[1] === "&"), styles));
+      index += mention[0].length;
     } else if (blockEnd > index) {
       const block = markdown.slice(index + DISCORD_CODE_BLOCK.length, blockEnd);
 
@@ -137,6 +164,18 @@ const discordRuns = (
 export const discordSegments = (markdown: string): PreviewSegmentType[] =>
   merged(discordRuns(markdown, new Set(), null));
 
+// ! The message's own text above its embed: only mentions, one after the other.
+export const mentionSegments = (content: string): PreviewSegmentType[] =>
+  content.split(" ").flatMap((text, index) => {
+    const mention = MENTION.exec(text);
+    const shown = mentionSegment(
+      mention ? mentionLabel(mention[1] === "&") : text,
+      new Set<NotificationStyle>(),
+    );
+
+    return index > 0 ? [segment(" ", new Set(), null), shown] : [shown];
+  });
+
 const ENTITIES: Record<string, string> = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"' };
 
 const unescaped = (html: string): string =>
@@ -177,13 +216,16 @@ export const telegramSegments = (html: string): PreviewSegmentType[] => {
 };
 
 // ! A picture the miner sends with the message itself (its logo, in a test) has no address of its
-// own: it reads as the app's own icon.
-export const previewImage = (url: string | undefined): string | null => {
+// own: it reads as the app's own.
+export const previewImage = (
+  url: string | undefined,
+  own: string = PREVIEW_ATTACHMENT_URL,
+): string | null => {
   if (!url) {
     return null;
   }
 
-  return SHOWN_PICTURE.test(url) ? url : PREVIEW_ATTACHMENT_URL;
+  return SHOWN_PICTURE.test(url) ? url : own;
 };
 
 type AccountType = SnapshotType["accounts"][number];

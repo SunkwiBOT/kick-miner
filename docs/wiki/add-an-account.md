@@ -11,7 +11,7 @@ Connect**”: kick.com opens, and Miner Connect asks whether to send the account
 to your Kick Miner, naming its address. Click “**Send**”: the account appears in Kick Miner.
 Nothing to pair or set up. “**Show me how, step by step**” plays the whole flow.
 
-<img src="../media/en/miner-connect.avif" alt="“Add an account”: Miner Connect, then Cookie-Editor, each with its step-by-step guide">
+<a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/miner-connect.avif"><img src="../media/en/miner-connect.avif" alt="“Add an account”: Miner Connect, then Cookie-Editor, each with its step-by-step guide"></a>
 
 One click works where the session cannot be read on the way: the desktop app, a server on the same
 computer, or a dashboard opened over HTTPS. On a dashboard opened over plain HTTP on your network,
@@ -42,9 +42,21 @@ farmed, so its Drop earns at full speed, and up to two channels of your list oth
 account's Overview shows what it watches now, what comes next and why, with a “Why?” for each
 campaign and channel.
 
-<img src="../media/en/accounts-mining.avif" alt="Every account farming, on the Home page">
+<a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/accounts-mining.avif"><img src="../media/en/accounts-mining.avif" alt="Every account farming, on the Home page"></a>
 
 A change made on one account offers “**Apply to other accounts**”: only that change is made again
 on the accounts you tick.
 
-<img src="../media/en/apply-to-accounts.avif" alt="A setting changed, then applied to other accounts">
+“**Copy from another account**”, in an account's settings, copies another account's Drops settings,
+its channel points settings, or both, in one go. It says what it replaces before it does: the order
+and the exclusions for Drops, the whole channel list with its goals and bets for channel points.
+
+On the Home page, tick accounts, then “**More actions**” › “**Export the settings…**” writes a file
+with the accounts and the settings you choose, never their sign-in nor their proxy. “**Import
+settings…**” reads it back, here or on another computer: it says what the file holds, and changes
+nothing else. A damaged file is refused, and says so. Files made by an older version still work.
+
+None of these changes “**Keep predictions for**”, nor do the steps of adding an account: a shorter
+time would erase predictions the account already keeps.
+
+<a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/apply-to-accounts.avif"><img src="../media/en/apply-to-accounts.avif" alt="A setting changed, then applied to other accounts"></a>

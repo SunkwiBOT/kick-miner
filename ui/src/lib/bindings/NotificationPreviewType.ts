@@ -6,6 +6,7 @@ export type NotificationPreviewType = {
   username: string;
   app_name: string;
   avatar?: string;
+  content?: string;
   discord: DiscordEmbedType;
   telegram: TelegramMessageType;
 };

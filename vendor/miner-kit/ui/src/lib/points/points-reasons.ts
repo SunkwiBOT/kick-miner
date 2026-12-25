@@ -38,7 +38,7 @@ const SHARED_POINTS_REASONS = {
   [PointsReason.FOLLOWED]: {
     label: () => t.channel_points_reason_followed(),
     hint: () => t.channel_points_reason_followed_hint(),
-    icon: IconName.USERS,
+    icon: IconName.HEART_FILLED,
     meaning: BadgeMeaning.LABEL,
   },
 } satisfies Partial<Record<PointsReason, PointsReasonViewType>>;

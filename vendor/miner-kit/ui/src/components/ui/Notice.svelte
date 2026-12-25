@@ -75,7 +75,8 @@
   </span>
 {/snippet}
 
-<!-- ! A closable notice keeps its × on its first line, centred on it like its icon. Without a title,
+<!-- ! Beside its icon at every width, a text too long for its actions sends them under it.
+     A closable notice keeps its × on its first line, centred on it like its icon. Without a title,
      its actions sit on that line too where the notice is wide enough, under its text where it is
      narrow (its own width, whatever column it is in), the × never sent to a line of its own. -->
 <Alert
@@ -106,7 +107,14 @@
     {@render icon(!actions && "mt-0.5")}
   {/if}
   <AlertDescription
-    class={cn("text-hint text-current", title ? "w-full" : onclose && "min-w-0 flex-[1_1_0%]")}
+    class={cn(
+      "text-hint text-current",
+      title
+        ? "w-full"
+        : onclose
+          ? "min-w-0 flex-[1_1_0%]"
+          : actions && "max-w-[calc(100%-1.625rem)] min-w-0 grow",
+    )}
   >
     {#if body}{@render body()}{:else}<RichText
         {text}

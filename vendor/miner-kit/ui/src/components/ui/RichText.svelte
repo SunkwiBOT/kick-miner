@@ -8,11 +8,13 @@
     extensionTerm,
     shownLogos,
   } from "../../lib/brands/brand-terms.utils";
+  import type { BrandType } from "../../lib/brands/brands.constants";
   import type { IconName } from "../../lib/icons.constants";
   import { BoxArtSize } from "../../lib/format.constants";
   import { boxArt } from "../../lib/format.utils";
   import {
     gluePunctuation,
+    heldPunctuation,
     parseRichText,
     RichTextPartKind,
     type RichTextPartType,
@@ -26,6 +28,7 @@
   import CategoryLink from "./CategoryLink.svelte";
   import ChannelLink from "./ChannelLink.svelte";
   import InlineCode from "./InlineCode.svelte";
+  import PointsAmount from "./PointsAmount.svelte";
   import TextLink from "./TextLink.svelte";
   import Thumb from "./Thumb.svelte";
   import Value from "./Value.svelte";
@@ -70,7 +73,7 @@
   const parts = $derived(
     gluePunctuation(
       parseRichText(
-        text,
+        heldPunctuation(text),
         links,
         people,
         categories,
@@ -78,6 +81,13 @@
       ),
     ),
   );
+
+  const linkBrand = (link: TextLinkType): BrandType | undefined =>
+    link.control
+      ? controlTerms(link.label).flatMap((term) =>
+          typeof term !== "string" && term.kind === BrandTermKind.BRAND ? [term.brand] : [],
+        )[0]
+      : undefined;
 
   const logos = $derived(
     control
@@ -96,9 +106,10 @@
 {#snippet boxArtThumb(category: TextCategoryType)}
   <Thumb
     src={boxArt(category.art, BoxArtSize.ROW)}
-    kind={PictureKind.GAME}
+    kind={category.kind ?? PictureKind.GAME}
     size={ThumbSize.INLINE}
     fallback={{ name: category.name }}
+    color={category.color}
   />
 {/snippet}
 
@@ -151,7 +162,17 @@ opening on it in its `head`, on the same line. -->
           kind={picture.kind}
           size={ThumbSize.INLINE}
           fallback={{ name: part.link.label }}
+          color={picture.color}
         />{/snippet}
+    </TextLink>{:else if part.kind === RichTextPartKind.LINK && linkBrand(part.link)}{@const brand =
+      linkBrand(part.link)}<TextLink
+      text={part.link.label}
+      target={"url" in part.link ? { url: part.link.url, mark: LinkMark.END } : part.link}
+      size={LinkSize.MD}
+    >
+      {#snippet lead()}{#if brand}<span class="contents" data-control-brand={brand.name}>
+            <BrandLogo logo={brand.logo} />
+          </span>{/if}{/snippet}
     </TextLink>{:else if part.kind === RichTextPartKind.LINK}<TextLink
       text={part.link.label}
       target={"url" in part.link
@@ -179,6 +200,9 @@ opening on it in its `head`, on the same line. -->
       mark={LinkMark.END}
     />{:else if part.kind === RichTextPartKind.CODE}<InlineCode
       text={part.text}
+    />{:else if part.kind === RichTextPartKind.POINTS}<PointsAmount
+      text={part.text}
+      login={part.login || undefined}
     />{:else if part.kind === RichTextPartKind.STRONG}<Value
       text={shownName(part.text)}
     />{:else if part.kind === RichTextPartKind.NAME}<span translate="no">

@@ -1,5 +1,7 @@
 <script lang="ts">
+  import { accountUnread } from "../../../lib/accounts/places.utils";
   import type { AccountSnapshotType } from "../../../lib/bindings/AccountSnapshotType";
+  import { PLATFORM_PLACES } from "../../../platform/page-views";
   import type { CampaignType } from "../../../lib/bindings/CampaignType";
   import {
     campaignEnd,
@@ -118,7 +120,7 @@
     {/if}
   {/snippet}
   {#if claimed.length === 0}
-    <EmptyState text={t.inventory_empty_claimed()} />
+    <EmptyState text={accountUnread(account, PLATFORM_PLACES) ?? t.inventory_empty_claimed()} />
   {:else if groups.length === 0}
     <EmptyState text={t.inventory_search_empty()} />
   {:else}

@@ -9,17 +9,21 @@ import {
 import { listFormat, numberFormat } from "./intl.utils";
 import { span } from "./time/span.utils";
 import { HOUR_MS, MINUTE_MS, SECOND_MS } from "./time/time.constants";
-import { type LiveTextType, personMarker, strong } from "./text.utils";
+import { type LiveTextType, personMarker, pointsText, strong } from "./text.utils";
 
 export const number = (value: number): string => numberFormat(locale.current, {}).format(value);
+
+// ! An amount of channel points in a sentence: `login`, the channel they are on when it is one.
+export const points = (amount: number, login?: string): string => pointsText(number(amount), login);
 
 export const liveCount = (
   count: number,
   digits: number,
   sentence: (count: string) => string,
+  written: (count: number) => string = (value) => strong(number(value)),
 ): LiveTextType => ({
-  text: sentence(strong(number(count))),
-  widest: [sentence(strong(number(10 ** Math.max(digits, String(Math.trunc(count)).length) - 1)))],
+  text: sentence(written(count)),
+  widest: [sentence(written(10 ** Math.max(digits, String(Math.trunc(count)).length) - 1))],
 });
 
 const NUMBER_PARTS = new Set<Intl.NumberFormatPartTypes>([

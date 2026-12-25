@@ -2,7 +2,7 @@ import type { AccountSettingsType } from "../bindings/AccountSettingsType";
 import type { FarmRowKind } from "../bindings/FarmRowKind";
 import { MinerKind } from "../bindings/MinerKind";
 import { t } from "../i18n/i18n.svelte";
-import { showSpotlight } from "../spotlight.svelte";
+import { showSpotlight, spotlightAround } from "../spotlight.svelte";
 import { navigateTab } from "../state/router";
 import {
   ACCOUNT_DROPS_TAB_PARAM,
@@ -12,6 +12,8 @@ import {
 } from "../state/routes.constants";
 import { Page } from "../state/state.constants";
 import { PLATFORM_FARM_MASTERS } from "../../platform/farm";
+import type { TextLinkType } from "../text.utils";
+import type { FarmMasterKey } from "./farm.utils";
 
 // ! What an account farms comes from its master switches alone: each campaign side's
 // (`farm.masters`, at the top of the Drops page's « Order » tab) and channel points'
@@ -30,6 +32,8 @@ export type FarmSwitchType = {
   miner: MinerKind;
   label: () => string;
   hint: () => string;
+  // ! What its hint names (`linkMarker`), for this account.
+  links?: (accountId: string) => TextLinkType[];
   on: (settings: AccountSettingsType) => boolean;
   set: (settings: AccountSettingsType, on: boolean) => void;
 };
@@ -53,6 +57,7 @@ export const campaignSwitches = (): FarmSwitchType[] =>
     miner: master.miner,
     label: master.label,
     hint: master.hint,
+    links: master.links,
     on: (settings) => settings.farm.masters[master.key],
     set: (settings, on) => {
       settings.farm.masters[master.key] = on;
@@ -69,13 +74,39 @@ export const openCampaignMasters = (accountId: string): void => {
   void showSpotlight([FARM_MASTERS_SELECTOR]);
 };
 
-// ! One row of « What to farm, in order », its panel in the spotlight.
+export const openCampaignMaster = (accountId: string, key: FarmMasterKey): void => {
+  navigateTab(Page.ACCOUNT_DROPS, ACCOUNT_DROPS_TAB_PARAM, AccountDropsTab.RULES, accountId);
+  void showSpotlight([`[data-farm-master="${key}"]`]);
+};
+
 export const openFarmRow = (accountId: string, kind: FarmRowKind): void => {
   navigateTab(Page.ACCOUNT_DROPS, ACCOUNT_DROPS_TAB_PARAM, AccountDropsTab.RULES, accountId);
   void showSpotlight([`[data-farm-row="${kind}"]`]);
+};
+
+export const openFarmRows = (accountId: string): void => {
+  navigateTab(Page.ACCOUNT_DROPS, ACCOUNT_DROPS_TAB_PARAM, AccountDropsTab.RULES, accountId);
+  void showSpotlight([
+    spotlightAround(() => document.querySelector("[data-farm-row]"), "[data-slot='card']"),
+  ]);
 };
 
 export const openPointsMaster = (accountId: string): void => {
   navigateTab(Page.ACCOUNT_POINTS, ACCOUNT_POINTS_TAB_PARAM, AccountPointsTab.STREAMERS, accountId);
   void showSpotlight([POINTS_MASTER_SELECTOR]);
 };
+
+export const openChannelList = (accountId: string): void => {
+  navigateTab(Page.ACCOUNT_POINTS, ACCOUNT_POINTS_TAB_PARAM, AccountPointsTab.STREAMERS, accountId);
+  void showSpotlight(["[data-channel-list]"]);
+};
+
+// ! Every master switch by its name, in the order the platform's sentences name them (`farmOff`,
+// `farmNothing`).
+export const masterLinks = (accountId: string): TextLinkType[] => [
+  ...PLATFORM_FARM_MASTERS.map(({ key, label }) => ({
+    label: label(),
+    open: () => openCampaignMaster(accountId, key),
+  })),
+  { label: POINTS_SWITCH.label(), open: () => openPointsMaster(accountId) },
+];

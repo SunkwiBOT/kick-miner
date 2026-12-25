@@ -1,12 +1,16 @@
 <script lang="ts">
   import { Button } from "$lib/components/ui/button";
-  import { cn } from "$lib/utils";
   import {
-    notPinnedView,
-    queueReasonView,
-    queueStateView,
-  } from "../../../lib/accounts/campaign-states.utils";
-  import { farmOrder, type FarmOrderRowType } from "../../../lib/accounts/farm-order.utils";
+    farmOrder,
+    queueLines,
+    QueueLineKind,
+    type QueueLineType,
+    skippedCampaigns,
+  } from "../../../lib/accounts/farm-order.utils";
+  import { CampaignState } from "../../../lib/accounts/campaign-groups.constants";
+  import { leftOutCampaigns } from "../../../lib/accounts/campaign-groups.utils";
+  import { ignoredCampaignIds } from "../../../lib/accounts/exclusions.utils";
+  import { skippedList, skippedOpen } from "../../../lib/accounts/skipped-shown.svelte";
   import { followFarm } from "../../../lib/accounts/reward-folds.svelte";
   import {
     reorderWithin,
@@ -15,48 +19,28 @@
     setPinned,
   } from "../../../lib/accounts/drops-edits.utils";
   import { ignoredCampaign, queuedView } from "../../../lib/accounts/drops.utils";
-  import { UNKNOWN_CAMPAIGN_VIEW } from "../../../lib/badge-views.constants";
-  import { badgeProps } from "../../../lib/badge-views.utils";
   import {
     type CampaignGameType,
     campaignGameOf,
     excludeGamesIn,
     gameExcludedIn,
   } from "../../../lib/accounts/game-exclusion.utils";
-  import { campaignOf } from "../../../lib/catalogue/catalogue.svelte";
+  import { campaignOf, campaignsOf } from "../../../lib/catalogue/catalogue.svelte";
+  import { accountUnread } from "../../../lib/accounts/places.utils";
   import type { AccountSnapshotType } from "../../../lib/bindings/AccountSnapshotType";
+  import { PLATFORM_PLACES } from "../../../platform/page-views";
   import type { CampaignType } from "../../../lib/bindings/CampaignType";
-  import { QueueReason } from "../../../lib/bindings/QueueReason";
-  import {
-    campaignArtUrl,
-    campaignEnd,
-    campaignHeading,
-    campaignSubtitle,
-  } from "../../../lib/catalogue/campaign.utils";
-  import { BoxArtSize } from "../../../lib/format.constants";
-  import { boxArt, liveCount } from "../../../lib/format.utils";
-  import { shownName, t } from "../../../lib/i18n/i18n.svelte";
+  import { t } from "../../../lib/i18n/i18n.svelte";
   import { changeAccounts, gamesChange } from "../../../lib/state/bulk.svelte";
-  import { ticker } from "../../../lib/state/ticker.svelte";
-  import { linkMarker, nameText, strong } from "../../../lib/text.utils";
-  import { campaignDates, queueWhy } from "../../../lib/accounts/why.utils";
+  import { linkMarker, type TextLinkType } from "../../../lib/text.utils";
+  import { openFarmRows } from "../../../lib/accounts/farm-switches";
   import TextButton from "../../ui/TextButton.svelte";
   import PinnedRulesNotice from "../../PinnedRulesNotice.svelte";
-  import WhyBadge from "../WhyBadge.svelte";
-  import CampaignRewardProgress from "../CampaignRewardProgress.svelte";
-  import { CampaignRewards } from "../campaign-rewards.constants";
-  import LinkBadge from "../../catalogue/LinkBadge.svelte";
-  import { LinkFacet } from "../../../lib/accounts/campaign-groups.constants";
-  import { linkFacet } from "../../../lib/accounts/campaign-groups.utils";
-  import Badge from "../../ui/Badge.svelte";
-  import DetailLine from "../../ui/DetailLine.svelte";
   import Icon from "../../ui/Icon.svelte";
   import IconButton from "../../ui/IconButton.svelte";
-  import LinkText from "../../ui/LinkText.svelte";
   import Panel from "../../ui/Panel.svelte";
   import SortableList from "../../ui/SortableList.svelte";
   import Spinner from "../../ui/Spinner.svelte";
-  import Thumb from "../../ui/Thumb.svelte";
   import {
     BUTTON_VARIANT_CLASSES,
     BUTTON_VARIANTS,
@@ -66,14 +50,13 @@
     ICON_BUTTON_ICON_SIZES,
     ICON_BUTTON_SIZES,
   } from "../../ui/button.constants";
-  import { LinkMark, LinkSize } from "../../ui/link.constants";
   import { IconName } from "../../../lib/icons.constants";
-  import { PictureKind, ThumbSize } from "../../ui/picture.constants";
   import { MenuAlign } from "../../ui/menu.constants";
-  import { RAISED_CLASSES, STRETCHED_BUTTON_CLASSES } from "../../ui/ui.constants";
   import IgnoreMenu from "../../catalogue/IgnoreMenu.svelte";
   import PinButton from "../farm/PinButton.svelte";
-  import { farmedForView } from "../../../platform/campaign-views";
+  import QueueCampaign from "../QueueCampaign.svelte";
+  import SkippedFold from "./SkippedFold.svelte";
+  import SkippedToggle from "./SkippedToggle.svelte";
 
   type DropsOrderTabPropsType = {
     account: AccountSnapshotType;
@@ -82,16 +65,41 @@
 
   let { account, onopen }: DropsOrderTabPropsType = $props();
 
-  const REMAINING_DIGITS = 4;
+  // ! What a pin overrides: the row that keeps the campaign out, never an exclusion nor a wait.
+  const PIN_TAKES: ReadonlySet<CampaignState> = new Set([
+    CampaignState.NOT_PINNED,
+    CampaignState.NOT_LINKED,
+    CampaignState.ROW_OFF,
+  ]);
 
   const farm = $derived(account.settings.farm);
 
   const order = $derived(farmOrder(account));
+  const leftOut = $derived(leftOutCampaigns(account, campaignsOf(account)));
+  const orderLinks = $derived<TextLinkType[]>([
+    { label: t.farm_order_title(), open: () => openFarmRows(account.id) },
+  ]);
+  const skipped = $derived(skippedCampaigns(account, order, leftOut));
+
+  const lines = $derived(
+    queueLines(order, skippedList.shown ? skipped : null, (id) => skippedOpen(account, id)),
+  );
+  const ignored = $derived(new Set(ignoredCampaignIds(account.settings.exclusions)));
 
   $effect.pre(() => followFarm(account));
 
-  const nameOf = ({ id, queued }: FarmOrderRowType): string =>
-    campaignOf(account, id)?.name ?? (queued ? queuedView(queued).heading : "");
+  const nameOf = (line: QueueLineType): string => {
+    switch (line.kind) {
+      case QueueLineKind.FOLD:
+        return t.queue_skipped();
+      case QueueLineKind.SKIPPED:
+        return line.entry.campaign.name;
+      default:
+        return (
+          campaignOf(account, line.id)?.name ?? (line.queued ? queuedView(line.queued).heading : "")
+        );
+    }
+  };
 
   let excluding = $state<string | null>(null);
 
@@ -104,13 +112,19 @@
   };
 </script>
 
+{#snippet foldLine(line: QueueLineType)}
+  {#if line.kind === QueueLineKind.FOLD}<SkippedFold {account} fold={line} leadClass="w-7" />{/if}
+{/snippet}
+
 <div class="flex flex-col gap-4">
   <PinnedRulesNotice accounts={[account]} />
   <Panel
     title={t.queue_title()}
-    description={t.queue_hint({ setting: strong(t.farm_order_title()) })}
+    description={t.queue_hint({ setting: linkMarker(0) })}
+    descriptionLinks={orderLinks}
   >
     {#snippet actions()}
+      <SkippedToggle count={skipped.count} />
       <TextButton
         label={t.queue_reset()}
         icon={IconName.REFRESH}
@@ -123,13 +137,19 @@
       />
     {/snippet}
     <SortableList
-      items={order}
-      key={(entry) => entry.id}
-      name={(entry) => nameOf(entry)}
-      empty={t.queue_empty()}
+      items={lines}
+      key={(line) => line.id}
+      name={(line) => nameOf(line)}
+      empty={accountUnread(account, PLATFORM_PLACES) ?? t.queue_empty({ setting: linkMarker(0) })}
+      emptyLinks={orderLinks}
       upLabel={t.common_up()}
       downLabel={t.common_down()}
       actionsInLine={true}
+      aside={{
+        holds: (line) => line.kind !== QueueLineKind.CAMPAIGN,
+        whole: (line) => line.kind === QueueLineKind.FOLD,
+        line: foldLine,
+      }}
       onreorder={(items, moved) =>
         reorderWithin(
           account,
@@ -137,84 +157,48 @@
           moved.id,
         )}
     >
-      {#snippet row({ id, queued: item })}
-        {@const c = campaignOf(account, id)}
-        {@const queued = item && queuedView(item)}
-        {@const farmed = item && farmedForView(item)}
-        {@const state = item ? queueStateView(account, item, ticker.now) : notPinnedView()}
-        {@const why = item
-          ? queueWhy(item, state)
-          : { reasons: [queueReasonView(QueueReason.ORDERED)], delays: [notPinnedView()] }}
-        {@const link = c ? linkFacet(c, item?.linked ?? c.linked) : LinkFacet.NO_LINK}
-        {@const endsAt = item?.ends_at ?? c?.ends_at}
-        {@const subtitle = c ? campaignSubtitle(c) : ""}
-        <Thumb
-          src={boxArt(c ? campaignArtUrl(c) : queued?.art, BoxArtSize.ROW)}
-          kind={PictureKind.BOX_ART}
-          size={ThumbSize.XL}
-          fallback={{ name: c?.category.name ?? queued?.heading ?? "" }}
-        />
-        <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-            {#if c}
-              <button
-                class={cn(STRETCHED_BUTTON_CLASSES, "group/link block min-w-0 truncate")}
-                type="button"
-                onclick={() => onopen(c)}
-              >
-                <LinkText
-                  text={campaignHeading(c)}
-                  mark={LinkMark.NONE}
-                  size={LinkSize.MD}
-                  fit={true}
-                />
-              </button>
-            {:else if queued?.heading}
-              <span class="truncate font-semibold" translate="no">{shownName(queued.heading)}</span>
-            {/if}
-            <span
-              class={cn(RAISED_CLASSES, "inline-flex max-w-full flex-wrap items-center gap-1.5")}
-            >
-              {#if !c && !item?.name}<Badge {...badgeProps(UNKNOWN_CAMPAIGN_VIEW)} />{/if}
-              <Badge {...state ?? queueReasonView(item?.reason ?? QueueReason.ORDERED)} />
-              <WhyBadge reasons={why.reasons} delays={why.delays} />
-              {#if farmed}<Badge {...farmed} />{/if}
-              {#if c && link !== LinkFacet.LINKED}<LinkBadge
-                  {link}
-                  problem={{ account, campaign: c, inSheet: false }}
-                />{/if}
-            </span>
-          </span>
-          <!-- ! The campaign's name opens its sheet, as its heading does: a click on it lands on the
-             row's own button, so the line stays part of the row. -->
-          <DetailLine
-            parts={[
-              c ? (subtitle ? linkMarker(0) : "") : nameText(queued?.subtitle ?? ""),
-              c ? campaignDates(c.starts_at, c.ends_at) : "",
-              endsAt ? campaignEnd(endsAt, ticker.now) : "",
-            ]}
-            live={item
-              ? liveCount(item.remaining_minutes, REMAINING_DIGITS, (minutes) =>
-                  t.dashboard_remaining({ minutes }),
-                )
-              : undefined}
-            links={c && subtitle ? [{ label: subtitle, open: () => onopen(c) }] : []}
-            categories={[]}
+      {#snippet row(line)}
+        {#if line.kind === QueueLineKind.SKIPPED}
+          <QueueCampaign
+            {account}
+            id={line.id}
+            queued={null}
+            left={line.entry}
+            skipped={true}
+            {onopen}
           />
-          {#if c}
-            <span class="mt-1 block">
-              <CampaignRewardProgress {account} campaign={c} rewards={CampaignRewards.FOLDS} />
-            </span>
-          {/if}
-        </span>
+        {:else if line.kind === QueueLineKind.CAMPAIGN}
+          <QueueCampaign
+            {account}
+            id={line.id}
+            queued={line.queued}
+            left={line.queued ? undefined : leftOut.get(line.id)}
+            {onopen}
+          />
+        {/if}
       {/snippet}
-      {#snippet actions({ id, queued: item })}
+      {#snippet actions(line)}
+        {@const { id } = line}
         {@const c = campaignOf(account, id)}
-        {@const name = c?.name ?? item?.name ?? ""}
+        {@const name = nameOf(line)}
         {@const found = c ? campaignGameOf(c) : null}
         {@const on = farm.pinned_campaign_ids.includes(id)}
-        <PinButton pinned={on} onclick={() => setPinned(account, id, name, !on)} />
-        {#if found}
+        {#if on || line.kind !== QueueLineKind.SKIPPED || PIN_TAKES.has(line.entry.state)}
+          <PinButton pinned={on} onclick={() => setPinned(account, id, name, !on)} />
+        {/if}
+        {#if line.kind === QueueLineKind.SKIPPED}
+          {#if ignored.has(id)}
+            <IconButton
+              icon={IconName.EYE}
+              label={t.ignored_restore()}
+              busy={false}
+              disabled={false}
+              variant={ButtonVariant.GHOST}
+              size={ButtonSize.SM}
+              onclick={() => setIgnored(account, ignoredCampaign(account, id, name), false)}
+            />
+          {/if}
+        {:else if found}
           {@const busy = excluding === id}
           <IgnoreMenu
             game={found.game}

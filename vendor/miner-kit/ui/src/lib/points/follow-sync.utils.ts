@@ -24,6 +24,7 @@ export const asStreamer = (options: FollowSyncOptionsType): StreamerSettingsType
   login: "",
   enabled: true,
   milestones: [],
+  virtual_strategies: [],
 });
 
 export const asOptions = (streamer: StreamerSettingsType): FollowSyncOptionsType => {
@@ -32,6 +33,7 @@ export const asOptions = (streamer: StreamerSettingsType): FollowSyncOptionsType
   delete options.login;
   delete options.enabled;
   delete options.milestones;
+  delete options.virtual_strategies;
 
   return options as FollowSyncOptionsType;
 };

@@ -1,10 +1,8 @@
 <script lang="ts">
   import { Input } from "$lib/components/ui/input";
-  import { describeError } from "../../lib/errors/errors.utils";
   import { t } from "../../lib/i18n/i18n.svelte";
   import { IconName } from "../../lib/icons.constants";
-  import { ToastKind } from "../../lib/state/state.constants";
-  import { toast } from "../../lib/state/toasts";
+  import { failureToast } from "../../lib/state/toasts";
   import FieldActions from "./FieldActions.svelte";
   import FormField from "./FormField.svelte";
   import TextButton from "./TextButton.svelte";
@@ -26,7 +24,7 @@
     try {
       await action();
     } catch (e: unknown) {
-      toast(ToastKind.ERROR, t.action_failed(), { description: describeError(e) });
+      failureToast(e);
     }
   };
 </script>

@@ -2,7 +2,7 @@ import type { Component } from "svelte";
 
 import type { CountedType, FreeReason } from "../accounts/places.utils";
 import type { AccountSnapshotType } from "../bindings/AccountSnapshotType";
-import { number } from "../format.utils";
+import { number, points } from "../format.utils";
 import { t } from "../i18n/i18n.svelte";
 import { strong } from "../text.utils";
 
@@ -17,6 +17,19 @@ export const subscriberPriorityHint = ({ min, max }: SubPointsMultipliersType): 
         minMultiplier: strong(number(min)),
         maxMultiplier: strong(number(max)),
       });
+
+// ! A channel whose bets stopped at its loss limit: what they lost, the limit, and where a new
+// count starts from.
+export const bettingStoppedText = (
+  login: string | undefined,
+  lost: number,
+  limit: number,
+): string =>
+  t.betting_stopped_notice({
+    lost: points(lost, login),
+    limit: points(limit, login),
+    start: points(0, login),
+  });
 
 // ! A platform's own way to support the project from an idle slot's tip, when the account does not
 // yet: the free places' sentence with the offer in it, its button (the channel's own login, for its

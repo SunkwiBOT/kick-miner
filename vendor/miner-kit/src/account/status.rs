@@ -935,7 +935,14 @@ impl Heartbeat {
                 }
             }
 
+            let named = self.name.view();
             let outcome = self.cycle(true, &cancel).await.map(drop);
+
+            // ! A name given on the site came with the answer: the app shows it at once.
+            if self.name.view() != named {
+                changed.notify_waiters();
+            }
+
             let now = tokio::time::Instant::now();
 
             log(&outcome);

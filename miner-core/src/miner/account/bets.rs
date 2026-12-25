@@ -1,10 +1,13 @@
 use super::*;
+use crate::error::NetworkErrorKind;
 use crate::i18n;
 use crate::kick::predictions::{LatestPrediction, RefusalReason, VoteOutcome};
 use miner_kit::account::site_events::PredictionEvent as SitePrediction;
 use miner_kit::predictions::{
-    self, BetResult, PredictionBet, PredictionEvent, Skip, Verdict, MIN_PREDICTION_POINTS,
+    self, BetResult, BetTiming, PredictionBet, PredictionEvent, PredictionSettings, Skip, Verdict,
+    MIN_PREDICTION_POINTS,
 };
+use reqwest::StatusCode;
 
 // ! Kick pushes predictions on a socket the app does not open: a listed live
 // channel is read every `PREDICTIONS_IDLE_INTERVAL`, one with an open
@@ -21,6 +24,14 @@ pub(super) struct PlacedBet {
     title: String,
     outcome_id: String,
     outcome: String,
+}
+
+// ! Why an open prediction has no bet yet: told once it closes, or once another takes its place.
+pub(super) struct HeldBet {
+    event: PredictionEvent,
+    login: String,
+    skip: Skip,
+    context: EventContext,
 }
 
 #[derive(Default)]
@@ -43,10 +54,39 @@ pub(super) struct Bets {
     offline_since: HashMap<String, tokio::time::Instant>,
 }
 
+impl Bets {
+    pub(super) fn watch<'a>(&mut self, logins: impl Iterator<Item = &'a str>) {
+        self.watching.extend(logins.map(str::to_owned));
+    }
+}
+
+// ! Said once, at the close, whatever the timing.
+const HELD_SKIPS: [Skip; 6] = [
+    Skip::TitleFiltered,
+    Skip::OutcomeNotFound,
+    Skip::NoRule,
+    Skip::RuleNotDrawn,
+    Skip::OddsTooLow,
+    Skip::NothingToWin,
+];
+
+// ! A failure that proves the bet did not go: refused, or never sent. Any other may hide one
+// Kick took, whose stake stays counted.
+pub(super) fn surely_not_taken(error: &Error) -> bool {
+    match error {
+        Error::Unauthorized
+        | Error::Rejected(..)
+        | Error::Blocked(_)
+        | Error::Transport(NetworkErrorKind::Connect) => true,
+        Error::Status(status) => status.is_client_error() && *status != StatusCode::REQUEST_TIMEOUT,
+        _ => false,
+    }
+}
+
 impl<T: KickApi> AccountMiner<T> {
     // ! Only while this account's prediction history is on; a failed write
     // costs the history its line, never the bet.
-    fn record_prediction(&self, write: impl FnOnce(&Store, &str) -> Result<()>) {
+    pub(super) fn record_prediction(&self, write: impl FnOnce(&Store, &str) -> Result<()>) {
         if !self.settings.channel_points.prediction_history {
             return;
         }
@@ -58,7 +98,8 @@ impl<T: KickApi> AccountMiner<T> {
 
     fn reads_predictions(&self, streamer: &StreamerSettings) -> bool {
         streamer.enabled
-            && (streamer.predictions.enabled || self.settings.channel_points.prediction_history)
+            && (self.settings.channel_points.prediction_history
+                || (self.settings.farms_points() && streamer.follows_predictions()))
     }
 
     pub(super) async fn refresh_predictions(&mut self, now: tokio::time::Instant) {
@@ -69,13 +110,18 @@ impl<T: KickApi> AccountMiner<T> {
             .channel_points
             .streamers
             .iter()
-            .filter(|streamer| self.reads_predictions(streamer))
+            .filter(|streamer| {
+                self.reads_predictions(streamer) || self.bets.watching.contains(&streamer.login)
+            })
             .map(|streamer| streamer.login.clone())
             .filter(|login| self.is_live(login) || self.bets.watching.contains(login))
             .collect();
 
         for login in logins {
-            let due = (self.bets.watching.contains(&login) && !self.bets.failing.contains(&login))
+            // ! A channel turned off is out of the channels read: its bet waits for its result alone.
+            let due = (self.bets.watching.contains(&login)
+                && !self.bets.failing.contains(&login)
+                && self.channels_cache.contains_key(&login))
                 || self
                     .bets
                     .polled_at
@@ -111,17 +157,30 @@ impl<T: KickApi> AccountMiner<T> {
         }
     }
 
-    fn is_live(&self, login: &str) -> bool {
+    pub(super) fn is_live(&self, login: &str) -> bool {
         self.channels_cache.get(login).is_some_and(|c| c.live)
     }
 
     // ! A channel gone offline with its prediction still open or its bet unsettled is read
-    // for `WATCHED_OFFLINE_FOR` more, then let go.
+    // for `WATCHED_OFFLINE_FOR` more, then let go. One turned off is not offline: it is read until
+    // that prediction ends. One that left the list is let go.
     fn age_offline_watches(&mut self, now: tokio::time::Instant) {
         let watching: Vec<String> = self.bets.watching.iter().cloned().collect();
 
         for login in watching {
-            if self.is_live(&login) {
+            let Some(channel) = self.channels_cache.get(&login) else {
+                let mut streamers = self.settings.channel_points.streamers.iter();
+
+                self.bets.offline_since.remove(&login);
+
+                if !streamers.any(|streamer| streamer.login == login) {
+                    self.bets.watching.remove(&login);
+                }
+
+                continue;
+            };
+
+            if channel.live {
                 self.bets.offline_since.remove(&login);
 
                 continue;
@@ -163,14 +222,31 @@ impl<T: KickApi> AccountMiner<T> {
             )
             .collect();
 
+        // ! Never read closed, one that waited for its conditions still says which was missing.
+        let missed: Vec<String> = self
+            .held_bets
+            .iter()
+            .filter(|(id, held)| held.login == login && id.as_str() != latest)
+            .map(|(id, _)| id.clone())
+            .collect();
+
         self.bets.tried.retain(|id| current.contains(id.as_str()));
         self.bets.told.retain(|id, _| current.contains(id.as_str()));
+
+        for id in missed {
+            if let Some(held) = self.held_bets.remove(&id) {
+                self.no_bet(&held.event, login, held.skip, held.context);
+                self.bets.told.remove(&id);
+            }
+        }
     }
 
     // ! The one place a prediction is let go without a bet: the reason goes to
     // its history row and, once per prediction and reason, to the journal, never
     // to the recent events or the notifications since nothing happened.
     fn no_bet(&mut self, event: &PredictionEvent, login: &str, skip: Skip, context: EventContext) {
+        self.held_bets.remove(&event.id);
+
         if self.bets.told.get(&event.id) == Some(&skip) {
             return;
         }
@@ -185,6 +261,7 @@ impl<T: KickApi> AccountMiner<T> {
             .detail(event.title.clone())
             .context(EventContext {
                 skip: Some(skip),
+                prediction_id: Some(event.id.clone()),
                 miner: Some(MinerKind::Points),
                 channel: Some(login.to_owned()),
                 ..context
@@ -206,7 +283,7 @@ impl<T: KickApi> AccountMiner<T> {
             .channel_points
             .streamers
             .iter()
-            .any(|s| s.login == login && s.predictions.enabled);
+            .any(|s| s.login == login && self.settings.bets_on(s));
         let skip = if betting {
             Skip::ClosedBeforeBetTime
         } else {
@@ -218,10 +295,23 @@ impl<T: KickApi> AccountMiner<T> {
 
     pub(super) fn consider_prediction(&mut self, login: &str, latest: LatestPrediction) {
         let LatestPrediction { event, vote } = latest;
+        // ! A channel read for the result of its bet alone is not read for the prediction after it.
+        let left_behind = self
+            .bets
+            .latest
+            .get(login)
+            .is_some_and(|latest| *latest != event.id)
+            && !self
+                .settings
+                .channel_points
+                .streamers
+                .iter()
+                .any(|s| s.login == login && self.reads_predictions(s));
 
         self.forget_earlier_predictions(login, &event.id);
+        self.give_up_bets(Some(&event));
 
-        if self.bets.settled.get(login) == Some(&event.id) {
+        if left_behind || self.bets.settled.get(login) == Some(&event.id) {
             self.bets.watching.remove(login);
 
             return;
@@ -230,6 +320,12 @@ impl<T: KickApi> AccountMiner<T> {
         self.record_prediction(|store, account| {
             store.record_prediction(account, login, &event, Timestamp::now())
         });
+        self.keep_snapshot(login, &event);
+        self.virtual_seen(login, &event);
+
+        if event.ended() && vote.is_none() {
+            self.stake_never_placed(&event.id);
+        }
 
         // ! Kick's own word on the account's bet: one placed elsewhere is kept
         // without a strategy, and its result told like the app's own.
@@ -240,6 +336,7 @@ impl<T: KickApi> AccountMiner<T> {
             self.record_prediction(|store, account| {
                 store.record_prediction_made(account, &event.id, &outcome_id, amount)
             });
+            self.stake_confirmed(&event.id, amount);
 
             if !self.bets.placed.contains_key(&event.id) {
                 let outcome = event
@@ -266,6 +363,7 @@ impl<T: KickApi> AccountMiner<T> {
         if event.ended() {
             self.bets.watching.remove(login);
             self.prediction_ended(&event, login);
+            self.count_end(&event);
 
             return;
         }
@@ -278,29 +376,29 @@ impl<T: KickApi> AccountMiner<T> {
             self.bets.pending.retain(|(p, _, _)| p.id != event.id);
             self.bets.tried.remove(&event.id);
 
-            if queued {
-                self.closed_unbet(&event, login);
-            }
+            self.told_at_close(&event, login, queued);
 
             self.bets.told.remove(&event.id);
 
             return;
         }
 
+        // ! None where the channel is read only for the result of its bet.
         let Some(settings) = self
             .settings
             .channel_points
             .streamers
             .iter()
-            .find(|s| s.login == login)
+            .find(|s| s.login == login && self.reads_predictions(s))
         else {
             return;
         };
 
         // ! The history wants the numbers at the bet time even where no bet goes.
         // ! A channel read only to settle its bet after its stream ended gets no new one.
-        let betting = settings.predictions.enabled
+        let betting = self.settings.bets_on(settings)
             && !self.bets.placed.contains_key(&event.id)
+            && !self.betting.has_bet(&event.id)
             && self.is_live(login);
 
         if !(betting || self.settings.channel_points.prediction_history)
@@ -323,11 +421,41 @@ impl<T: KickApi> AccountMiner<T> {
         }
     }
 
+    fn hold_bet(
+        &mut self,
+        event: &PredictionEvent,
+        login: &str,
+        skip: Skip,
+        context: EventContext,
+    ) {
+        self.held_bets.insert(
+            event.id.clone(),
+            HeldBet {
+                event: event.clone(),
+                login: login.to_owned(),
+                skip,
+                context,
+            },
+        );
+    }
+
+    // ! A bet that waited for its conditions to the end tells the last one missing.
+    fn told_at_close(&mut self, event: &PredictionEvent, login: &str, queued: bool) {
+        match self.held_bets.remove(&event.id) {
+            Some(held) if !self.bets.placed.contains_key(&event.id) => {
+                self.no_bet(event, login, held.skip, held.context);
+            }
+            _ if queued => self.closed_unbet(event, login),
+            _ => {}
+        }
+    }
+
     // ! A resolved prediction pays the winning side its odds at the close, a
     // cancelled one gives every stake back: Kick tells no payout of its own.
     fn prediction_ended(&mut self, event: &PredictionEvent, login: &str) {
         self.bets.pending.retain(|(p, _, _)| p.id != event.id);
         self.bets.tried.remove(&event.id);
+        self.told_at_close(event, login, false);
         self.bets.told.remove(&event.id);
 
         let Some(placed) = self.bets.placed.remove(&event.id) else {
@@ -336,27 +464,14 @@ impl<T: KickApi> AccountMiner<T> {
 
         self.bets.settled.insert(login.to_owned(), event.id.clone());
 
-        let result = match event.winning_outcome_id.as_deref() {
-            _ if event.status == predictions::event::CANCELED => BetResult::Refund,
-            Some(winner) if winner == placed.outcome_id => BetResult::Win,
-            Some(_) => BetResult::Lose,
-            None => BetResult::Refund,
-        };
-        let points_won = match result {
-            BetResult::Win => event
-                .outcomes
-                .iter()
-                .find(|o| o.id == placed.outcome_id)
-                .map_or(placed.stake, |o| {
-                    (placed.stake as f64 * o.odds).floor() as i64
-                }),
-            BetResult::Lose => 0,
-            BetResult::Refund => placed.stake,
-        };
+        let (result, points_won) =
+            predictions::virtual_bets::payout(event, &placed.outcome_id, placed.stake, 0);
 
         self.record_prediction(|store, account| {
             store.record_prediction_result(account, &event.id, result, points_won)
         });
+        self.keep_result_balance(login, &event.id, result);
+        self.count_result(&event.id, result, points_won);
 
         let title = match result {
             BetResult::Win => {
@@ -421,8 +536,12 @@ impl<T: KickApi> AccountMiner<T> {
         self.publish(line);
     }
 
-    pub(super) fn next_bet_at(&self) -> Option<tokio::time::Instant> {
-        let due = self.bets.pending.iter().map(|(_, _, at)| *at).min()?;
+    pub(super) fn next_bet_at(&mut self) -> Option<tokio::time::Instant> {
+        let pending = self.bets.pending.iter().map(|(_, _, at)| *at).min();
+        let due = pending
+            .into_iter()
+            .chain(self.next_virtual_bet_at())
+            .min()?;
         let wait = Duration::try_from(due.duration_since(self.context.clock.latest_now()))
             .unwrap_or(Duration::ZERO);
 
@@ -435,6 +554,9 @@ impl<T: KickApi> AccountMiner<T> {
     pub(super) async fn place_due_bets(&mut self) {
         let now = Timestamp::now();
         let platform_now = self.context.clock.latest_now();
+
+        self.place_virtual_bets(platform_now);
+
         let due: Vec<(PredictionEvent, String)> = self
             .bets
             .pending
@@ -448,7 +570,7 @@ impl<T: KickApi> AccountMiner<T> {
         for (event, login) in due {
             if self.context.clock.corrected_now() > event.closes_at() {
                 self.bets.tried.insert(event.id.clone());
-                self.closed_unbet(&event, &login);
+                self.told_at_close(&event, &login, true);
 
                 continue;
             }
@@ -459,7 +581,14 @@ impl<T: KickApi> AccountMiner<T> {
                 .streamers
                 .iter()
                 .find(|s| s.login == login)
-                .map(|s| (s.predictions.clone(), s.enabled))
+                .map(|s| {
+                    let settings = PredictionSettings {
+                        enabled: self.settings.bets_on(s),
+                        ..s.predictions.clone()
+                    };
+
+                    (settings, s.enabled)
+                })
             else {
                 continue;
             };
@@ -469,11 +598,18 @@ impl<T: KickApi> AccountMiner<T> {
                 .map(|p| p.balance)
                 .unwrap_or(0);
 
-            self.record_prediction(|store, account| {
-                store.record_prediction_bet_time(account, &event, now)
-            });
+            // ! A bet that waits for its conditions has its time once it goes.
+            let waits = settings.enabled && settings.timing == BetTiming::WhenReady;
 
-            if self.bets.placed.contains_key(&event.id) {
+            if !waits {
+                self.record_prediction(|store, account| {
+                    store.record_prediction_bet_time(account, &event, now)
+                });
+            }
+
+            self.read_betting_again(now);
+
+            if self.bets.placed.contains_key(&event.id) || self.betting.has_bet(&event.id) {
                 self.bets.tried.insert(event.id.clone());
 
                 continue;
@@ -483,6 +619,7 @@ impl<T: KickApi> AccountMiner<T> {
             // window or a streamer turned off since then spends nothing.
             if settings.enabled && (!streamer_on || !self.effectively_mining()) {
                 self.bets.tried.insert(event.id.clone());
+                self.keep_no_look(&login, &event, &settings, balance);
                 self.no_bet(&event, &login, Skip::Paused, EventContext::default());
 
                 continue;
@@ -501,25 +638,53 @@ impl<T: KickApi> AccountMiner<T> {
                 )
             }) {
                 self.bets.tried.insert(event.id.clone());
+                self.keep_no_look(&login, &event, &settings, balance);
                 self.no_bet(&event, &login, Skip::Excluded, EventContext::default());
 
                 continue;
             }
 
-            let decision = match predictions::decide(&event, &settings, balance) {
+            let room = if settings.enabled {
+                match self.bet_room(&event, &login, &settings) {
+                    Ok(room) => room,
+                    Err(skip) => {
+                        self.bets.tried.insert(event.id.clone());
+                        self.keep_no_look(&login, &event, &settings, balance);
+                        self.no_bet(&event, &login, skip, EventContext::default());
+
+                        continue;
+                    }
+                }
+            } else {
+                None
+            };
+
+            let seen_at = self
+                .bets
+                .polled_at
+                .get(&login)
+                .copied()
+                .unwrap_or_else(tokio::time::Instant::now);
+            let (verdict, checks) = self.decide_bet(&event, &settings, balance, room, seen_at);
+            let last_look = verdict.is_final(&settings);
+
+            self.keep_decision(&login, &event, &settings, &checks);
+
+            let decision = match verdict {
                 Verdict::Bet(decision) => decision,
                 Verdict::TooFewBettors { bettors, minimum } => {
-                    self.bets.tried.insert(event.id.clone());
-                    self.no_bet(
-                        &event,
-                        &login,
-                        Skip::TooFewBettors,
-                        EventContext {
-                            count: Some(u32::try_from(bettors).unwrap_or(u32::MAX)),
-                            required: Some(minimum),
-                            ..EventContext::default()
-                        },
-                    );
+                    let context = EventContext {
+                        count: Some(u32::try_from(bettors).unwrap_or(u32::MAX)),
+                        required: Some(minimum),
+                        ..EventContext::default()
+                    };
+
+                    if last_look {
+                        self.bets.tried.insert(event.id.clone());
+                        self.no_bet(&event, &login, Skip::TooFewBettors, context);
+                    } else {
+                        self.hold_bet(&event, &login, Skip::TooFewBettors, context);
+                    }
 
                     continue;
                 }
@@ -543,13 +708,42 @@ impl<T: KickApi> AccountMiner<T> {
                         _ => EventContext::default(),
                     };
 
-                    self.no_bet(&event, &login, skip, context);
+                    if waits || HELD_SKIPS.contains(&skip) {
+                        self.hold_bet(&event, &login, skip, context);
+                    } else {
+                        self.no_bet(&event, &login, skip, context);
+                    }
 
                     continue;
                 }
             };
 
             self.bets.tried.insert(event.id.clone());
+            self.held_bets.remove(&event.id);
+
+            if waits {
+                self.record_prediction(|store, account| {
+                    store.record_prediction_bet_time(account, &event, now)
+                });
+            }
+
+            if !self.stake_written(
+                &event,
+                &login,
+                &settings,
+                &decision.outcome_id,
+                decision.points,
+            ) {
+                self.context.own_bets.refused(&event.id, &self.id);
+                self.no_bet(
+                    &event,
+                    &login,
+                    Skip::LossCountUnread,
+                    EventContext::default(),
+                );
+
+                continue;
+            }
 
             match self
                 .client
@@ -578,6 +772,7 @@ impl<T: KickApi> AccountMiner<T> {
                             outcome: outcome.clone(),
                         },
                     );
+                    self.stake_confirmed(&event.id, decision.points);
                     self.record_prediction(|store, account| {
                         store.record_prediction_bet(
                             account,
@@ -625,6 +820,7 @@ impl<T: KickApi> AccountMiner<T> {
                 }
                 Ok(VoteOutcome::Refused(RefusalReason::NotEnoughPoints)) => {
                     tracing::debug!(account = %self.login, channel = %login, "bet refused: not enough points");
+                    self.stake_refused(&event.id);
                     self.no_bet(
                         &event,
                         &login,
@@ -638,9 +834,14 @@ impl<T: KickApi> AccountMiner<T> {
                 }
                 Ok(VoteOutcome::Refused(_)) => {
                     tracing::debug!(account = %self.login, channel = %login, "bet refused: already voted, or the prediction locked first");
+                    self.stake_refused(&event.id);
                     self.no_bet(&event, &login, Skip::BetRefused, EventContext::default());
                 }
                 Err(error) => {
+                    if surely_not_taken(&error) {
+                        self.stake_refused(&event.id);
+                    }
+
                     self.record_prediction(|store, account| {
                         store.record_prediction_skip(account, &event.id, Skip::BetFailed)
                     });

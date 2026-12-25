@@ -23,6 +23,7 @@
   import RichText from "../../ui/RichText.svelte";
   import Select from "../../ui/Select.svelte";
   import Setting from "../../ui/Setting.svelte";
+  import SwitchedPart from "../../ui/SwitchedPart.svelte";
   import TextButton from "../../ui/TextButton.svelte";
   import { ButtonSize, ButtonType, ButtonVariant } from "../../ui/button.constants";
   import { MenuAlign } from "../../ui/menu.constants";
@@ -103,11 +104,8 @@
         (settings) => (settings.channel_points.follow_sync.enabled = on),
       )}
   />
-  {#if sync.enabled}
-    <div
-      class="mb-3 flex flex-col gap-3 rounded-lg border bg-muted/35 p-3"
-      data-follow-sync-options
-    >
+  <div class="mb-3 rounded-lg border bg-muted/35 p-3" data-follow-sync-options>
+    <SwitchedPart on={sync.enabled} class="flex flex-col gap-3">
       <div class="flex flex-wrap items-center gap-x-4 gap-y-2.5">
         <span class="flex flex-wrap items-center gap-2 text-sm">
           <span>{t.follow_sync_interval()}</span>
@@ -130,84 +128,84 @@
             />
           </span>
         </span>
-        <span class="ml-auto max-sm:ml-0">
-          <ActionButton
-            icon={IconName.REFRESH}
-            label={t.follow_sync_now()}
-            busyLabel={t.common_refreshing()}
-            busy={asked || view.running}
-            disabled={false}
-            variant={ButtonVariant.OUTLINE}
-            size={ButtonSize.MD}
-            type={ButtonType.BUTTON}
-            onclick={readNow}
-          />
-        </span>
+        {#if sync.enabled}<span class="ml-auto max-sm:ml-0">
+            <ActionButton
+              icon={IconName.REFRESH}
+              label={t.follow_sync_now()}
+              busyLabel={t.common_refreshing()}
+              busy={asked || view.running}
+              disabled={false}
+              variant={ButtonVariant.OUTLINE}
+              size={ButtonSize.MD}
+              type={ButtonType.BUTTON}
+              onclick={readNow}
+            />
+          </span>{/if}
       </div>
-      <div
-        class="flex flex-col gap-2 border-t pt-3 text-hint text-muted-foreground"
-        role="status"
-        data-follow-sync-result
-      >
-        {#if asked || view.running}
-          <span>{t.follow_sync_running()}</span>
-        {:else if !last}
-          <span>{t.follow_sync_pending()}</span>
-        {:else if last.failed}
-          <span class="flex items-start gap-2 text-warning-emphasis">
-            <Icon name={IconName.ALERT} size={14} class="mt-0.5 shrink-0" />
+      {#if sync.enabled}<div
+          class="flex flex-col gap-2 border-t pt-3 text-hint text-muted-foreground"
+          role="status"
+          data-follow-sync-result
+        >
+          {#if asked || view.running}
+            <span>{t.follow_sync_running()}</span>
+          {:else if !last}
+            <span>{t.follow_sync_pending()}</span>
+          {:else if last.failed}
+            <span class="flex items-start gap-2 text-warning-emphasis">
+              <Icon name={IconName.ALERT} size={14} class="mt-0.5 shrink-0" />
+              <span>
+                <RichText
+                  text={t.follow_sync_failed({ time: strong(relativeTime(last.at, ticker.now)) })}
+                />
+              </span>
+            </span>
+          {:else}
             <span>
               <RichText
-                text={t.follow_sync_failed({ time: strong(relativeTime(last.at, ticker.now)) })}
-              />
-            </span>
-          </span>
-        {:else}
-          <span>
-            <RichText
-              text={t.follow_sync_result({
-                time: strong(relativeTime(last.at, ticker.now)),
-                added: strong(number(last.added.length)),
-                removed: strong(number(last.removed.length)),
-              })}
-            />
-          </span>
-          {#if last.capped_at !== undefined}<span data-follow-sync-capped>
-              <RichText
-                text={t.follow_sync_capped({
-                  app: APP_TITLE,
-                  max: strong(number(last.capped_at)),
+                text={t.follow_sync_result({
+                  time: strong(relativeTime(last.at, ticker.now)),
+                  added: strong(number(last.added.length)),
+                  removed: strong(number(last.removed.length)),
                 })}
               />
-            </span>{/if}
-          {#each moves as move (move.label)}
-            <span class="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs">
-              {move.label}
-              <OverflowNames
-                items={move.logins}
-                shown={SHOWN_CHANNELS}
-                title={move.label}
-                key={(login) => login}
-                words={(login) => [login, accountChannel(account, login)?.display_name ?? login]}
-                class="gap-x-2.5 gap-y-1"
-                onshow={ensureChannels}
-              >
-                {#snippet item(login)}
-                  {@const channel = accountChannel(account, login)}
-                  <span class="inline-flex items-center font-medium">
-                    <ChannelLink
-                      {login}
-                      name={channel?.display_name ?? login}
-                      avatar={channel?.avatar_url}
-                      size={AvatarSize.XS}
-                    />
-                  </span>
-                {/snippet}
-              </OverflowNames>
             </span>
-          {/each}
-        {/if}
-      </div>
+            {#if last.capped_at !== undefined}<span data-follow-sync-capped>
+                <RichText
+                  text={t.follow_sync_capped({
+                    app: APP_TITLE,
+                    max: strong(number(last.capped_at)),
+                  })}
+                />
+              </span>{/if}
+            {#each moves as move (move.label)}
+              <span class="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs">
+                {move.label}
+                <OverflowNames
+                  items={move.logins}
+                  shown={SHOWN_CHANNELS}
+                  title={move.label}
+                  key={(login) => login}
+                  words={(login) => [login, accountChannel(account, login)?.display_name ?? login]}
+                  class="gap-x-2.5 gap-y-1"
+                  onshow={ensureChannels}
+                >
+                  {#snippet item(login)}
+                    {@const channel = accountChannel(account, login)}
+                    <span class="inline-flex items-center font-medium">
+                      <ChannelLink
+                        {login}
+                        name={channel?.display_name ?? login}
+                        avatar={channel?.avatar_url}
+                        size={AvatarSize.XS}
+                      />
+                    </span>
+                  {/snippet}
+                </OverflowNames>
+              </span>
+            {/each}
+          {/if}
+        </div>{/if}
       <div
         class="flex flex-wrap items-center gap-x-6 gap-y-2.5 border-t pt-3"
         data-follow-sync-channels
@@ -226,8 +224,8 @@
           onclick={() => (editing = true)}
         />
       </div>
-    </div>
-  {/if}
+    </SwitchedPart>
+  </div>
 </div>
 
 <FollowOptionsDialog open={editing} {account} onclose={() => (editing = false)} />

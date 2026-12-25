@@ -7,6 +7,7 @@ import type { AccountStatus } from "./AccountStatus";
 import type { CampaignProgressType } from "./CampaignProgressType";
 import type { CampaignType } from "./CampaignType";
 import type { ErrorApiMessage } from "./ErrorApiMessage";
+import type { FailingReadType } from "./FailingReadType";
 import type { FarmRowKind } from "./FarmRowKind";
 import type { FollowSyncViewType } from "./FollowSyncViewType";
 import type { GamificationViewType } from "./GamificationViewType";
@@ -27,6 +28,7 @@ export type AccountSnapshotType = {
   settings: AccountSettingsType;
   status: AccountStatus;
   problem?: ErrorApiMessage;
+  failing_read?: FailingReadType;
   state: AccountState;
   slots: Array<SlotViewType>;
   capacity: number;

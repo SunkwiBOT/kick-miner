@@ -1,3 +1,4 @@
+import { DEMO_BET_OPTIONS } from "./demo-betting";
 import { DropReadyNotice } from "../bindings/DropReadyNotice";
 import { FollowSyncInterval } from "../bindings/FollowSyncInterval";
 import type { FollowSyncOptionsType } from "../bindings/FollowSyncOptionsType";
@@ -128,8 +129,10 @@ export const demoNewStreamer: StreamerSettingsType = {
     stealth: false,
     percentage_gap: 20,
     min_bettors: 20,
+    ...DEMO_BET_OPTIONS,
   },
   milestones: [],
+  virtual_strategies: [],
 };
 
 // ! As the core's: what spends channel points is off until it is turned on.
@@ -158,8 +161,9 @@ export const defaultAccountSettings = ({
     masters: { drops: campaigns },
     rows: Object.values(FarmRowKind).map((kind) => ({
       kind,
-      enabled: kind !== FarmRowKind.UNLINKED,
+      enabled: true,
       pinned_only: false,
+      ...(kind === FarmRowKind.UNLINKED && { priority_only: true }),
     })),
     sort: FarmSort.ENDING_SOONEST,
     campaign_order: [],
@@ -183,6 +187,7 @@ export const defaultAccountSettings = ({
     goal_priority: true,
     subscriber_priority: true,
     prediction_history: false,
+    prediction_details: false,
     follow_sync: {
       enabled: false,
       interval: FollowSyncInterval.HOURS6,
@@ -238,6 +243,7 @@ export const defaultGlobalSettings = (now = Date.now()): GlobalSettingsType => (
       campaign_unlinked: true,
       prediction_placed: true,
       prediction_result: true,
+      betting_stopped: true,
       chat_mention: true,
       stream_online: false,
       stream_offline: false,

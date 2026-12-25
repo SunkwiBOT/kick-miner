@@ -2,13 +2,13 @@
   import type { Snippet } from "svelte";
 
   import { number } from "../../lib/format.utils";
-  import Icon from "./Icon.svelte";
   import Part from "./Part.svelte";
   import Parts from "./Parts.svelte";
+  import PointsAmount from "./PointsAmount.svelte";
   import { BalanceAlign } from "./ui.constants";
-  import { IconName } from "../../lib/icons.constants";
 
   type PointsBalancePropsType = {
+    login: string;
     balance: number;
     earned: number;
     align: BalanceAlign;
@@ -17,7 +17,7 @@
     children?: Snippet;
   };
 
-  let { balance, earned, align, extra, children }: PointsBalancePropsType = $props();
+  let { login, balance, earned, align, extra, children }: PointsBalancePropsType = $props();
 
   const ALIGN_CLASSES: Record<BalanceAlign, string> = {
     [BalanceAlign.START]: "items-start text-left",
@@ -27,16 +27,12 @@
 </script>
 
 <span data-slot="points-balance" class={["flex shrink-0 flex-col gap-0.5", ALIGN_CLASSES[align]]}>
-  <span class="inline-flex items-center gap-1 font-semibold tabular-nums">
-    <span class="text-link"><Icon name={IconName.CHANNEL_POINTS} size={14} /></span>{number(
-      balance,
-    )}
-  </span>
+  <PointsAmount text={number(balance)} {login} />
   {#if earned > 0 || extra}
     <Parts class="text-xs text-muted-foreground tabular-nums">
       {#if earned > 0}<Part class="items-center">
-          <span class="inline-flex items-center gap-1 font-semibold text-success-foreground">
-            <Icon name={IconName.CHANNEL_POINTS} size={12} />+{number(earned)}
+          <span class="text-success-foreground">
+            <PointsAmount text={`+${number(earned)}`} {login} />
           </span>
         </Part>{/if}
       {#if extra}<Part>{@render extra()}</Part>{/if}

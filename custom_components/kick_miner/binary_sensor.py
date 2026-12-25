@@ -62,4 +62,12 @@ class ProblemSensor(KickMinerAccountEntity, BinarySensorEntity):
     def extra_state_attributes(self) -> dict[str, Any]:
         problem = self.account.get("problem")
 
-        return {"code": problem.lower() if problem else None}
+        failing = self.account.get("failing_read")
+
+        return {
+            "code": problem.lower() if problem else None,
+            "reading": failing["read"].lower() if failing else None,
+            "since": failing["since"] if failing else None,
+            "last_try": failing["tried_at"] if failing else None,
+            "next_try": failing["next_try_at"] if failing else None,
+        }

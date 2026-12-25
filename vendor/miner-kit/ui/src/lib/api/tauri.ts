@@ -15,6 +15,8 @@ import type { ChannelsLookupResponseType } from "../bindings/ChannelsLookupRespo
 import type { CloseAction } from "../bindings/CloseAction";
 import type { CommandType } from "../bindings/CommandType";
 import type { FollowsResponseType } from "../bindings/FollowsResponseType";
+import type { HistoryPredictionsQueryType } from "../bindings/HistoryPredictionsQueryType";
+import type { HistoryPredictionsResponseType } from "../bindings/HistoryPredictionsResponseType";
 import type { HistoryQueryType } from "../bindings/HistoryQueryType";
 import type { HistoryResponseType } from "../bindings/HistoryResponseType";
 import type { HistoryStatsQueryType } from "../bindings/HistoryStatsQueryType";
@@ -116,6 +118,10 @@ export type TauriCommandsType = PlatformTauriCommandsType & {
     result: ProxyTestResponseType;
   };
   [TauriCommand.HISTORY]: { args: { query: HistoryQueryType }; result: HistoryResponseType };
+  [TauriCommand.HISTORY_PREDICTIONS]: {
+    args: { query: HistoryPredictionsQueryType };
+    result: HistoryPredictionsResponseType;
+  };
   [TauriCommand.HISTORY_STATS]: {
     args: { query: HistoryStatsQueryType };
     result: HistoryStatsResponseType;

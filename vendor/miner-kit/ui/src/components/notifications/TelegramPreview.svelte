@@ -3,7 +3,7 @@
   import type { NotificationPreviewType } from "../../lib/bindings/NotificationPreviewType";
   import { t } from "../../lib/i18n/i18n.svelte";
   import { previewImage, telegramSegments } from "../../lib/notifications/preview.utils";
-  import { PREVIEW_ATTACHMENT_URL } from "../../lib/notifications/preview.constants";
+  import { PREVIEW_AVATAR_URL } from "../../lib/notifications/preview.constants";
   import PreviewText from "./PreviewText.svelte";
   import { TELEGRAM_LINK_CLASSES } from "./notifications.constants";
   import { previewTime } from "./notifications.utils";
@@ -26,7 +26,7 @@ of Telegram draws names as Telegram does (`data-brand-exempt`). -->
     <img
       data-picture-exempt={PictureExemption.MESSAGE_PREVIEW}
       class="size-10 rounded-full"
-      src={PREVIEW_ATTACHMENT_URL}
+      src={PREVIEW_AVATAR_URL}
       alt=""
     />
     <div class="min-w-0">

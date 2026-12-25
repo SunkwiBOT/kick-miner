@@ -2,9 +2,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, RwLock};
 
 use jiff::{Timestamp, ToSpan};
-use miner_kit::notifications::format::{
-    percent, variables as var, Line, Segment, Topic, CHANNEL_MARK,
-};
+use miner_kit::notifications::format::{percent, variables as var, Line, Topic, CHANNEL_MARK};
 use miner_kit::notifications::{
     self as kit, Brand, Context, DropMilestones, Kinds, Layout, Notice, NotificationFormat,
     NotificationMode, NotificationPreviewEntry, NotificationPreviewRequest, NotificationSample,
@@ -33,7 +31,7 @@ pub static BRAND: Brand = Brand {
     logo: include_bytes!("../assets/notify-test/logo.png"),
     logo_url: concat!(
         env!("CARGO_PKG_REPOSITORY"),
-        "/raw/HEAD/src-tauri/icons/128x128.png"
+        "/raw/HEAD/ui/public/avatar.png"
     ),
     site_url: crate::account::SITE_URL,
     normalize_login: crate::logins::normalize_login,
@@ -72,7 +70,7 @@ pub async fn open_desktop(
 
 // ! Every event the user can switch on, by its settings key, and what its
 // line may name.
-pub const EVENTS: [(&str, Topic); 15] = [
+pub const EVENTS: [(&str, Topic); 16] = [
     ("drop_claimed", Topic::Drops),
     ("drop_ready", Topic::Drops),
     ("drop_progress", Topic::Drops),
@@ -81,6 +79,7 @@ pub const EVENTS: [(&str, Topic); 15] = [
     ("campaign_unlinked", Topic::Drops),
     ("prediction_placed", Topic::Points),
     ("prediction_result", Topic::Points),
+    ("betting_stopped", Topic::Points),
     ("stream_online", Topic::Other),
     ("stream_offline", Topic::Other),
     ("session_expired", Topic::Other),
@@ -108,6 +107,7 @@ pub fn event_key(kind: EventKind) -> Option<&'static str> {
         EventKind::CampaignUnlinked => Some("campaign_unlinked"),
         EventKind::PredictionPlaced => Some("prediction_placed"),
         EventKind::PredictionResult => Some("prediction_result"),
+        EventKind::BettingStopped => Some("betting_stopped"),
         EventKind::StreamOnline => Some("stream_online"),
         EventKind::StreamOffline => Some("stream_offline"),
         EventKind::SessionExpired => Some("session_expired"),
@@ -434,13 +434,7 @@ fn layout(
             })
         })
         .and_then(|template| Line::template(&template, |name| value(event, language, name)))
-        .filter(|line| {
-            line.0.iter().any(|segment| match segment {
-                Segment::Text(text) => !text.trim().is_empty(),
-                Segment::Channel => channel,
-                Segment::Open(_) | Segment::Close(_) => false,
-            })
-        })
+        .filter(|line| line.shows_text(channel))
         .unwrap_or_else(|| Line::sentence(icon_for(event.kind), sentence));
 
     Layout::Line {
@@ -461,6 +455,7 @@ pub fn default_template(language: &str, key: &str) -> Option<String> {
         "campaign_unlinked" => "notify_default_campaign_unlinked",
         "prediction_placed" => "notify_default_prediction_placed",
         "prediction_result" => "notify_default_prediction_result",
+        "betting_stopped" => "notify_default_betting_stopped",
         "stream_online" => "notify_default_stream_online",
         "stream_offline" => "notify_default_stream_offline",
         "session_expired" => "notify_default_session_expired",
@@ -487,10 +482,11 @@ fn points_of(event: &MinerEvent) -> Option<i64> {
     let context = &event.context;
 
     match event.kind {
-        EventKind::PredictionPlaced => context.points,
-        EventKind::PredictionResult => match context.bet_result? {
-            BetResult::Win => context.points_won,
-            BetResult::Lose | BetResult::Refund => context.staked,
+        EventKind::PredictionPlaced | EventKind::BettingStopped => context.points,
+        EventKind::PredictionResult => match context.bet_result {
+            Some(BetResult::Win) => context.points_won,
+            // ! None: lost for want of a result.
+            Some(BetResult::Lose | BetResult::Refund) | None => context.staked,
         },
         _ => None,
     }
@@ -558,6 +554,7 @@ pub(crate) fn icon_for(kind: EventKind) -> &'static str {
         EventKind::CampaignSetAside | EventKind::CampaignRetried => "⏸️",
         EventKind::PredictionPlaced => "🎲",
         EventKind::PredictionResult => "🎯",
+        EventKind::BettingStopped => "🛑",
         EventKind::StreamOnline => "🟢",
         EventKind::StreamOffline => "⚫",
         EventKind::SessionExpired => "🔑",
@@ -667,7 +664,7 @@ fn notice_of(event: MinerEvent, voice: &Voice, lead: Option<String>, layout: Lay
                 .ends_at
                 .filter(|_| matches!(event.kind, EventKind::DropReady | EventKind::CampaignReady))
                 .map(|at| kit::Fact {
-                    name: i18n::text(language, "notify_claim_before", &[]),
+                    name: i18n::text(language, "notify_campaign_ends", &[]),
                     value: voice.moments.write(language, at),
                 }),
         },
@@ -684,6 +681,7 @@ fn notice_of(event: MinerEvent, voice: &Voice, lead: Option<String>, layout: Lay
         layout,
         group_key,
         merged: Vec::new(),
+        mentions: Vec::new(),
     }
 }
 
@@ -894,6 +892,13 @@ fn sample_for(key: &str, language: &'static str, sample: &NotificationSample) ->
                 ..channel
             },
         ),
+        "betting_stopped" => (
+            EventKind::BettingStopped,
+            EventContext {
+                points: Some(points * SAMPLE_STAKE_FACTOR * 10),
+                ..channel
+            },
+        ),
         "stream_online" => (EventKind::StreamOnline, channel),
         "stream_offline" => (EventKind::StreamOffline, channel),
         "update_available" => (
@@ -985,7 +990,8 @@ pub(crate) fn color_for(kind: EventKind) -> u32 {
         EventKind::MilestoneReached
         | EventKind::DropUnlinked
         | EventKind::CampaignUnlinked
-        | EventKind::PredictionResult => 0xffb31a,
+        | EventKind::PredictionResult
+        | EventKind::BettingStopped => 0xffb31a,
         _ => 0xa9adb5,
     }
 }

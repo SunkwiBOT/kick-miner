@@ -1,11 +1,9 @@
 <script lang="ts">
   import { closeWindow } from "../../lib/api/client";
   import { CloseAction } from "../../lib/bindings/CloseAction";
-  import { describeError } from "../../lib/errors/errors.utils";
   import { t } from "../../lib/i18n/i18n.svelte";
-  import { ToastKind } from "../../lib/state/state.constants";
   import { app } from "../../lib/state/app.svelte";
-  import { toast } from "../../lib/state/toasts";
+  import { failureToast } from "../../lib/state/toasts";
   import TextButton from "../ui/TextButton.svelte";
   import ActionButton from "../ui/ActionButton.svelte";
   import ChoiceCards from "../ui/ChoiceCards.svelte";
@@ -24,7 +22,7 @@
       await closeWindow(choice);
       app.closeDialog = false;
     } catch (e: unknown) {
-      toast(ToastKind.ERROR, t.action_failed(), { description: describeError(e) });
+      failureToast(e);
     } finally {
       closing = false;
     }

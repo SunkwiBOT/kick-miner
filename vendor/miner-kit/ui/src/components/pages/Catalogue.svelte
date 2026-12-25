@@ -23,6 +23,7 @@
     TimelineView,
   } from "../../lib/catalogue/timeline.constants";
   import EmptyState from "../ui/EmptyState.svelte";
+  import ErrorLogsLink from "../ui/ErrorLogsLink.svelte";
   import PageBody from "../ui/PageBody.svelte";
   import PageHeader from "../ui/PageHeader.svelte";
   import LiveText from "../ui/LiveText.svelte";
@@ -34,6 +35,8 @@
   import { ListSize } from "../ui/virtual-list.constants";
   import { catalogue } from "../../lib/catalogue/catalogue.svelte";
   import type { CampaignType } from "../../lib/bindings/CampaignType";
+  import { shownApart } from "../../lib/state/page-views";
+  import { PLATFORM_CAMPAIGN_KINDS } from "../../platform/drops-tabs";
   import { PLATFORM_CATALOGUE_KINDS } from "../../platform/page-views";
   import { BadgeMeaning } from "../../lib/badge-meanings.constants";
 
@@ -74,7 +77,16 @@
     openTab(CAMPAIGN_FILTER_PARAM, Object.values(CampaignFilter), CampaignFilter.RUNNING),
   );
 
-  const lists = $derived(filteredCampaigns(catalogue.campaigns, snapshot.accounts, ticker.now));
+  const lists = $derived.by(() => {
+    const filtered = filteredCampaigns(catalogue.campaigns, snapshot.accounts, ticker.now);
+
+    return {
+      ...filtered,
+      [CampaignFilter.CLAIMED]: filtered[CampaignFilter.CLAIMED].filter(
+        (campaign) => !shownApart(campaign, PLATFORM_CAMPAIGN_KINDS),
+      ),
+    };
+  });
   const needle = $derived(normalizeSearch(query));
   const matching = (campaigns: CampaignType[]): CampaignType[] =>
     campaigns.filter((c) => campaignMatches(c, needle));
@@ -96,6 +108,8 @@
     })),
   );
 </script>
+
+{#snippet logs()}<ErrorLogsLink accountId={null} />{/snippet}
 
 <PageBody>
   {#if PLATFORM_CATALOGUE_KINDS.length > 0}
@@ -181,6 +195,7 @@
               ? t.catalogue_none()
               : t.catalogue_empty()}
           icon={IconName.GIFT}
+          action={snapshot.catalog.problem ? logs : undefined}
         />
       {/snippet}
     </CampaignBrowser>

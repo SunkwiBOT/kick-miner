@@ -6,8 +6,8 @@
   import { IconName } from "../../lib/icons.constants";
   import { ButtonSize, ButtonVariant } from "../ui/button.constants";
   import ChannelLink from "../ui/ChannelLink.svelte";
-  import Icon from "../ui/Icon.svelte";
   import IconButton from "../ui/IconButton.svelte";
+  import PointsAmount from "../ui/PointsAmount.svelte";
 
   type TopStreamersListPropsType = {
     rows: StreamerPointsType[];
@@ -32,11 +32,7 @@
           avatar={channel?.avatar_url}
         />
         <span class="flex shrink-0 items-center gap-1.5">
-          <span class="inline-flex items-center gap-1 font-semibold tabular-nums">
-            <span class="text-link"><Icon name={IconName.CHANNEL_POINTS} size={14} /></span>{number(
-              row.points,
-            )}
-          </span>
+          <PointsAmount text={number(row.points)} login={row.login} />
           <IconButton
             icon={IconName.CHART}
             label={t.stats_curve_open({ streamer: channel?.display_name ?? row.login })}

@@ -1,7 +1,9 @@
 use url::Url;
 
 pub mod limiter;
+pub mod reach;
 pub use limiter::{limiter_for, EgressLimiter, Paused};
+pub use reach::Reach;
 
 // ! Where the requests to the app's product site go (sign-in, stats, live
 // status, catalogue, badges, the account's picture): direct, through the

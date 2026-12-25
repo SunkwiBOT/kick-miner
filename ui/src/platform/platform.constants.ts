@@ -1,4 +1,5 @@
 import { name as packageName } from "../../../package.json";
+import { DataHost } from "../lib/bindings/DataHost";
 import { ProxyTestTarget } from "../lib/bindings/ProxyTestTarget";
 import { PartnerId } from "../lib/partner-ids.constants";
 import type { SubPointsMultipliersType } from "../lib/points/points.utils";
@@ -22,6 +23,8 @@ export const REPO_URL = "https://github.com/SunkwiBOT/kick-miner";
 export const BRAND_TEXT_CLASS = "text-brand-kick";
 // ! The proxy test's target for the platform itself, beside kick-alerts.com.
 export const PROXY_TARGET = ProxyTestTarget.KICK;
+// ! The address every read of an account goes to, which some networks alone block.
+export const DATA_HOST = DataHost.WEB_KICK_COM;
 export const PARTNER_IDS: readonly PartnerId[] = [PartnerId.KICK_ALERTS];
 // ! Our own streaming channels a text may name, drawn as brands.
 export const OWN_CHANNELS: readonly OwnChannelType[] = [];

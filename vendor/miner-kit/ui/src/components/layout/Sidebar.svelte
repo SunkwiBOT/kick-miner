@@ -89,7 +89,10 @@
           label: t.nav_catalogue(),
           count:
             runningCampaigns(catalogue.campaigns, ticker.now).length +
-            PLATFORM_CATALOGUE_KINDS.reduce((sum, kind) => sum + kind.count(), 0),
+            PLATFORM_CATALOGUE_KINDS.reduce(
+              (sum, kind) => (kind.apart ? sum : sum + kind.count()),
+              0,
+            ),
         },
         { page: Page.HISTORY, label: t.nav_history() },
         { page: Page.STATS, label: t.nav_stats() },

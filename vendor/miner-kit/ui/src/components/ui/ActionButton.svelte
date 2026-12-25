@@ -27,6 +27,8 @@
     size: ButtonSize;
     type: ButtonType;
     class?: string;
+    // ! Also opens another tab or site: the external mark right after the label, as `TextButton` draws it.
+    external?: boolean;
     describedby?: string;
     onclick?: () => unknown;
   };
@@ -44,6 +46,7 @@
     size,
     type,
     class: className,
+    external = false,
     describedby,
     onclick,
   }: ActionButtonPropsType = $props();
@@ -66,7 +69,7 @@
     aria-disabled={reason ? true : undefined}
   >
     <!-- ! Never cut, as no button label is: a brand's logo in it stays whole. -->
-    <ButtonFaces {icon} size={iconSize} {label} {widest} {busyLabel} {busy} />
+    <ButtonFaces {icon} size={iconSize} {label} {widest} {busyLabel} {busy} {external} />
   </Button>
 {/snippet}
 

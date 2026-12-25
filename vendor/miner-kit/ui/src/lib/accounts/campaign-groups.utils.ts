@@ -7,6 +7,8 @@ import { QueueReason } from "../bindings/QueueReason";
 import { ignoredRewardIds } from "./exclusions.utils";
 import { PLATFORM_FARM_MASTERS } from "../../platform/farm";
 import type { ExcludedByType } from "../bindings/ExcludedByType";
+import type { FarmRowKind } from "../bindings/FarmRowKind";
+import type { FarmMasterViewType } from "./farm.utils";
 import { minesCampaign } from "../catalogue/campaign-progress.utils";
 import { campaignMatches } from "../catalogue/campaign.utils";
 import { campaignLinkRanked, campaignNeedsLink } from "../../platform/campaigns";
@@ -39,9 +41,11 @@ export type AccountCampaignType = {
   queued: QueueItemType | null;
   // ! The account's excluded drops: they never count toward the campaign's facets.
   excluded: ReadonlySet<string>;
-  // ! A left-out campaign's list and side that set it aside, and the master switches off.
+  // ! What keeps a left-out campaign out: the list and side that set it aside, the row of « What to
+  // farm, in order », the master switches off.
   excludedBy?: ExcludedByType;
-  mastersOff?: string[];
+  row?: FarmRowKind;
+  mastersOff?: FarmMasterViewType[];
 };
 
 export type CampaignGroupsType = Record<CampaignGroup, AccountCampaignType[]>;
@@ -124,7 +128,7 @@ const accountCampaignEntries = (
   const reasons = new Map(account.left_out.map((item) => [item.campaign_id, item]));
   const mastersOff = PLATFORM_FARM_MASTERS.filter(
     (master) => !account.settings.farm.masters[master.key],
-  ).map((master) => master.label());
+  );
   const excluded = excludedDropIds(account);
 
   for (const item of account.queue) {
@@ -164,7 +168,8 @@ const accountCampaignEntries = (
       queued: null,
       excluded,
       excludedBy: left.excluded_by,
-      mastersOff,
+      row: left.row,
+      mastersOff: mastersOff.filter((master) => master.takes?.(campaign) ?? true),
     });
   }
 
@@ -189,6 +194,25 @@ export const accountCampaigns = (
   }
 
   return groups;
+};
+
+// ! Every campaign kept out of the queue but the finished ones, which have nothing left to farm; a
+// badge the account already owned was never farmed here, so it is one of them.
+export const leftOutCampaigns = (
+  account: AccountSnapshotType,
+  campaigns: readonly CampaignType[],
+): Map<string, AccountCampaignType> => {
+  const finished = new Set(
+    account.left_out.flatMap((item) =>
+      item.reason === LeftOutReason.FINISHED ? [item.campaign_id] : [],
+    ),
+  );
+
+  return new Map(
+    accountCampaignEntries(account, campaigns).flatMap((entry) =>
+      entry.queued || finished.has(entry.campaign.id) ? [] : [[entry.campaign.id, entry]],
+    ),
+  );
 };
 
 // ! Finished campaigns have no group of their own (`accountCampaigns` leaves them out): the

@@ -29,9 +29,11 @@
   {#if part.styles.length > 0}<span class={styled(part)}>{part.text}</span>{:else}{part.text}{/if}
 {/snippet}
 
-{#each segments as part, index (index)}{#if part.href}<ExternalAnchor
-      url={part.href}
-      class={linkClass}
+{#each segments as part, index (index)}{#if part.mention}<span
+      class={cn("rounded-[3px] bg-[#3c4270] px-0.5 font-medium text-[#c9cdfb]", styled(part))}
+      data-mention
     >
+      {part.text}
+    </span>{:else if part.href}<ExternalAnchor url={part.href} class={linkClass}>
       {@render text(part)}
     </ExternalAnchor>{:else}{@render text(part)}{/if}{/each}

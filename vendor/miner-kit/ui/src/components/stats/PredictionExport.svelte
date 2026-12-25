@@ -1,11 +1,10 @@
 <script lang="ts">
   import { exportPredictionsToFile } from "../../lib/api/client";
   import { ExportFormat } from "../../lib/bindings/ExportFormat";
-  import { describeError } from "../../lib/errors/errors.utils";
   import { number } from "../../lib/format.utils";
   import { t } from "../../lib/i18n/i18n.svelte";
   import { ToastKind } from "../../lib/state/state.constants";
-  import { toast } from "../../lib/state/toasts";
+  import { failureToast, toast } from "../../lib/state/toasts";
   import { code, strong } from "../../lib/text.utils";
   import ExportMenu from "../ui/ExportMenu.svelte";
   import type { StatsActionPropsType } from "./stats.types";
@@ -48,7 +47,7 @@
         });
       }
     } catch (e: unknown) {
-      toast(ToastKind.ERROR, t.action_failed(), { description: describeError(e) });
+      failureToast(e);
     } finally {
       exporting = false;
     }

@@ -3,6 +3,7 @@
   import { DateFormat } from "../../lib/bindings/DateFormat";
   import type { GlobalSettingsType } from "../../lib/bindings/GlobalSettingsType";
   import { t } from "../../lib/i18n/i18n.svelte";
+  import { AppSettingRow } from "../../lib/state/routes.constants";
   import { ticker } from "../../lib/state/ticker.svelte";
   import { strong } from "../../lib/text.utils";
   import { AUTO_TIME_ZONE } from "../../lib/time/time.constants";
@@ -23,6 +24,7 @@
   import Select from "../ui/Select.svelte";
   import { MenuAlign } from "../ui/menu.constants";
   import Setting from "../ui/Setting.svelte";
+  import SwitchedPart from "../ui/SwitchedPart.svelte";
   import { FIELD_GRID_CLASSES, SAMPLE_DATE } from "./settings.constants";
 
   type SettingsTimePropsType = {
@@ -122,7 +124,7 @@
       />
     </FormField>
   </div>
-  <div class="border-t pt-3">
+  <div class="border-t pt-3" data-setting-row={AppSettingRow.QUIET_WINDOW} data-spotlight-item>
     <Setting
       title={t.quiet_window_title()}
       description={t.quiet_window_hint()}
@@ -130,32 +132,30 @@
       disabled={false}
       onchange={(enabled) => (draft.quiet_window.enabled = enabled)}
     />
-    {#if draft.quiet_window.enabled}
-      <div class={FIELD_GRID_CLASSES}>
-        <FormField id="set-quiet-start" label={t.quiet_window_start()} error={startError}>
-          <Input
-            id="set-quiet-start"
-            type="time"
-            value={minutesToClockInputValue(draft.quiet_window.start_minutes)}
-            oninput={(event) => setQuietWindowMinutes("start", event.currentTarget.value)}
-          />
-        </FormField>
-        <FormField
+    <SwitchedPart on={draft.quiet_window.enabled} class={FIELD_GRID_CLASSES}>
+      <FormField id="set-quiet-start" label={t.quiet_window_start()} error={startError}>
+        <Input
+          id="set-quiet-start"
+          type="time"
+          value={minutesToClockInputValue(draft.quiet_window.start_minutes)}
+          oninput={(event) => setQuietWindowMinutes("start", event.currentTarget.value)}
+        />
+      </FormField>
+      <FormField
+        id="set-quiet-end"
+        label={t.quiet_window_end()}
+        hint={t.quiet_window_zone_hint({
+          zone: strong(draft.time_zone === AUTO_TIME_ZONE ? deviceTimeZone() : draft.time_zone),
+        })}
+        error={endError}
+      >
+        <Input
           id="set-quiet-end"
-          label={t.quiet_window_end()}
-          hint={t.quiet_window_zone_hint({
-            zone: strong(draft.time_zone === AUTO_TIME_ZONE ? deviceTimeZone() : draft.time_zone),
-          })}
-          error={endError}
-        >
-          <Input
-            id="set-quiet-end"
-            type="time"
-            value={minutesToClockInputValue(draft.quiet_window.end_minutes)}
-            oninput={(event) => setQuietWindowMinutes("end", event.currentTarget.value)}
-          />
-        </FormField>
-      </div>
-    {/if}
+          type="time"
+          value={minutesToClockInputValue(draft.quiet_window.end_minutes)}
+          oninput={(event) => setQuietWindowMinutes("end", event.currentTarget.value)}
+        />
+      </FormField>
+    </SwitchedPart>
   </div>
 </Panel>

@@ -22,15 +22,17 @@ pub use miner_kit::notifications::{
     NotificationPreviewEntry, NotificationPreviewRequest, NotificationTarget,
     NotificationTestRequest,
 };
+pub use miner_kit::predictions::journal::JournalPredictionsPage;
 pub use miner_kit::remote_access::{RemoteAccessMethod, RemoteAccessProblem, RemoteAccessStatus};
 pub use miner_kit::server::access::ForwardedHeader;
 pub use miner_kit::server::sessions::SocketClose;
 pub use push::{DesktopEvent, ServerMessage, ServerMessageKind};
 pub use queries::{
     ChannelQuery, ChannelsLookupRequest, CheckPastedTokenRequest, DashboardLoginRequest,
-    FollowsQuery, HistoryCurveQuery, HistoryExportQuery, HistoryQuery, HistoryStatsQuery,
-    ImportTokensRequest, KickLoginRequest, LogFileQuery, LogsQuery, PredictionExportQuery,
-    ProxyTestRequest, ProxyTestTarget, RequestsQuery, SearchQuery, KICK_LOGIN_MAX_REQUEST_VERSION,
+    FollowsQuery, HistoryCurveQuery, HistoryExportQuery, HistoryPredictionsQuery, HistoryQuery,
+    HistoryStatsQuery, ImportTokensRequest, KickLoginRequest, LogFileQuery, LogsQuery,
+    PredictionExportQuery, ProxyTestRequest, ProxyTestTarget, RequestsQuery, SearchQuery,
+    KICK_LOGIN_MAX_REQUEST_VERSION,
 };
 pub use responses::{
     AccountSignInResponse, AppInfo, AppInfoResponse, ArmKickLoginResponse, AuthResponse,
@@ -92,6 +94,16 @@ fn asset_arch(os: &str, arch: &str) -> Option<&'static str> {
         ("linux", "aarch64") => Some("linux_arm64"),
         _ => None,
     }
+}
+
+// ! The host an account's Drops and level, the live channels and each live to watch are read on: a
+// network that blocks it alone leaves the account signed in, its channels read and nothing farmed
+// (`ErrorCode::DataBlocked`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(repr(enum = name))]
+pub enum DataHost {
+    #[serde(rename = "web.kick.com")]
+    Web,
 }
 
 // ! The host the viewer socket, the only thing crediting watch time, needs reachable.
@@ -296,6 +308,7 @@ api_routes! { ApiRoute as "RoutesApi" {
     ProxyTest => "/api/proxy/test" [Post],
     History => "/api/history" [Get],
     HistoryExport => "/api/history/export" [Get],
+    HistoryPredictions => "/api/history/predictions" [Get],
     PredictionsExport => "/api/predictions/export" [Get],
     HistoryStats => "/api/history/stats" [Get],
     HistoryCurve => "/api/history/curve" [Get],

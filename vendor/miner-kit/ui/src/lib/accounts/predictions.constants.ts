@@ -18,6 +18,12 @@ export enum PredictionOption {
   FILTER_BY = "FILTER_BY",
   FILTER_OP = "FILTER_OP",
   FILTER_VALUE = "FILTER_VALUE",
+  MIN_ELAPSED = "MIN_ELAPSED",
+  OUTCOME_TITLE = "OUTCOME_TITLE",
+  TITLE_FILTER = "TITLE_FILTER",
+  RULES = "RULES",
+  MIN_ODDS = "MIN_ODDS",
+  LOSS_LIMIT = "LOSS_LIMIT",
 }
 
 export const FILTER_OP_SYMBOLS: Record<FilterOp, string> = {

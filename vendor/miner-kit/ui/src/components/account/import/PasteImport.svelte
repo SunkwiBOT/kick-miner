@@ -31,6 +31,7 @@
   import { ButtonSize, ButtonType, ButtonVariant } from "../../ui/button.constants";
   import { IconName } from "../../../lib/icons.constants";
   import { edgeFade } from "../../ui/edge-fade.utils";
+  import { WINDOW_LIST_CLASSES } from "../../ui/ui.constants";
 
   type PasteImportPropsType = {
     open: boolean;
@@ -207,7 +208,10 @@
       />
     {:else}
       <ul
-        class="m-0 flex max-h-56 min-h-[7.5rem] list-none flex-wrap content-start gap-x-4 gap-y-2 overflow-y-auto rounded-lg border border-input bg-input/30 p-2"
+        class={cn(
+          "m-0 flex min-h-[7.5rem] list-none flex-wrap content-start gap-x-4 gap-y-2 overflow-y-auto rounded-lg border border-input bg-input/30 p-2 [--window-list-height:14rem]",
+          WINDOW_LIST_CLASSES,
+        )}
         {@attach edgeFade}
         aria-label={t.import_tab_paste()}
         aria-busy={checking}

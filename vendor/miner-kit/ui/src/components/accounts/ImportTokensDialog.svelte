@@ -18,6 +18,7 @@
   import { describeError } from "../../lib/errors/errors.utils";
   import { account as accountOf, app } from "../../lib/state/app.svelte";
   import { refresh, reportFailure } from "../../lib/state/session";
+  import { stepTop } from "../ui/step-top.svelte";
   import ImportTokensListStep from "./ImportTokensListStep.svelte";
   import ImportTokensResultStep from "./ImportTokensResultStep.svelte";
   import ImportTokensSettingsStep from "./ImportTokensSettingsStep.svelte";
@@ -332,58 +333,60 @@
   };
 </script>
 
-{#if step === ImportStep.LIST}
-  <ImportTokensListStep
-    bind:lines
-    bind:actions
-    onnext={() => (step = ImportStep.SETTINGS)}
-    onusecode={onusecode && (() => useCode(onusecode))}
-  />
-{:else if step === ImportStep.SETTINGS}
-  <ImportTokensSettingsStep
-    importable={importableLines}
-    {alreadyAddedCount}
-    bind:patch
-    bind:overwriteExisting
-    {committing}
-    {commitError}
-    bind:actions
-    onback={() => (step = ImportStep.LIST)}
-    oncommit={commit}
-  />
-{:else if step === ImportStep.RESULT && signedIn}
-  <SignInResult
-    account={signedIn.account}
-    refreshed={signedIn.refreshed}
-    bind:actions
-    {onclose}
-    onconfigure={wizardAccounts.length > 0 ? () => (step = ImportStep.WIZARD) : undefined}
-  />
-{:else if step === ImportStep.RESULT}
-  <ImportTokensResultStep
-    rows={resultRows}
-    running={importRunning}
-    cancelled={importCancelled}
-    {importedCount}
-    checkedCount={resultCheckedCount}
-    failedCount={failedRows.length}
-    configureCount={wizardAccounts.length}
-    {committing}
-    {commitError}
-    bind:actions
-    ondismiss={dismissFailed}
-    oncancel={() => void cancelImport()}
-    onretry={() => void retryFailed()}
-    ondone={onclose}
-    onconfigure={() => (step = ImportStep.WIZARD)}
-  />
-{:else if step === ImportStep.WIZARD}
-  <SetupWizard
-    accounts={wizardAccounts}
-    fresh={wizardFresh}
-    {onclose}
-    bind:finishing
-    bind:dirty={wizardDirty}
-    bind:actions
-  />
-{/if}
+<div class="contents" {@attach stepTop(() => step)}>
+  {#if step === ImportStep.LIST}
+    <ImportTokensListStep
+      bind:lines
+      bind:actions
+      onnext={() => (step = ImportStep.SETTINGS)}
+      onusecode={onusecode && (() => useCode(onusecode))}
+    />
+  {:else if step === ImportStep.SETTINGS}
+    <ImportTokensSettingsStep
+      importable={importableLines}
+      {alreadyAddedCount}
+      bind:patch
+      bind:overwriteExisting
+      {committing}
+      {commitError}
+      bind:actions
+      onback={() => (step = ImportStep.LIST)}
+      oncommit={commit}
+    />
+  {:else if step === ImportStep.RESULT && signedIn}
+    <SignInResult
+      account={signedIn.account}
+      refreshed={signedIn.refreshed}
+      bind:actions
+      {onclose}
+      onconfigure={wizardAccounts.length > 0 ? () => (step = ImportStep.WIZARD) : undefined}
+    />
+  {:else if step === ImportStep.RESULT}
+    <ImportTokensResultStep
+      rows={resultRows}
+      running={importRunning}
+      cancelled={importCancelled}
+      {importedCount}
+      checkedCount={resultCheckedCount}
+      failedCount={failedRows.length}
+      configureCount={wizardAccounts.length}
+      {committing}
+      {commitError}
+      bind:actions
+      ondismiss={dismissFailed}
+      oncancel={() => void cancelImport()}
+      onretry={() => void retryFailed()}
+      ondone={onclose}
+      onconfigure={() => (step = ImportStep.WIZARD)}
+    />
+  {:else if step === ImportStep.WIZARD}
+    <SetupWizard
+      accounts={wizardAccounts}
+      fresh={wizardFresh}
+      {onclose}
+      bind:finishing
+      bind:dirty={wizardDirty}
+      bind:actions
+    />
+  {/if}
+</div>

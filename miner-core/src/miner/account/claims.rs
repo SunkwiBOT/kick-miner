@@ -93,7 +93,7 @@ impl<T: KickApi> AccountMiner<T> {
                     self.claims
                         .claim_failed(&drop_id, tokio::time::Instant::now());
 
-                    if error.code() == ErrorCode::KickRejected {
+                    if matches!(error, Error::ClaimRefused(_)) {
                         self.claims.claim_rejected(&drop_id);
                     }
 

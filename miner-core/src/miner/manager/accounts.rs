@@ -105,6 +105,7 @@ impl Manager {
             drop_ready: self.drop_ready.subscribe(),
             site_account: self.site_account.clone(),
             clock: miner_kit::clock::shared(),
+            own_bets: miner_kit::predictions::own_bets::shared(),
             logs: self.logs.clone(),
         };
         let handle = account::spawn(record, credential, context);
@@ -264,6 +265,10 @@ impl Manager {
                 .account(account_id)?
                 .ok_or_else(|| Error::UnknownAccount(account_id.to_owned()))?;
 
+            settings
+                .channel_points
+                .keep_unsaid_limits(&stored.settings.channel_points);
+
             if !caller.admin {
                 if caller.sees_secrets && settings.proxy != stored.settings.proxy {
                     return Err(Error::MissingPermission(Permission::Admin.to_string()));
@@ -421,6 +426,43 @@ impl Manager {
 
     pub async fn refresh_account(&self, account_id: &str) -> Result<()> {
         self.send_command(account_id, AccountCommand::Refresh).await
+    }
+
+    pub async fn resume_betting(&self, account_id: &str, login: &str) -> Result<()> {
+        let (reply, answer) = oneshot::channel();
+
+        self.send_command(
+            account_id,
+            AccountCommand::ResumeBetting(login.to_owned(), reply),
+        )
+        .await?;
+
+        answer
+            .await
+            .map_err(|_| Error::UnknownAccount(account_id.to_owned()))?
+    }
+
+    pub async fn restart_virtual_strategy(
+        &self,
+        account_id: &str,
+        login: &str,
+        strategy_id: &str,
+    ) -> Result<()> {
+        let (reply, answer) = oneshot::channel();
+
+        self.send_command(
+            account_id,
+            AccountCommand::RestartVirtualStrategy {
+                login: login.to_owned(),
+                strategy_id: strategy_id.to_owned(),
+                reply,
+            },
+        )
+        .await?;
+
+        answer
+            .await
+            .map_err(|_| Error::UnknownAccount(account_id.to_owned()))?
     }
 
     pub async fn refresh_inventory(&self, account_id: &str) -> Result<()> {

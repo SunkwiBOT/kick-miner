@@ -1,4 +1,6 @@
 <script lang="ts">
+  import type { Snippet } from "svelte";
+
   import { buttonVariants } from "$lib/components/ui/button";
   import { cn } from "$lib/utils";
   import type { CampaignStateViewType } from "../../lib/accounts/campaign-states.utils";
@@ -8,17 +10,20 @@
   import ReasonPopover from "./ReasonPopover.svelte";
 
   // ! One « Why? » per campaign: what chose it (its reason's label and sentence), then what delays
-  // it. A problem to fix is never told here: its own badge opens it (`LinkBadge`).
+  // it, or, for a campaign kept out (`title`), what keeps it out and what the user can do about it
+  // (`action`).
   type WhyBadgePropsType = {
+    title?: string;
     reasons: CampaignStateViewType[];
     delays: CampaignStateViewType[];
+    action?: Snippet;
   };
 
-  let { reasons, delays }: WhyBadgePropsType = $props();
+  let { title = t.overview_why_campaign(), reasons, delays, action }: WhyBadgePropsType = $props();
 </script>
 
 {#if reasons.length + delays.length > 0}
-  <ReasonPopover title={t.overview_why_campaign()} {reasons} {delays}>
+  <ReasonPopover {title} {reasons} {delays} {action}>
     {#snippet trigger(props)}
       <button
         {...props}

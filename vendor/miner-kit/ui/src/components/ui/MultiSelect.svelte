@@ -149,7 +149,7 @@
 {#snippet box(on: boolean, some: boolean)}
   <span
     class={cn(
-      "flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-input",
+      "flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-input in-data-selected:border-accent-foreground/50",
       (on || some) && "border-primary bg-primary text-primary-foreground",
     )}
     aria-hidden="true"

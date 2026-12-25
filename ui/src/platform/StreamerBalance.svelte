@@ -9,4 +9,9 @@
 </script>
 
 <!-- ! Kick keeps no watch streak and no bonus time: the balance alone. -->
-<PointsBalance balance={view.points.balance} earned={view.points.earned_session} {align} />
+<PointsBalance
+  login={view.login}
+  balance={view.points.balance}
+  earned={view.points.earned_session}
+  {align}
+/>

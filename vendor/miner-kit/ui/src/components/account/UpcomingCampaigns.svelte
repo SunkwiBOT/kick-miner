@@ -1,78 +1,113 @@
 <script lang="ts">
-  import { queueStateView } from "../../lib/accounts/campaign-states.utils";
-  import { queuedView } from "../../lib/accounts/drops.utils";
-  import { campaignDates, queueWhy } from "../../lib/accounts/why.utils";
-  import type { AccountSnapshotType } from "../../lib/bindings/AccountSnapshotType";
-  import type { QueueItemType } from "../../lib/bindings/QueueItemType";
-  import { campaignOf } from "../../lib/catalogue/catalogue.svelte";
+  import { cn } from "$lib/utils";
+  import { leftOutCampaigns } from "../../lib/accounts/campaign-groups.utils";
   import {
-    campaignArtUrl,
-    campaignHeading,
-    campaignSubtitle,
-  } from "../../lib/catalogue/campaign.utils";
-  import { BoxArtSize } from "../../lib/format.constants";
-  import { boxArt, number } from "../../lib/format.utils";
+    farmOrder,
+    queueLines,
+    QueueLineKind,
+    skippedCampaigns,
+  } from "../../lib/accounts/farm-order.utils";
+  import { skippedList, skippedOpen } from "../../lib/accounts/skipped-shown.svelte";
+  import type { AccountSnapshotType } from "../../lib/bindings/AccountSnapshotType";
+  import type { CampaignType } from "../../lib/bindings/CampaignType";
+  import { campaignsOf } from "../../lib/catalogue/catalogue.svelte";
+  import { number } from "../../lib/format.utils";
+  import { t } from "../../lib/i18n/i18n.svelte";
   import { openCampaignSheet } from "../../lib/state/sheets";
-  import { ticker } from "../../lib/state/ticker.svelte";
-  import { nameText } from "../../lib/text.utils";
   import List from "../ui/List.svelte";
-  import ListRow from "../ui/ListRow.svelte";
   import RichText from "../ui/RichText.svelte";
-  import Thumb from "../ui/Thumb.svelte";
-  import { PictureKind, ThumbSize } from "../ui/picture.constants";
+  import { ROW_HOVER_CLASSES, ROW_SURFACE_CLASSES } from "../ui/ui.constants";
   import { QUEUE_PREVIEW } from "./account.constants";
-  import WhyBadge from "./WhyBadge.svelte";
+  import SkippedFold from "./drops/SkippedFold.svelte";
+  import SkippedToggle from "./drops/SkippedToggle.svelte";
+  import QueueCampaign from "./QueueCampaign.svelte";
 
-  // ! What comes next for the Drop's place: the queued campaigns, each with its « Why? » and its
-  // dates; the one farmed now is the place's own « Now », never listed here.
-  type UpcomingCampaignsPropsType = {
-    account: AccountSnapshotType;
-    items: QueueItemType[];
-    empty: string;
-  };
+  // ! What comes next for the Drop's place: the queue as its own page lists it, its first
+  // `QUEUE_PREVIEW` campaigns and the skipped ones among them; the one farmed now is the place's own
+  // « Now », never listed here.
+  type UpcomingCampaignsPropsType = { account: AccountSnapshotType; empty: string };
 
-  let { account, items, empty }: UpcomingCampaignsPropsType = $props();
+  let { account, empty }: UpcomingCampaignsPropsType = $props();
+
+  const LEAD_CLASS = "w-4";
+
+  const rows = $derived.by(() => {
+    const farmed = new Set(account.slots.map((slot) => slot.drop?.campaign_id));
+
+    return farmOrder(account).filter(({ id }) => !farmed.has(id));
+  });
+  const leftOut = $derived(leftOutCampaigns(account, campaignsOf(account)));
+  const skipped = $derived(skippedCampaigns(account, rows, leftOut));
+  const lines = $derived(
+    queueLines(rows, skipped, (id) => skippedOpen(account, id), QUEUE_PREVIEW),
+  );
+  const shown = $derived(
+    skippedList.shown ? lines : lines.filter((line) => line.kind === QueueLineKind.CAMPAIGN),
+  );
+  const places = $derived(new Map(rows.map(({ id }, index) => [id, index + 1])));
+  // ! Those of the groups listed here: the ones further down the queue are not.
+  const count = $derived(
+    lines.reduce(
+      (sum, line) => sum + (line.kind === QueueLineKind.FOLD ? line.entries.length : 0),
+      0,
+    ),
+  );
+
+  const open = (campaign: CampaignType): void => openCampaignSheet(campaign, account.id);
 </script>
 
-{#if items.length > 0}
+<div class="mt-1 flex flex-wrap items-center justify-between gap-2">
+  <h3 class="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+    {t.overview_next()}
+  </h3>
+  <SkippedToggle {count} />
+</div>
+{#if rows.length === 0}
+  <p class="text-hint text-muted-foreground" data-upcoming-empty><RichText text={empty} /></p>
+{/if}
+{#if shown.length > 0}
   <List>
-    {#each items.slice(0, QUEUE_PREVIEW) as item, index (item.campaign_id)}
-      {@const campaign = campaignOf(account, item.campaign_id)}
-      {@const queued = queuedView(item)}
-      {@const why = queueWhy(item, queueStateView(account, item, ticker.now))}
-      <ListRow
-        title={campaign ? campaignHeading(campaign) : queued.heading}
-        details={[nameText(campaign ? campaignSubtitle(campaign) : queued.subtitle)]}
-        onopen={campaign ? () => openCampaignSheet(campaign, account.id) : undefined}
-        muted={false}
-      >
-        {#snippet lead()}
+    {#each shown as line (line.id)}
+      {#if line.kind === QueueLineKind.FOLD}
+        <div class="border-b last:border-b-0" role="listitem">
+          <SkippedFold {account} fold={line} leadClass={LEAD_CLASS} />
+        </div>
+      {:else}
+        {@const place = places.get(line.id)}
+        <div
+          class={cn(
+            "flex min-h-13 items-center gap-3 border-b px-3 py-2.5 last:border-b-0 max-sm:gap-2",
+            ROW_SURFACE_CLASSES,
+            ROW_HOVER_CLASSES,
+          )}
+          role="listitem"
+        >
           <span
-            class="w-4 shrink-0 text-right text-xs text-muted-foreground tabular-nums"
-            data-row-rank={index + 1}
+            class={cn(LEAD_CLASS, "shrink-0 text-right text-xs text-muted-foreground tabular-nums")}
+            data-row-rank={place}
           >
-            {number(index + 1)}
+            {place === undefined ? "" : number(place)}
           </span>
-          <Thumb
-            src={boxArt(campaign ? campaignArtUrl(campaign) : queued.art, BoxArtSize.ROW)}
-            kind={PictureKind.BOX_ART}
-            size={ThumbSize.LG}
-            fallback={{ name: campaign ? campaign.category.name : queued.heading }}
-          />
-        {/snippet}
-        {#snippet badges()}
-          <WhyBadge reasons={why.reasons} delays={why.delays} />
-        {/snippet}
-        {#snippet below()}
-          {#if campaign}
-            <span class="text-xs text-muted-foreground" data-campaign-dates>
-              <RichText text={campaignDates(campaign.starts_at, campaign.ends_at)} />
-            </span>
+          {#if line.kind === QueueLineKind.SKIPPED}
+            <QueueCampaign
+              {account}
+              id={line.id}
+              queued={null}
+              left={line.entry}
+              skipped={true}
+              onopen={open}
+            />
+          {:else}
+            <QueueCampaign
+              {account}
+              id={line.id}
+              queued={line.queued}
+              left={line.queued ? undefined : leftOut.get(line.id)}
+              onopen={open}
+            />
           {/if}
-        {/snippet}
-      </ListRow>
+        </div>
+      {/if}
     {/each}
   </List>
-{:else}
-  <p class="text-hint text-muted-foreground" data-upcoming-empty><RichText text={empty} /></p>
 {/if}

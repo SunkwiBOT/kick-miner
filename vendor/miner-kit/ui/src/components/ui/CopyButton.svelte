@@ -2,10 +2,9 @@
   import { Button } from "$lib/components/ui/button";
   import { cn } from "$lib/utils";
   import { copyText } from "../../lib/clipboard.utils";
-  import { describeError } from "../../lib/errors/errors.utils";
   import { t } from "../../lib/i18n/i18n.svelte";
   import { ToastKind } from "../../lib/state/state.constants";
-  import { toast } from "../../lib/state/toasts";
+  import { failureToast, toast } from "../../lib/state/toasts";
   import Icon from "./Icon.svelte";
   import Spinner from "./Spinner.svelte";
   import Tip from "./Tip.svelte";
@@ -52,7 +51,7 @@
         toast(ToastKind.ERROR, t.action_failed(), { description: t.copy_failed() });
       }
     } catch (e: unknown) {
-      toast(ToastKind.ERROR, t.action_failed(), { description: describeError(e) });
+      failureToast(e);
     } finally {
       busy = false;
     }

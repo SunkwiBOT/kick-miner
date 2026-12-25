@@ -7,9 +7,11 @@
   import { SlotPurposeKind } from "../../lib/bindings/SlotPurposeKind";
   import type { SlotViewType } from "../../lib/bindings/SlotViewType";
   import type { SnapshotType } from "../../lib/bindings/SnapshotType";
-  import { accountProblemText } from "../../lib/accounts/account-problem.utils";
-  import { AccountState } from "../../lib/bindings/AccountState";
-  import { accountState, userPaused } from "../../lib/accounts/account-state.utils";
+  import { PauseScope } from "../../lib/accounts/account-state.constants";
+  import { PAUSE_LABELS } from "../../lib/accounts/accounts.utils";
+  import { turnOnAlone } from "../../lib/accounts/farm-edits";
+  import { openCampaignMaster } from "../../lib/accounts/farm-switches";
+  import { userPaused } from "../../lib/accounts/account-state.utils";
   import {
     DropPlace,
     PlaceKind,
@@ -19,6 +21,7 @@
     placeFacts,
     placeLayout,
     pointsPlaces,
+    unreadSentence,
   } from "../../lib/accounts/places.utils";
   import { NoticeKey } from "../../lib/bindings/NoticeKey";
   import { noticeDismissed } from "../../lib/notices/notices.svelte";
@@ -28,6 +31,7 @@
   import { IconName } from "../../lib/icons.constants";
   import { requestAddChannel } from "../../lib/points/add-channel.svelte";
   import { app } from "../../lib/state/app.svelte";
+  import { pauseAccounts } from "../../lib/state/pause";
   import { navigate, navigateTab } from "../../lib/state/router";
   import {
     ACCOUNT_DROPS_TAB_PARAM,
@@ -41,6 +45,8 @@
   import AccountActivity from "../AccountActivity.svelte";
   import { CampaignRewards } from "./campaign-rewards.constants";
   import AccountSlotsNotice from "../AccountSlotsNotice.svelte";
+  import AccountAlertNotice from "./AccountAlertNotice.svelte";
+  import AccountProblemNotice from "./AccountProblemNotice.svelte";
   import SupportOfferButtons from "../SupportOfferButtons.svelte";
   import { supportOffer } from "../../platform/support";
   import JournalTable from "../journal/JournalTable.svelte";
@@ -48,6 +54,7 @@
   import { eventEntry } from "../../lib/journal/journal.utils";
   import { shownEvent } from "../../lib/events/shown.svelte";
   import FaqDialog from "../layout/FaqDialog.svelte";
+  import ActionButton from "../ui/ActionButton.svelte";
   import DismissibleNotice from "../ui/DismissibleNotice.svelte";
   import FeatureOff from "../ui/FeatureOff.svelte";
   import Notice from "../ui/Notice.svelte";
@@ -92,7 +99,9 @@
   const facts = $derived(placeFacts(account, PLATFORM_PLACES));
   const offer = $derived(supportOffer?.(account) ?? null);
   const stopped = $derived(
-    account.status === AccountStatus.LOGIN_REQUIRED || userPaused(account.settings, ticker.now),
+    account.status === AccountStatus.LOGIN_REQUIRED ||
+      account.status === AccountStatus.PAUSED ||
+      userPaused(account.settings, ticker.now),
   );
 
   let faqOpen = $state(false);
@@ -173,6 +182,7 @@
     [PlaceKind.EITHER]: IconName.GIFT,
   };
 
+  const unread = $derived(unreadSentence(facts.unread));
   const credited = $derived({ count: facts.credited, formattedCount: strong(facts.credited) });
 
   const freeClosed = $derived(noticeDismissed(account, NoticeKey.FREE_PLACES));
@@ -195,6 +205,10 @@
         break;
     }
 
+    if (unread) {
+      return unread;
+    }
+
     return module.kind === PlaceKind.DROP
       ? t.overview_now_no_campaign()
       : t.overview_now_no_channel();
@@ -202,12 +216,6 @@
 
   const farmHalf = $derived(
     facts.drop === DropPlace.OFF ? null : PLATFORM_PLACES.farmHalf(account),
-  );
-
-  const upcoming = $derived(
-    account.queue.filter(
-      (item) => !account.slots.some((slot) => slot.drop?.campaign_id === item.campaign_id),
-    ),
   );
 
   const events = $derived(
@@ -220,6 +228,14 @@
   );
 
   const alert = $derived(accountAlert(account));
+
+  let pausing = $state(false);
+
+  const pause = async (): Promise<void> => {
+    pausing = true;
+    await pauseAccounts(PauseScope.ACCOUNT, [account], null);
+    pausing = false;
+  };
 </script>
 
 <!-- ! Under the farmed campaign's name and its game link (shown once, in `AccountActivity`
@@ -229,8 +245,10 @@
     icon={ICONS[module.kind]}
     title={off.title}
     text={off.text}
+    links={off.links(account.id)}
     action={t.overview_open_setting()}
     onaction={() => off.open(account.id)}
+    turnOn={turnOnAlone(account, off.switches)}
     compact
     data-place-off={module.kind}
   />
@@ -272,7 +290,7 @@
     <Panel
       title={TITLES[module.kind]()}
       class="min-w-0"
-      help={module.state === ModuleState.FREE ? freeHelp : undefined}
+      help={module.state === ModuleState.FREE && !unread ? freeHelp : undefined}
     >
       {#snippet actions()}
         {#if module.kind === PlaceKind.POINTS}
@@ -317,7 +335,7 @@
         <h3 class="text-xs font-semibold tracking-wide text-success-emphasis uppercase">
           {t.overview_now()}
         </h3>
-        {#if module.state === ModuleState.FREE && !freeClosed}
+        {#if module.state === ModuleState.FREE && !freeClosed && !unread}
           {@render freeNotice(false)}
         {:else if module.slot}
           <div class="overflow-hidden rounded-lg border">
@@ -335,24 +353,43 @@
         {/if}
         {#if module.kind !== PlaceKind.POINTS && farmHalf}
           <p class="text-hint text-muted-foreground" data-farm-half>
-            <RichText text={farmHalf} />
+            <RichText
+              text={farmHalf.text}
+              links={[
+                {
+                  label: farmHalf.setting,
+                  open: () => openCampaignMaster(account.id, farmHalf.off),
+                },
+              ]}
+            />
           </p>
         {/if}
         {#if module.kind !== PlaceKind.POINTS}
-          <h3 class="mt-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-            {t.overview_next()}
-          </h3>
-          <UpcomingCampaigns {account} items={upcoming} empty={t.overview_next_empty_drops()} />
+          <UpcomingCampaigns {account} empty={unread ?? t.overview_next_empty_drops()} />
         {/if}
         {#if module.kind === PlaceKind.EITHER || module.last}
           <h3 class="mt-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
             {t.overview_waiting()}
           </h3>
-          <WaitingChannels {account} empty={t.overview_next_empty_points()} />
+          <WaitingChannels {account} empty={unread ?? t.overview_next_empty_points()} />
         {/if}
       </div>
     </Panel>
   {/if}
+{/snippet}
+
+{#snippet pauseHere()}
+  <ActionButton
+    icon={IconName.PAUSE}
+    label={PAUSE_LABELS[PauseScope.ACCOUNT]()}
+    busyLabel={t.action_pausing()}
+    busy={pausing}
+    disabled={false}
+    variant={ButtonVariant.OUTLINE}
+    size={ButtonSize.SM}
+    type={ButtonType.BUTTON}
+    onclick={pause}
+  />
 {/snippet}
 
 {#snippet elsewhereAfter()}
@@ -365,23 +402,23 @@
 
 <PageBody>
   {#if account.problem && account.status !== AccountStatus.LOGIN_REQUIRED}
-    <Notice
-      tone={accountState(account, ticker.now) === AccountState.ERROR
-        ? NoticeTone.DANGER
-        : NoticeTone.WARNING}
-      text={accountProblemText(account.problem, account, snapshot.settings)}
-    />
+    <AccountProblemNotice {account} problem={account.problem} settings={snapshot.settings} />
   {/if}
   {#if alert}
-    <Notice tone={NoticeTone.DANGER} text={alert} />
+    <AccountAlertNotice {account} {alert} />
   {/if}
   {#if account.duplicate_elsewhere}
-    <Notice tone={NoticeTone.WARNING} text={t.account_elsewhere_banner()} after={elsewhereAfter} />
+    <Notice
+      tone={NoticeTone.WARNING}
+      text={t.account_elsewhere_banner()}
+      after={elsewhereAfter}
+      actions={userPaused(account.settings, ticker.now) ? undefined : pauseHere}
+    />
   {/if}
 
   {#if stopped || account.slots.length === 0}
     <Card class="flex-row flex-wrap items-center gap-2.5 px-5 py-4 text-hint text-muted-foreground">
-      <AccountSlotsNotice {account} />
+      <AccountSlotsNotice {account} alone={true} />
     </Card>
   {/if}
 
@@ -397,6 +434,7 @@
              without scrolling past it. -->
         {#each PLATFORM_ACCOUNT_PANELS as AccountPanel, index (index)}<AccountPanel
             {account}
+            {unread}
           />{/each}
         <Panel title={t.overview_recent()} class="min-w-0">
           {#snippet actions()}

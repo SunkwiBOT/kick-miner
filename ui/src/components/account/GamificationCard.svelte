@@ -4,7 +4,13 @@
   import { campaignEnd } from "../../lib/catalogue/campaign.utils";
   import { isRarity, RARITY_LABELS, RARITY_MEANINGS } from "../../lib/accounts/rarity.utils";
   import { challengeProgressLabel } from "../../lib/accounts/challenge.utils";
-  import { strong } from "../../lib/text.utils";
+  import {
+    picturedName,
+    strong,
+    type SentenceType,
+    type TextCategoryType,
+  } from "../../lib/text.utils";
+  import { tilePicture } from "../../lib/catalogue/campaign-picture.utils";
   import { shownName, t } from "../../lib/i18n/i18n.svelte";
   import { ticker } from "../../lib/state/ticker.svelte";
   import Badge from "../ui/Badge.svelte";
@@ -46,6 +52,13 @@
   const wonItem = (challenge: ChallengeViewType): boolean =>
     challenge.claimed_at !== undefined &&
     (challenge.last_reward_image_url !== undefined || isRarity(challenge.last_reward_rarity));
+
+  const wonSentence = (name: string, image: string | undefined): SentenceType => {
+    const categories: TextCategoryType[] = [];
+    const item = picturedName(name, tilePicture(image), categories);
+
+    return { text: t.challenge_won_item({ item }), links: [], people: [], categories };
+  };
 </script>
 
 <div class="flex flex-col gap-4">
@@ -128,19 +141,19 @@
               </span>
             {/if}
             {#if wonItem(challenge)}
-              <div class="mt-1 flex items-center gap-2">
-                <Thumb
-                  src={challenge.last_reward_image_url}
-                  kind={PictureKind.TILE}
-                  size={ThumbSize.XS}
-                  fallback={challenge.last_reward_name
-                    ? { name: challenge.last_reward_name }
-                    : { icon: IconName.GIFT }}
-                />
+              <div class="mt-1 flex items-center gap-2" data-won-item>
+                {#if !challenge.last_reward_name}
+                  <Thumb
+                    src={challenge.last_reward_image_url}
+                    kind={PictureKind.TILE}
+                    size={ThumbSize.XS}
+                    fallback={{ icon: IconName.GIFT }}
+                  />
+                {/if}
                 <span class="min-w-0 text-tiny text-muted-foreground">
                   {#if challenge.last_reward_name}
                     <RichText
-                      text={t.challenge_won_item({ item: strong(challenge.last_reward_name) })}
+                      {...wonSentence(challenge.last_reward_name, challenge.last_reward_image_url)}
                     />
                   {:else}
                     {t.challenge_won_item_title()}

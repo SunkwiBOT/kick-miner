@@ -12,11 +12,14 @@
   import { NotificationTarget } from "../../lib/bindings/NotificationTarget";
   import type { SnapshotType } from "../../lib/bindings/SnapshotType";
   import { sameValue } from "../../lib/compare.utils";
-  import { describeError } from "../../lib/errors/errors.utils";
+  import type { ErrorApiMessage } from "../../lib/bindings/ErrorApiMessage";
+  import { describeCode, isLogged, toApiError } from "../../lib/errors/errors.utils";
   import { Language } from "../../lib/i18n/i18n.constants";
   import { languageOptions, locale, t } from "../../lib/i18n/i18n.svelte";
   import { IconName } from "../../lib/icons.constants";
   import {
+    MENTION_SHOWN_EXAMPLE,
+    MENTION_TYPED_EXAMPLE,
     MILESTONES_EXAMPLE,
     PREVIEW_DEBOUNCE_MS,
     PREVIEW_ROTATION_MS,
@@ -30,10 +33,13 @@
   import { code, strong } from "../../lib/text.utils";
   import ChoiceCards from "../ui/ChoiceCards.svelte";
   import FormField from "../ui/FormField.svelte";
+  import ErrorLogsLink from "../ui/ErrorLogsLink.svelte";
   import Notice from "../ui/Notice.svelte";
   import Segmented from "../ui/Segmented.svelte";
   import Select from "../ui/Select.svelte";
+  import RichText from "../ui/RichText.svelte";
   import Setting from "../ui/Setting.svelte";
+  import SwitchedPart from "../ui/SwitchedPart.svelte";
   import { MenuAlign } from "../ui/menu.constants";
   import { NoticeTone } from "../ui/ui.constants";
   import { NOTIFY_LABELS } from "../settings/settings.utils";
@@ -67,7 +73,7 @@
   const ROTATION_SECONDS = PREVIEW_ROTATION_MS / SECOND_MS;
 
   let entries = $state<NotificationPreviewEntryType[]>([]);
-  let failure = $state<string | null>(null);
+  let failure = $state<ErrorApiMessage | null>(null);
   let chosen = $state<string | null>(null);
   let target = $state<NotificationTarget>(untrack(() => shown));
   let editor = $state<{ insertVariable: (name: string) => void } | null>(null);
@@ -149,7 +155,7 @@
         }
       } catch (e: unknown) {
         if (ask === asked) {
-          failure = describeError(e);
+          failure = toApiError(e).code;
         }
       }
     }, PREVIEW_DEBOUNCE_MS);
@@ -265,41 +271,42 @@
           />
         </div>
       {/if}
-      {#if draft.notifications.events.drop_progress}
-        <div class="flex flex-col gap-2 border-t pt-3">
-          <span class="text-sm font-medium">{t.notify_milestones()}</span>
-          <Segmented
-            value={draft.notifications.drop_milestones.step}
-            label={t.notify_milestones()}
-            options={[
-              { value: MilestoneStep.EVERY5, label: t.notify_milestones_every5() },
-              { value: MilestoneStep.EVERY25, label: t.notify_milestones_every25() },
-              { value: MilestoneStep.CUSTOM, label: t.notify_milestones_custom() },
-            ]}
-            onchange={(step) => (draft.notifications.drop_milestones.step = step)}
-          />
-          {#if draft.notifications.drop_milestones.step === MilestoneStep.CUSTOM}
-            <FormField
+      <SwitchedPart
+        on={draft.notifications.events.drop_progress}
+        class="flex flex-col gap-2 border-t pt-3"
+      >
+        <span class="text-sm font-medium">{t.notify_milestones()}</span>
+        <Segmented
+          value={draft.notifications.drop_milestones.step}
+          label={t.notify_milestones()}
+          options={[
+            { value: MilestoneStep.EVERY5, label: t.notify_milestones_every5() },
+            { value: MilestoneStep.EVERY25, label: t.notify_milestones_every25() },
+            { value: MilestoneStep.CUSTOM, label: t.notify_milestones_custom() },
+          ]}
+          onchange={(step) => (draft.notifications.drop_milestones.step = step)}
+        />
+        {#if draft.notifications.drop_milestones.step === MilestoneStep.CUSTOM}
+          <FormField
+            id="n-milestones"
+            label={t.notify_milestones_custom_label()}
+            hint={t.notify_milestones_custom_hint({ example: code(MILESTONES_EXAMPLE) })}
+            error={milestonesValid
+              ? undefined
+              : t.notify_milestones_invalid({ max: strong(limits.drop_milestones_max) })}
+          >
+            <Input
               id="n-milestones"
-              label={t.notify_milestones_custom_label()}
-              hint={t.notify_milestones_custom_hint({ example: code(MILESTONES_EXAMPLE) })}
-              error={milestonesValid
-                ? undefined
-                : t.notify_milestones_invalid({ max: strong(limits.drop_milestones_max) })}
-            >
-              <Input
-                id="n-milestones"
-                inputmode="numeric"
-                aria-invalid={!milestonesValid}
-                value={milestonesText}
-                oninput={(input: Event) =>
-                  setMilestones((input.currentTarget as HTMLInputElement).value)}
-              />
-            </FormField>
-          {/if}
-          <p class="text-hint text-muted-foreground">{t.notify_milestones_hint()}</p>
-        </div>
-      {/if}
+              inputmode="numeric"
+              aria-invalid={!milestonesValid}
+              value={milestonesText}
+              oninput={(input: Event) =>
+                setMilestones((input.currentTarget as HTMLInputElement).value)}
+            />
+          </FormField>
+        {/if}
+        <p class="text-hint text-muted-foreground">{t.notify_milestones_hint()}</p>
+      </SwitchedPart>
     </div>
     <div class="flex min-w-0 flex-col gap-3">
       {#if event !== null}
@@ -346,6 +353,14 @@
             {/key}
           {/await}
         </FormField>
+        <p class="text-hint text-muted-foreground">
+          <RichText
+            text={t.notify_mention_hint({
+              typed: code(MENTION_TYPED_EXAMPLE),
+              shown: code(MENTION_SHOWN_EXAMPLE),
+            })}
+          />
+        </p>
         <!-- ! One searchable list instead of every variable laid out: the one picked goes in at
         the cursor. -->
         <FormField id="n-variables" label={t.notify_variables()} hint={t.notify_variables_hint()}>
@@ -425,7 +440,12 @@
           {/if}
         </div>
       {:else if failure}
-        <Notice tone={NoticeTone.WARNING} text={t.notify_preview_failed({ error: failure })} />
+        {#snippet logs()}<ErrorLogsLink accountId={null} />{/snippet}
+        <Notice
+          tone={NoticeTone.WARNING}
+          text={t.notify_preview_failed({ error: describeCode(failure) })}
+          after={isLogged(failure) ? logs : undefined}
+        />
       {/if}
     </div>
   </div>

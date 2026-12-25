@@ -615,6 +615,37 @@ jobs:
           .github/scripts/release.sh kick "$RELEASE_VERSION" <<< "$RELEASE_NOTES"
           git push origin HEAD:main
 
+  # ! The Marketplace offers an update, so a Home Assistant restart, at every release of the
+  # repository an integration installs from: this one has its own, released only when its code
+  # changed. The miner is already public here: « Re-run failed jobs » finishes a failed job, until
+  # the next release of the miner is out.
+  home-assistant-integration:
+    needs: [version, finalize]
+    if: ${{ !inputs.dry_run && github.repository == 'SunkwiBOT/kick-miner' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      GH_REPO: SunkwiBOT/home-assistant-kick-miner
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.version.outputs.ref }}
+          persist-credentials: false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ env.GH_REPO }}
+          fetch-depth: 0
+          path: integration
+          persist-credentials: false
+
+      - name: Release the integration if it changed
+        env:
+          GH_TOKEN: ${{ secrets.HA_INTEGRATION_TOKEN }}
+          MINER_TAG: ${{ needs.version.outputs.ref }}
+        run: .github/release-integration.sh integration "$MINER_TAG"
+
   # ! After a failed run start a NEW run: "Re-run failed jobs" would check out
   # the withdrawn tag and fail. Past "Publish the complete release" a new run is
   # refused (the version is published): the steps left are done by hand.

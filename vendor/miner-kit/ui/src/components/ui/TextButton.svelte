@@ -1,6 +1,10 @@
 <script lang="ts">
   import { Button } from "$lib/components/ui/button";
   import { cn } from "$lib/utils";
+  import { BadgeMeaning } from "../../lib/badge-meanings.constants";
+  import { number } from "../../lib/format.utils";
+  import { strong } from "../../lib/text.utils";
+  import Badge from "./Badge.svelte";
   import Icon from "./Icon.svelte";
   import RichText from "./RichText.svelte";
   import Tip from "./Tip.svelte";
@@ -29,6 +33,7 @@
     external?: boolean;
     describedby?: string;
     reason?: string;
+    count?: number;
     onclick?: () => unknown;
   };
 
@@ -44,6 +49,7 @@
     external = false,
     describedby,
     reason,
+    count,
     onclick,
   }: TextButtonPropsType = $props();
 
@@ -65,6 +71,9 @@
   >
     {#if icon}<Icon name={icon} size={iconSize} />{/if}
     <RichText text={label} control={true} lead={icon} />
+    {#if count !== undefined}
+      <Badge text={strong(number(count))} meaning={BadgeMeaning.COUNT} />
+    {/if}
     {#if external}<Icon name={IconName.EXTERNAL} size={iconSize} class="opacity-70" />{/if}
   </Button>
 {/snippet}

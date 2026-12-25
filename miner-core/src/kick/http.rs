@@ -10,11 +10,12 @@ use serde_json::Value;
 use tokio::sync::{Semaphore, SemaphorePermit};
 use zeroize::Zeroizing;
 
-use super::{KICK_ORIGIN, X_CLIENT_TOKEN};
+use super::{KICK_ORIGIN, WEBSOCKETS_ORIGIN, WEB_ORIGIN, X_CLIENT_TOKEN};
 use crate::config::ProxyScheme;
 use crate::error::{Error, NetworkErrorKind, Result};
 use crate::requests::{address_target, RequestKind, RequestLog, SocketEvent};
 use miner_kit::http::limiter::Admission;
+use miner_kit::http::{Reach, ReadError};
 use miner_kit::pace::spread_retry;
 
 const USER_AGENT: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
@@ -38,6 +39,7 @@ pub struct KickHttp {
     // ! Shared with every other account sending through this same egress
     // (direct, or this same proxy): a 429 on any of them pauses them all.
     limiter: Arc<miner_kit::http::EgressLimiter>,
+    reach: Reach,
     pub(crate) channel_reads: Arc<super::channels::ChannelReads>,
 }
 
@@ -80,12 +82,29 @@ impl KickHttp {
             requests,
             concurrent: Semaphore::new(MAX_CONCURRENT),
             limiter: miner_kit::http::limiter_for(proxy_address),
+            reach: Reach::default(),
             channel_reads: super::channels::ChannelReads::for_egress(proxy_address),
         })
     }
 
     pub fn proxied(&self) -> bool {
         self.proxied
+    }
+
+    pub fn data_blocked(&self) -> bool {
+        self.reach.data_blocked()
+    }
+
+    // ! The account's Drops come from `WEB_ORIGIN`, its sign-in is checked on `KICK_ORIGIN`.
+    fn reached(&self, url: &str, answered: bool) {
+        if url.starts_with(WEB_ORIGIN) {
+            self.reach.data(answered);
+        } else if let Some(address) = [KICK_ORIGIN, WEBSOCKETS_ORIGIN]
+            .into_iter()
+            .find(|origin| url.starts_with(origin))
+        {
+            self.reach.elsewhere(address, answered);
+        }
     }
 
     async fn permit(&self) -> SemaphorePermit<'_> {
@@ -142,7 +161,13 @@ impl KickHttp {
             request = request.json(body);
         }
 
-        let response = request.send().await?;
+        let sent = request.send().await;
+
+        if sent.is_err() {
+            self.reached(url, false);
+        }
+
+        let response = sent?;
         let status = response.status();
 
         // ! Kick's own clock, measured on every answer whatever its status:
@@ -173,7 +198,12 @@ impl KickHttp {
             .and_then(|value| value.to_str().ok())
             .unwrap_or_default()
             .to_owned();
-        let bytes = miner_kit::http::read_bounded(response, MAX_BODY).await?;
+        let read = miner_kit::http::read_bounded(response, MAX_BODY).await;
+
+        // ! An answer cut on its way is no answer: some networks let only its start through.
+        self.reached(url, !matches!(read, Err(ReadError::Transport(_))));
+
+        let bytes = read?;
         let answer = parse_answer(status, &content_type, &bytes);
 
         // ! A firewall block holds every account on this egress back together, like a 429:

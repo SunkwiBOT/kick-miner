@@ -17,12 +17,13 @@
   import ChannelAvatar from "./ChannelAvatar.svelte";
   import EmptyState from "./EmptyState.svelte";
   import LiveText from "./LiveText.svelte";
+  import RichText from "./RichText.svelte";
   import { selectedCount } from "./selection.utils";
   import { AvatarSize } from "./picture.constants";
   import { ButtonSize, ButtonType, ButtonVariant } from "./button.constants";
   import { IconName } from "../../lib/icons.constants";
   import { edgeFade } from "./edge-fade.utils";
-  import { ROW_HOVER_CLASSES, ROW_SURFACE_CLASSES } from "./ui.constants";
+  import { ROW_HOVER_CLASSES, ROW_SURFACE_CLASSES, WINDOW_LIST_CLASSES } from "./ui.constants";
 
   type CheckListPropsType = {
     items: CheckItemType[];
@@ -54,7 +55,7 @@
         live={selectedCount(selected.length, enabled.length)}
         class="text-hint text-muted-foreground"
       />
-      <div class="flex gap-1.5">
+      <div class="flex flex-wrap gap-1.5">
         <TextButton
           label={allLabel}
           icon={IconName.CHECK}
@@ -76,7 +77,7 @@
       </div>
     </div>
     <ul
-      class="m-0 flex max-h-80 list-none flex-col overflow-y-auto p-0"
+      class={cn("m-0 flex list-none flex-col overflow-y-auto p-0", WINDOW_LIST_CLASSES)}
       {@attach edgeFade}
       aria-label={label}
     >
@@ -110,7 +111,9 @@
             {/if}
             <div class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-0.5">
               <span class="font-semibold">{item.label}</span>
-              {#if item.hint}<span class="text-xs text-muted-foreground">{item.hint}</span>{/if}
+              {#if item.hint}<span class="text-xs text-muted-foreground">
+                  <RichText text={item.hint} />
+                </span>{/if}
             </div>
           </label>
         </li>

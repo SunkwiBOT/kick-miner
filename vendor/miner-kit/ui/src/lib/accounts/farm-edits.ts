@@ -1,3 +1,4 @@
+import { FarmRowChoice } from "./farm.utils";
 import type { AccountSettingsType } from "../bindings/AccountSettingsType";
 import type { AccountSnapshotType } from "../bindings/AccountSnapshotType";
 import type { FarmRowKind } from "../bindings/FarmRowKind";
@@ -70,14 +71,18 @@ export const setFarmRowOn = (
     editRow(settings, kind, (row) => ({ ...row, enabled })),
   );
 
-export const setFarmRowPinnedOnly = (
+export const setFarmRowChoice = (
   account: AccountSnapshotType,
   kind: FarmRowKind,
-  pinnedOnly: boolean,
+  chosen: FarmRowChoice,
   choice: string,
 ): Promise<void> =>
   save(account, settingValue(PLATFORM_FARM_ROWS[kind].label(), choice), (settings) =>
-    editRow(settings, kind, (row) => ({ ...row, pinned_only: pinnedOnly })),
+    editRow(settings, kind, (row) => ({
+      ...row,
+      pinned_only: chosen === FarmRowChoice.PINNED,
+      priority_only: chosen === FarmRowChoice.PRIORITY || undefined,
+    })),
   );
 
 export const setFarmSort = (
@@ -97,6 +102,14 @@ export const setFarmSwitch = (
   save(account, settingSwitched(farmSwitch.label(), on), (settings) =>
     farmSwitch.set(settings, on),
   );
+
+// ! What a notice says is off, turned on from it: only where one switch alone keeps it off, several
+// leave the choice to the user.
+export const turnOnAlone = (
+  account: AccountSnapshotType,
+  switches: readonly FarmSwitchType[],
+): (() => void) | undefined =>
+  switches.length === 1 ? () => void setFarmSwitch(account, switches[0], true) : undefined;
 
 // ! A watch-slot card saves at once, like the single-channel priority list under it: the cards
 // and that list are one setting, never half of it waiting for the save bar.

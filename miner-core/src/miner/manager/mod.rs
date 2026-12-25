@@ -31,9 +31,10 @@ use crate::api::{
     BinaryAsset, CatalogResponse, CatalogView, CategoryCount, ChannelsLookupResponse, Command,
     CoreLimits, CreateLocalApiTokenRequest, CreateLocalApiTokenResponse, CreateWebhookRequest,
     CreateWebhookResponse, DropsByCategory, HistoryCurveQuery, HistoryCurveResponse,
-    HistoryExportQuery, HistoryExportResponse, HistoryQuery, HistoryResponse, HistoryStatsQuery,
-    HistoryStatsResponse, ImportTokenOutcome, ImportTokensFlowStatus, ImportTokensFlowView,
-    InstallKind, Installation, KickLoginStatus, LocalApiPermission, LocalApiPreset,
+    HistoryExportQuery, HistoryExportResponse, HistoryPredictionsQuery, HistoryQuery,
+    HistoryResponse, HistoryStatsQuery, HistoryStatsResponse, ImportTokenOutcome,
+    ImportTokensFlowStatus, ImportTokensFlowView, InstallKind, Installation,
+    JournalPredictionsPage, KickLoginStatus, LocalApiPermission, LocalApiPreset,
     LocalApiTokenExpiry, LocalApiTokenView, LogsQuery, LogsResponse, NotificationPreviewEntry,
     NotificationPreviewRequest, NotificationTarget, NotificationTest, NotificationTestRequest,
     PointsByDay, PredictionExportQuery, PredictionExportResponse, ProxyTestResponse,
@@ -66,6 +67,7 @@ use miner_kit::local_api::{
     Denied, IpAllowlist, LocalToken, NewToken, Permission, Permissions, Preset,
 };
 use miner_kit::logs::LogFilter;
+use miner_kit::predictions::journal::JournalPredictionCursor;
 use miner_kit::predictions::PredictionExportFilter;
 use miner_kit::server::supervisor::{DiscoveryTokens, MintedToken};
 use miner_kit::settings_key::SettingsKey;
@@ -629,11 +631,6 @@ impl Manager {
                         (status, problem, &[][..])
                     }
                 };
-                let claim_refused = sheet.as_ref().is_some_and(|sheet| {
-                    sheet.problems.iter().any(|problem| {
-                        problem.code == miner_kit::account::sheet::ProblemCode::ClaimRefused
-                    })
-                });
                 let sheet = (detail == miner_kit::account::status::Detail::Sheets
                     && record.settings.sync_account)
                     .then(|| sheet.as_deref().cloned().unwrap_or_default());
@@ -647,7 +644,6 @@ impl Manager {
                     quiet_until,
                     now,
                     slots,
-                    claim_refused,
                     sheet,
                 })
             })
@@ -1098,6 +1094,30 @@ fn predictions_export_from(
         predictions: records.len() as u32,
         truncated,
     })
+}
+
+fn history_predictions_from(
+    store: &Store,
+    query: &HistoryPredictionsQuery,
+) -> Result<JournalPredictionsPage> {
+    let limit = query
+        .limit
+        .unwrap_or(HISTORY_LIMIT_DEFAULT)
+        .clamp(1, HISTORY_LIMIT_MAX) as usize;
+    let before = match (query.before_at, query.before_row) {
+        (Some(before_at), Some(before_row)) => Some(JournalPredictionCursor {
+            before_at,
+            before_row,
+        }),
+        (None, None) => None,
+        _ => {
+            return Err(Error::InvalidRequest(
+                "before_at and before_row come together".to_owned(),
+            ))
+        }
+    };
+
+    store.journal_predictions(query.account_ids.as_deref(), before, limit)
 }
 
 fn history_export_from(store: &Store, query: &HistoryExportQuery) -> Result<HistoryExportResponse> {

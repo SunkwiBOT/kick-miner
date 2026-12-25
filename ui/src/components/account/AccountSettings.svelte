@@ -3,10 +3,11 @@
 
   import { siteHost } from "../../lib/site-account/site.utils";
   import { AccountStatus } from "../../lib/bindings/AccountStatus";
-  import type { AccountSettingsType } from "../../lib/bindings/AccountSettingsType";
   import type { AccountSnapshotType } from "../../lib/bindings/AccountSnapshotType";
+  import { PLATFORM_FARM_SWITCHES } from "../../platform/account-switches";
   import { accountRemoval } from "../../platform/accounts";
   import type { SnapshotType } from "../../lib/bindings/SnapshotType";
+  import { type AccountSwitchType, dropsSwitches } from "../../lib/accounts/account-switches";
   import { PauseScope } from "../../lib/accounts/account-state.constants";
   import { maskProxyCredentials } from "../../lib/accounts/accounts.utils";
   import { maskId } from "../../lib/format.utils";
@@ -18,7 +19,7 @@
   import { AccountSettingRow, AccountSettingsSection } from "../../lib/state/routes.constants";
   import { run } from "../../lib/state/session";
   import { AccountField, Page } from "../../lib/state/state.constants";
-  import { accountPerson, EXTENSION_MARK, strong } from "../../lib/text.utils";
+  import { accountPerson, EXTENSION_MARK, linkMarker, strong } from "../../lib/text.utils";
   import AccountHeading from "../ui/AccountHeading.svelte";
   import ConfirmDialog from "../ui/ConfirmDialog.svelte";
   import CopyButton from "../ui/CopyButton.svelte";
@@ -32,8 +33,12 @@
   import { MenuAlign } from "../ui/menu.constants";
   import { CopyLayout, MetaLayout } from "../ui/ui.constants";
   import { PROXY_EXAMPLE } from "./account.constants";
+  import PredictionRetention from "./PredictionRetention.svelte";
   import NicknameButton from "../ui/NicknameButton.svelte";
   import ExclusionModules from "./exclusions/ExclusionModules.svelte";
+  import AccountCopySection from "./settings/AccountCopySection.svelte";
+  import SwitchedPart from "../ui/SwitchedPart.svelte";
+  import AccountSwitches from "./settings/AccountSwitches.svelte";
   import AccountSlotsSection from "./settings/AccountSlotsSection.svelte";
   import AccountProxySection from "./settings/AccountProxySection.svelte";
   import AccountSettingsSections from "./settings/AccountSettingsSections.svelte";
@@ -51,52 +56,30 @@
   let confirming = $state(false);
   let removing = $state(false);
 
-  type SwitchType = {
-    key: string;
-    title: string;
-    description?: string;
-    checked: boolean;
-    field: AccountField;
-    apply: (settings: AccountSettingsType, value: boolean) => void;
-  };
-
-  const dropsSwitches = $derived<SwitchType[]>([
-    {
-      key: "auto_claim",
-      title: t.account_drops_auto_claim(),
-      description: t.drops_auto_claim_hint(),
-      checked: shown.drops.auto_claim,
-      field: AccountField.AUTO_CLAIM,
-      apply: (settings, value) => (settings.drops.auto_claim = value),
-    },
-    {
-      key: "skip_unfinishable",
-      title: t.account_drops_skip_unfinishable(),
-      description: t.drops_skip_hint(),
-      checked: shown.farm.skip_unfinishable,
-      field: AccountField.SKIP_UNFINISHABLE,
-      apply: (settings, value) => (settings.farm.skip_unfinishable = value),
-    },
-    {
-      key: "streamers_first",
-      title: t.drops_streamers_first(),
-      description: t.drops_streamers_first_hint(),
-      checked: shown.drops.streamers_first,
-      field: AccountField.STREAMERS_FIRST,
-      apply: (settings, value) => (settings.drops.streamers_first = value),
-    },
-  ]);
-
-  const pointsSwitches = $derived<SwitchType[]>([
+  const pointsSwitches: AccountSwitchType[] = [
     {
       key: AccountSettingRow.PREDICTION_HISTORY,
-      title: t.account_points_prediction_history(),
-      description: t.account_points_prediction_history_hint(),
-      checked: shown.channel_points.prediction_history,
       field: AccountField.PREDICTION_HISTORY,
-      apply: (settings, value) => (settings.channel_points.prediction_history = value),
+      title: () => t.account_points_prediction_history(),
+      hint: () => t.account_points_prediction_history_hint({ page: linkMarker(0) }),
+      links: () => [{ label: t.nav_stats(), open: () => navigate(Page.STATS) }],
+      on: (settings) => settings.channel_points.prediction_history,
+      set: (settings, on) => {
+        settings.channel_points.prediction_history = on;
+      },
     },
-  ]);
+    {
+      key: AccountSettingRow.PREDICTION_DETAILS,
+      field: AccountField.PREDICTION_DETAILS,
+      title: () => t.account_points_prediction_details(),
+      hint: () => t.account_points_prediction_details_hint(),
+      on: (settings) => settings.channel_points.prediction_details,
+      set: (settings, on) => {
+        settings.channel_points.prediction_details = on;
+      },
+      under: (settings) => settings.channel_points.prediction_history,
+    },
+  ];
 
   const remove = async (): Promise<void> => {
     removing = true;
@@ -121,22 +104,6 @@
     layout={CopyLayout.ICON}
     size={ButtonSize.SM}
   />
-{/snippet}
-
-{#snippet switches(items: SwitchType[])}
-  <div>
-    {#each items as item (item.key)}
-      <div data-setting-row={item.key}>
-        <Setting
-          title={item.title}
-          description={item.description}
-          checked={item.checked}
-          disabled={false}
-          onchange={(value) => edits.set(item.field, (settings) => item.apply(settings, value))}
-        />
-      </div>
-    {/each}
-  </div>
 {/snippet}
 
 {#snippet accountSection()}
@@ -197,7 +164,7 @@
       </Meta>
     </dl>
     <p class="text-hint text-muted-foreground">{t.account_kick_hint()}</p>
-    <div class="border-t pt-1" data-setting-row="sync_account">
+    <div class="border-t pt-1" data-setting-row="sync_account" data-spotlight-item>
       <Setting
         title={t.account_sync_account()}
         description={t.account_sync_account_hint({
@@ -211,16 +178,7 @@
           edits.set(AccountField.SYNC_ACCOUNT, (settings) => (settings.sync_account = value))}
       />
     </div>
-    <div class="border-t pt-1" data-setting-row="auto_open_cases">
-      <Setting
-        title={t.auto_open_cases_title()}
-        description={t.auto_open_cases_hint()}
-        checked={shown.auto_open_cases}
-        disabled={false}
-        onchange={(value) =>
-          edits.set(AccountField.AUTO_OPEN_CASES, (settings) => (settings.auto_open_cases = value))}
-      />
-    </div>
+    <AccountSwitches {account} switches={PLATFORM_FARM_SWITCHES} rowClass="border-t pt-1" />
     <SiteConnectionNotice />
   </Panel>
 {/snippet}
@@ -241,14 +199,29 @@
     title={t.settings_section_account_drops()}
     description={t.settings_section_account_drops_hint()}
   >
-    {@render switches(dropsSwitches)}
+    <div><AccountSwitches {account} switches={dropsSwitches()} /></div>
   </Panel>
 {/snippet}
 
 {#snippet pointsSection()}
   <Panel title={t.settings_section_account_points()}>
-    {@render switches(pointsSwitches)}
+    <div><AccountSwitches {account} switches={pointsSwitches} /></div>
+    <SwitchedPart on={shown.channel_points.prediction_history}>
+      <PredictionRetention
+        value={shown.channel_points.prediction_retention}
+        saved={account.settings.channel_points.prediction_retention}
+        onchange={(value) =>
+          edits.set(
+            AccountField.PREDICTION_RETENTION,
+            (settings) => (settings.channel_points.prediction_retention = value),
+          )}
+      />
+    </SwitchedPart>
   </Panel>
+{/snippet}
+
+{#snippet copySection()}
+  <AccountCopySection {account} />
 {/snippet}
 
 {#snippet exclusionsSection()}
@@ -309,6 +282,12 @@
       label: () => t.settings_section_account_exclusions(),
       icon: IconName.EYE_OFF,
       body: exclusionsSection,
+    },
+    {
+      key: AccountSettingsSection.COPY,
+      label: () => t.settings_copy_title(),
+      icon: IconName.COPY,
+      body: copySection,
     },
     {
       key: AccountSettingsSection.REMOVE,

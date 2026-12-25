@@ -23,6 +23,7 @@ export const LEVEL_MEANINGS: Record<LogLevel, BadgeMeaning> = {
 export const HISTORY_PAGE_SIZE = 100;
 export const TECHNICAL_PAGE_SIZE = 100;
 export const TECHNICAL_REFRESH_MS = 5_000;
+export const PREDICTIONS_REFRESH_MS = 15_000;
 
 // ! The level column of a report lines up on its longest name, as the core's own reports do.
 export const REPORT_LEVEL_WIDTH = 5;

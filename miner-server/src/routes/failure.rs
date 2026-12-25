@@ -35,6 +35,7 @@ pub(super) fn status_of(code: ErrorCode) -> StatusCode {
         | ErrorCode::WebhookLocalAddress => StatusCode::UNPROCESSABLE_ENTITY,
         // ! Never 502 or 504: Cloudflare puts its own page in their place.
         ErrorCode::NetworkError
+        | ErrorCode::DataBlocked
         | ErrorCode::KickUnavailable
         | ErrorCode::KickRejected
         | ErrorCode::InvalidResponse

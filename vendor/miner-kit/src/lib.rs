@@ -15,6 +15,7 @@ pub mod nickname;
 pub mod notifications;
 pub mod pace;
 pub mod predictions;
+pub mod read_retry;
 pub mod ready_drops;
 pub mod remote_access;
 pub mod requests;

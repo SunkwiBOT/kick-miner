@@ -1,3 +1,4 @@
+import { demoBettingView } from "./demo-betting";
 import { DEMO_FOLLOWED_CHANNELS, demoFollowSync } from "./demo-follow-sync";
 import { AccountStatus } from "../bindings/AccountStatus";
 import type { AccountSnapshotType } from "../bindings/AccountSnapshotType";
@@ -23,6 +24,10 @@ import type { SnapshotType } from "../bindings/SnapshotType";
 import type { StreamerViewType } from "../bindings/StreamerViewType";
 import type { TimedDropType } from "../bindings/TimedDropType";
 import { VaultMode } from "../bindings/VaultMode";
+import { ExclusionList } from "../bindings/ExclusionList";
+import { ExclusionSide } from "../bindings/ExclusionSide";
+import type { LeftOutCampaignType } from "../bindings/LeftOutCampaignType";
+import { LeftOutReason } from "../bindings/LeftOutReason";
 import { gameExcludedIn } from "../accounts/game-exclusion.utils";
 import { campaignIgnored, excludedWords } from "../accounts/exclusions.utils";
 import { CAMPAIGN_PAGE_SIDES } from "../../platform/exclusions";
@@ -42,22 +47,60 @@ import { demoAccountState } from "./demo-account-state";
 import { SITE } from "../partners.constants";
 import { farmsCampaigns, farmsPoints } from "../accounts/farm-switches";
 
-// ! The campaigns the account still mines: its ignored campaigns, excluded games and words left
-// out, a word matching the campaign's name or one of its rewards' as in the miner.
-const minedCampaigns = (account: DemoAccountType): CampaignType[] => {
+// ! The exclusion of the account's that leaves a campaign of the catalogue out, looked for in the
+// core's order: the campaign ignored, its game, a word of its names.
+const exclusionsOf = (
+  account: DemoAccountType,
+): ((campaign: CampaignType) => ExclusionList | null) => {
   const { exclusions } = account.settings;
   const words = excludedWords(exclusions, CAMPAIGN_PAGE_SIDES).map((word) => word.toLowerCase());
 
-  return demo.catalogCampaigns.filter((campaign) => {
+  return (campaign) => {
+    if (campaignIgnored(exclusions, campaign.id)) {
+      return ExclusionList.IGNORED;
+    }
+
+    if (campaign.categories.some((category) => gameExcludedIn(account.settings, category))) {
+      return ExclusionList.CATEGORY;
+    }
+
     const names = [campaign.name, ...campaign.drops.map((drop) => drop.name)].map((name) =>
       name.toLowerCase(),
     );
 
-    return (
-      !campaignIgnored(exclusions, campaign.id) &&
-      !campaign.categories.some((category) => gameExcludedIn(account.settings, category)) &&
-      !words.some((word) => names.some((name) => name.includes(word)))
-    );
+    return words.some((word) => names.some((name) => name.includes(word)))
+      ? ExclusionList.WORD
+      : null;
+  };
+};
+
+const minedCampaigns = (account: DemoAccountType): CampaignType[] => {
+  const exclusionOf = exclusionsOf(account);
+
+  return demo.catalogCampaigns.filter((campaign) => exclusionOf(campaign) === null);
+};
+
+// ! Each one after every queued campaign the catalogue lists before it, as the core places them.
+const leftOutFor = (account: DemoAccountType, queue: QueueItemType[]): LeftOutCampaignType[] => {
+  const exclusionOf = exclusionsOf(account);
+  const places = new Map(queue.map((item, index) => [item.campaign_id, index + 1]));
+  let position = 0;
+
+  return demo.catalogCampaigns.flatMap((campaign) => {
+    const list = exclusionOf(campaign);
+
+    position = Math.max(position, places.get(campaign.id) ?? 0);
+
+    return list === null
+      ? []
+      : [
+          {
+            campaign_id: campaign.id,
+            reason: list === ExclusionList.IGNORED ? LeftOutReason.IGNORED : LeftOutReason.FILTERED,
+            excluded_by: { list, side: ExclusionSide.DROPS },
+            position,
+          },
+        ];
   });
 };
 
@@ -248,6 +291,7 @@ const streamersFor = (account: DemoAccountType): StreamerViewType[] => {
       watching: watching.has(streamer.login),
       paused: isPaused ? PointsPause.DROPS_SESSION : undefined,
       milestones_reached: [],
+      ...demoBettingView(account.id, streamer),
       goal_pending: goalPending(account, streamer.login, balance),
     };
   });
@@ -276,46 +320,52 @@ const slotsAndCapacity = (
   return { slots, capacity: mined ? slots.length : slotsModeCapacity(account) };
 };
 
-const buildAccountSnapshot = (account: DemoAccountType): AccountSnapshotType => ({
-  id: account.id,
-  login: account.login,
-  display_name: account.displayName,
-  nickname: account.nickname,
-  source: account.source,
-  avatar_url: account.avatarUrl,
-  settings: account.settings,
-  status: account.status,
-  problem: account.problem,
-  state: demoAccountState(account),
-  ...slotsAndCapacity(account),
-  queue: account.status === AccountStatus.MINING ? queueFor(account) : [],
-  streamers: streamersFor(account),
-  progress: buildAccountProgress(),
-  gamification: gamificationFor(account),
-  stats: {
-    drops_claimed: account.dropsClaimed,
-    points_earned: account.pointsEarned,
-    minutes_watched: Math.floor(account.minutesWatched),
-    predictions_won: 0,
-    predictions_lost: 0,
-  },
-  updated_at: iso(now()),
-  inventory_read_at: iso(account.inventoryReadAt),
-  ...emptyAccountExtras,
-  farm_rows_set_aside: account.rowsSetAside ?? [],
-  follow_sync: demoFollowSync(account.id),
-  duplicate_elsewhere: account.duplicateElsewhere ?? false,
-  // ! Like the core: the journal's last claim per drop (it is oldest first, the last one wins).
-  drop_dates: Object.fromEntries(
-    demo.journal.flatMap((event) =>
-      event.account_id === account.id &&
-      event.kind === EventKind.DROP_CLAIMED &&
-      event.context.drop_id
-        ? [[event.context.drop_id, event.at]]
-        : [],
+const buildAccountSnapshot = (account: DemoAccountType): AccountSnapshotType => {
+  const queue = account.status === AccountStatus.MINING ? queueFor(account) : [];
+
+  return {
+    id: account.id,
+    login: account.login,
+    display_name: account.displayName,
+    nickname: account.nickname,
+    source: account.source,
+    avatar_url: account.avatarUrl,
+    settings: account.settings,
+    status: account.status,
+    problem: account.problem,
+    failing_read: account.failingRead,
+    state: demoAccountState(account),
+    ...slotsAndCapacity(account),
+    queue,
+    streamers: streamersFor(account),
+    progress: buildAccountProgress(),
+    gamification: gamificationFor(account),
+    stats: {
+      drops_claimed: account.dropsClaimed,
+      points_earned: account.pointsEarned,
+      minutes_watched: Math.floor(account.minutesWatched),
+      predictions_won: 0,
+      predictions_lost: 0,
+    },
+    updated_at: iso(now()),
+    inventory_read_at: iso(account.inventoryReadAt),
+    ...emptyAccountExtras,
+    left_out: leftOutFor(account, queue),
+    farm_rows_set_aside: account.rowsSetAside ?? [],
+    follow_sync: demoFollowSync(account.id),
+    duplicate_elsewhere: account.duplicateElsewhere ?? false,
+    // ! Like the core: the journal's last claim per drop (it is oldest first, the last one wins).
+    drop_dates: Object.fromEntries(
+      demo.journal.flatMap((event) =>
+        event.account_id === account.id &&
+        event.kind === EventKind.DROP_CLAIMED &&
+        event.context.drop_id
+          ? [[event.context.drop_id, event.at]]
+          : [],
+      ),
     ),
-  ),
-});
+  };
+};
 
 // ! A copy, as a server's own snapshots are: the demo goes on changing its objects in place, and
 // the dashboard compares each snapshot with the one before (`snapshot-share.ts`).

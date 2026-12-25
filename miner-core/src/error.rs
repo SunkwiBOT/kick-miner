@@ -130,6 +130,8 @@ pub enum Error {
 #[ts(rename = "ErrorApiMessage", repr(enum = name))]
 pub enum ErrorCode {
     NetworkError,
+    // ! Its data address stays silent while another of its addresses answers (`Reach`).
+    DataBlocked,
     KickUnavailable,
     SessionExpired,
     InvalidResponse,
@@ -216,7 +218,8 @@ impl Error {
     pub fn code(&self) -> ErrorCode {
         match self {
             Error::Network(_) | Error::Transport(_) => ErrorCode::NetworkError,
-            Error::Status(_) | Error::Rejected(..) => ErrorCode::KickUnavailable,
+            Error::Status(status) if status.is_server_error() => ErrorCode::KickUnavailable,
+            Error::Status(_) | Error::Rejected(..) => ErrorCode::KickRejected,
             Error::Unauthorized => ErrorCode::SessionExpired,
             Error::InvalidResponse(_) => ErrorCode::InvalidResponse,
             Error::ClaimRefused(_) => ErrorCode::KickRejected,

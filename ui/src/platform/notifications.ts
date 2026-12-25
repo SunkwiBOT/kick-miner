@@ -6,6 +6,7 @@ export const PLATFORM_NOTIFY_AFTER_CAMPAIGNS = {
   campaign_unlinked: () => t.notify_campaign_unlinked(),
   prediction_placed: () => t.notify_prediction_placed(),
   prediction_result: () => t.notify_prediction_result(),
+  betting_stopped: () => t.notify_betting_stopped(),
   chat_mention: () => t.notify_chat_mention(),
 };
 

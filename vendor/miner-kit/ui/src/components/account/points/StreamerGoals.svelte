@@ -10,6 +10,7 @@
     milestoneCurrent,
     milestoneKey,
     milestoneTitle,
+    milestoneValue,
     reachedOf,
   } from "../../../lib/points/milestones.utils";
   import { strong } from "../../../lib/text.utils";
@@ -42,7 +43,11 @@
   {@const current = milestoneCurrent(view, milestone.kind)}
   <div class="flex max-w-md min-w-0 flex-col gap-1" data-points-goal={milestoneKey(milestone)}>
     <span class="flex flex-wrap items-center gap-1.5 text-xs">
-      <Badge text={milestoneTitle(milestone)} meaning={BadgeMeaning.LABEL} icon={IconName.TARGET} />
+      <Badge
+        text={milestoneTitle(milestone, streamer.login)}
+        meaning={BadgeMeaning.LABEL}
+        icon={IconName.TARGET}
+      />
       {#if reached}
         <Badge
           text={t.milestone_reached()}
@@ -80,7 +85,10 @@
       required={milestone.value}
       stated={reached !== undefined}
       label={t.milestone_progress({
-        current: current === null ? strong(EMPTY_VALUE) : strong(number(current)),
+        current:
+          current === null
+            ? strong(EMPTY_VALUE)
+            : milestoneValue(milestone.kind, current, streamer.login),
         required: strong(number(milestone.value)),
       })}
       layout={ProgressLayout.BESIDE}

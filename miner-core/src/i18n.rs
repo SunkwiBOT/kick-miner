@@ -306,6 +306,7 @@ pub fn kind_label(language: &str, kind: EventKind) -> String {
         EventKind::PredictionPlaced => "event_kind_prediction_placed",
         EventKind::PredictionSkipped => "event_kind_prediction_skipped",
         EventKind::PredictionResult => "event_kind_prediction_result",
+        EventKind::BettingStopped => "event_kind_betting_stopped",
         EventKind::ChatMention => "event_kind_chat_mention",
         EventKind::StreamOnline => "event_kind_stream_online",
         EventKind::StreamOffline => "event_kind_stream_offline",
@@ -363,6 +364,14 @@ fn no_bet_reason(language: &str, skip: Skip, context: &EventContext) -> Option<S
         Skip::BetRefused => say("ev_no_bet_bet_refused", &[]),
         Skip::BetFailed => None,
         Skip::Excluded => say("ev_no_bet_excluded", &[]),
+        Skip::TitleFiltered => say("ev_no_bet_title_filtered", &[]),
+        Skip::OutcomeNotFound => say("ev_no_bet_outcome_not_found", &[]),
+        Skip::NoRule => say("ev_no_bet_no_rule", &[]),
+        Skip::RuleNotDrawn => say("ev_no_bet_rule_not_drawn", &[]),
+        Skip::OddsTooLow => say("ev_no_bet_odds_too_low", &[]),
+        Skip::LossLimit => say("ev_no_bet_loss_limit", &[]),
+        Skip::LossCountUnread => say("ev_no_bet_loss_count_unread", &[]),
+        Skip::NothingToWin => say("ev_no_bet_nothing_to_win", &[]),
     }
 }
 
@@ -568,6 +577,17 @@ pub fn event_text(language: &str, event: &MinerEvent) -> String {
             ),
             _ => None,
         },
+        EventKind::BettingStopped => match (channel, context.points) {
+            (Some(channel), Some(lost)) => say(
+                "ev_betting_stopped",
+                &[
+                    ("channel", channel),
+                    ("points", &count(lost)),
+                    ("count", &lost.to_string()),
+                ],
+            ),
+            _ => None,
+        },
         EventKind::PredictionSkipped => match (channel, context.skip) {
             (Some(channel), Some(skip)) => no_bet_reason(language, skip, context)
                 .and_then(|reason| say("ev_no_bet", &[("channel", channel), ("reason", &reason)])),
@@ -591,7 +611,9 @@ pub fn event_text(language: &str, event: &MinerEvent) -> String {
                 )
             }
             Some(BetResult::Refund) => say("ev_bet_refund", &[]),
-            None => None,
+            None => context
+                .staked
+                .and_then(|staked| say("ev_bet_unanswered_short", &[("points", &count(staked))])),
         },
         EventKind::LoginCompleted | EventKind::LoginRefreshed => {
             let key = if event.kind == EventKind::LoginRefreshed {
@@ -939,6 +961,19 @@ pub fn notice_text(language: &str, event: &MinerEvent, channel: Option<&str>) ->
             (Some(channel), Some(BetResult::Refund)) => {
                 say("ev_notice_bet_refund", &[("channel", channel)])
             }
+            (Some(channel), None) => context.staked.and_then(|staked| {
+                say(
+                    "ev_notice_bet_unanswered",
+                    &[("channel", channel), ("points", &points(staked))],
+                )
+            }),
+            _ => None,
+        },
+        EventKind::BettingStopped => match (channel, context.points) {
+            (Some(channel), Some(lost)) => say(
+                "ev_notice_betting_stopped",
+                &[("channel", channel), ("points", &points(lost))],
+            ),
             _ => None,
         },
         EventKind::WatchStarted

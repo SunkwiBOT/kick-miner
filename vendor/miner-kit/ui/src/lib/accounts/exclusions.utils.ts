@@ -68,6 +68,15 @@ export const EXCLUSION_LIST_LABELS: Record<ExclusionList, () => string> = {
   [ExclusionList.WORD]: () => t.exclusions_words(),
 };
 
+export const EXCLUSION_MODULES: Record<ExclusionList, string> = {
+  [ExclusionList.IGNORED]: "ignored",
+  [ExclusionList.CATEGORY]: "categories",
+  [ExclusionList.WORD]: "words",
+};
+
+export const exclusionModule = (list: ExclusionList): string =>
+  `[data-module="${EXCLUSION_MODULES[list]}"]`;
+
 // ! « Why? » of a campaign an exclusion sets aside: which list, on which side.
 export const excludedByHint = (by: ExcludedByType): string =>
   t.exclusions_hint_by({

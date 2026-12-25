@@ -15,6 +15,7 @@ export enum BulkDialog {
   SYNC = "SYNC",
   APPLY = "APPLY",
   CHANNELS = "CHANNELS",
+  EXPORT = "EXPORT",
   IMPORT = "IMPORT",
   REMOVE = "REMOVE",
 }

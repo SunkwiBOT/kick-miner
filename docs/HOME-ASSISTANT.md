@@ -1,34 +1,40 @@
 # Home Assistant integration
 
-Kick Miner ships its own Home Assistant integration, `kick_miner`, in
-[`custom_components/kick_miner`](../custom_components/kick_miner). It reads a running Kick
+Kick Miner has its own Home Assistant integration, `kick_miner`, in the repository
+[home-assistant-kick-miner](https://github.com/SunkwiBOT/home-assistant-kick-miner). It reads a running Kick
 Miner (desktop app, Docker image, server binary or the Home Assistant app; apps were called add-ons before) through its
 [local API](LOCAL-API.md): a device per account with its status, channel, points, Drops and
 level, an update entity for the miner, events for automations and actions to pause, resume,
 refresh and claim Drops. It follows the miner live through the API's event stream, with no
 polling.
 
-The integration's version is the miner's: each Kick Miner release carries the matching
-integration.
-
 ## Install
 
 You need Home Assistant 2026.10 or later.
 
-[![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=SunkwiBOT&repository=kick-miner&category=integration)
+[![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=SunkwiBOT&repository=home-assistant-kick-miner&category=integration)
 
 Or by hand:
 
-1. In Home Assistant, go to **Settings › Marketplace** (HACS before Home Assistant 2026.11).
-2. Select **Add from link** and enter `https://github.com/SunkwiBOT/kick-miner`. If asked,
-   choose the type **Integration**.
+1. In Home Assistant, go to **Settings › Marketplace › Add from link** (**HACS › ⋮ › Custom
+   repositories** before Home Assistant 2026.11).
+2. Enter `https://github.com/SunkwiBOT/home-assistant-kick-miner` and, if asked, choose the
+   type **Integration**.
 3. Open **Kick Miner** in the list and install it.
 4. Go to **Settings › Devices & services**, select **Add integration** and pick
    **Kick Miner**.
 
-Without the Marketplace, copy `custom_components/kick_miner` from the release's source
-archive into the `custom_components` folder of your Home Assistant configuration, then
-restart Home Assistant.
+Without the Marketplace, copy `custom_components/kick_miner` from the
+[latest release](https://github.com/SunkwiBOT/home-assistant-kick-miner/releases/latest) into the
+`custom_components` folder of your Home Assistant configuration, then restart Home Assistant.
+
+It has its own version, like `2026.12.0`: update it when Home Assistant offers it, whatever
+the miner's version is. An update comes out only when the integration changes.
+
+Installed before from `SunkwiBOT/kick-miner`? It keeps working, but Home Assistant offers an
+update, and asks for a restart, at every release of the miner.
+[Change its repository](https://github.com/SunkwiBOT/home-assistant-kick-miner#change-from-kick-miners-repository)
+once to avoid this: your devices, entities and automations stay.
 
 The integration's own screens (setup, options, repairs) come in English and French, whatever
 language the miner's dashboard uses; Home Assistant shows English for every other language.
@@ -36,16 +42,15 @@ language the miner's dashboard uses; Home Assistant shows English for every othe
 ## Connect it to Kick Miner
 
 1. In Kick Miner, open **App settings › Security & proxy › Local API** and create a token. On the desktop app,
-   turn on **Remote access** first: the API answers only while it is on, and the
-   integration cannot follow it across a restart (the port changes each time it starts),
-   so the Docker image or the server binary suits this better than the desktop app.
+   set **Reachable from** to **The local network** there.
 2. Pick a preset:
    - **Read only**: every sensor, the update entity and the events.
    - **Control**: the same, plus the **Farming** switch, the **Refresh** and **Claim Drops**
      buttons and the actions below.
 3. Add the integration in Home Assistant and give it:
    - the address of the dashboard, for example `http://192.168.1.20:8080` (the Docker image
-     and the server binary listen on port 8080 by default);
+     and the server binary listen on port 8080 by default), or the address that the desktop
+     app's **Local API** section shows, on port 8091 by default;
    - the token, which starts with `mkt_`.
 
 The token's own limits apply: an IP allowlist must include Home Assistant's address, and an
@@ -93,7 +98,7 @@ One device for the miner, and one device per account under it.
 | Entity | What it shows |
 |---|---|
 | Status | Starting, farming, idle, paused or signed out |
-| Problem | On while the miner reports a problem for the account; `code` names it (like `session_expired`, `watch_socket_blocked`) |
+| Problem | On while the miner reports a problem for the account; `code` names it (like `session_expired`, `watch_socket_blocked`), and when it is a read that keeps failing, `reading` says which one (`session`, `inventory` or `channels`), with `since`, `last_try` and `next_try`. A failure that passes within a few minutes is not reported |
 | Watched channel | The channel the account watches (its picture is the channel's avatar); `channels` lists every channel it watches, with its category, viewers and what it is farmed for |
 | Category | The category of the stream the account watches |
 | Points | The account's channel points, all channels added up |
@@ -125,7 +130,7 @@ Its data:
 
 | Key | Value |
 |---|---|
-| `type` | The entry's kind in lowercase: `drop_claimed`, `campaign_finished`, `drop_ready` (a Drop waits to be claimed, on an account that does not claim its Drops by itself, with `drop_name`, `campaign_name` and `ends_at`, or `count` alone when several are ready at once; `reminder` is `true` for the single reminder sent 24 hours before the campaign ends), `campaign_ready` (the same, once per campaign when nothing is left to watch in it, when the miner is set to tell whole campaigns), `campaign_set_aside`, `campaign_retried`, `drop_unlinked` (a drop is done but its publisher account is not linked, so it waits for the link, with `drop_name` and `campaign_name`), `campaign_unlinked` (a campaign of a priority category is not farmed until its publisher account is linked, with `campaign_name` and `category`), `reward_claimed`, `level_up`, `milestone_reached` (a channel points goal of a listed channel set to notify, with `channel`, `required` for the goal and `balance`), `points_spent`, `stream_online`, `stream_offline`, `watch_started`, `watch_stopped`, `session_expired` (the account was signed out), `login_completed` (a new account signed in), `login_refreshed` (an account already listed signed in again: its session was refreshed), `prediction_placed`, `prediction_won`, `prediction_lost`, `prediction_refunded` (a prediction's result), `chat_mention` (a chatter named the account, with `channel`, `chatter` and the message as `detail`), `paused`, `resumed`, `update_available`, `version_updated`, `error` |
+| `type` | The entry's kind in lowercase: `drop_claimed`, `campaign_finished`, `drop_ready` (a Drop waits to be claimed, on an account that does not claim its Drops by itself, with `drop_name`, `campaign_name` and `ends_at`, or `count` alone when several are ready at once; `reminder` is `true` for the single reminder sent 24 hours before the campaign ends), `campaign_ready` (the same, once per campaign when nothing is left to watch in it, when the miner is set to tell whole campaigns), `campaign_set_aside`, `campaign_retried`, `drop_unlinked` (a drop is done but its publisher account is not linked, so it waits for the link, with `drop_name` and `campaign_name`), `campaign_unlinked` (a campaign of a priority category is not farmed until its publisher account is linked, with `campaign_name` and `category`), `reward_claimed`, `level_up`, `milestone_reached` (a channel points goal of a listed channel set to notify, with `channel`, `required` for the goal and `balance`), `points_spent`, `stream_online`, `stream_offline`, `watch_started`, `watch_stopped`, `session_expired` (the account was signed out), `login_completed` (a new account signed in), `login_refreshed` (an account already listed signed in again: its session was refreshed), `prediction_placed`, `prediction_won`, `prediction_lost`, `prediction_refunded` (a prediction's result), `betting_stopped` (a channel's loss limit is reached: betting stops there), `chat_mention` (a chatter named the account, with `channel`, `chatter` and the message as `detail`), `paused`, `resumed`, `update_available`, `version_updated`, `error` |
 | `device_id` | The account's device, when it is shown in Home Assistant |
 | `account_id`, `account` | The account's Kick id and login |
 | `account_nickname` | The account's nickname in the app, when it has one |
@@ -148,8 +153,8 @@ actions:
 ```
 
 Each account device also offers device triggers for the main ones: Drop claimed, Drop
-campaign finished, challenge reward claimed, level reached, prediction won, prediction
-lost, account signed out and followed channel went live.
+ready to claim, Drop campaign finished, challenge reward claimed, level reached, prediction
+won, prediction lost, betting stopped, account signed out and followed channel went live.
 
 The event stream does not replay what happened while Home Assistant was disconnected from
 the miner: those entries are only in the miner's own journal.

@@ -40,13 +40,6 @@ impl FarmRowKind {
         matches!(self, Self::PriorityCategories)
     }
 
-    const fn enabled_by_default(self) -> bool {
-        // ! A campaign waiting for the game account to be linked is not farmed
-        // until the user links it (the « Drop waiting for account linking »
-        // alert still fires so they know to).
-        !matches!(self, Self::Unlinked)
-    }
-
     // ! The reward kind a row stands for, when it stands for one: their order
     // in the list picks a campaign's followed Drop, enabled or not.
     pub const fn benefit(self) -> Option<BenefitKind> {
@@ -67,6 +60,12 @@ pub struct FarmRow {
     // ! « Only my pinned campaigns »: the row takes only the pinned
     // campaigns. Always off on a row that is not `pinnable`.
     pub pinned_only: bool,
+    // ! « Only my priority categories », on the unlinked row alone: the campaigns of the priority
+    // categories pass, taken by that row at its place, and this one takes none of its own.
+    // `pinned_only` goes first where both are sent.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub priority_only: bool,
 }
 
 impl FarmRow {
@@ -75,7 +74,26 @@ impl FarmRow {
             kind,
             enabled,
             pinned_only: false,
+            priority_only: false,
         }
+    }
+
+    // ! A new account's row, on; the campaigns waiting for their publisher account to be linked are
+    // farmed for its priority categories alone.
+    pub const fn fresh(kind: FarmRowKind) -> Self {
+        Self {
+            priority_only: matches!(kind, FarmRowKind::Unlinked),
+            ..Self::new(kind, true)
+        }
+    }
+
+    pub const fn lets_priority_pass(&self) -> bool {
+        self.enabled && self.priority_only && !self.pinned_only
+    }
+
+    // ! Its switch on, and campaigns of its own.
+    pub const fn takes(&self) -> bool {
+        self.enabled && !self.lets_priority_pass()
     }
 }
 
@@ -121,10 +139,7 @@ pub struct FarmSettings {
 }
 
 pub fn default_farm_rows() -> Vec<FarmRow> {
-    FarmRowKind::ALL
-        .into_iter()
-        .map(|kind| FarmRow::new(kind, kind.enabled_by_default()))
-        .collect()
+    FarmRowKind::ALL.into_iter().map(FarmRow::fresh).collect()
 }
 
 impl Default for FarmSettings {
@@ -238,6 +253,14 @@ impl FarmSettings {
             .any(|row| row.pinned_only && !row.kind.pinnable())
         {
             return invalid("farm.rows.pinned_only");
+        }
+
+        if self
+            .rows
+            .iter()
+            .any(|row| row.priority_only && row.kind != FarmRowKind::Unlinked)
+        {
+            return invalid("farm.rows.priority_only");
         }
 
         for (name, list) in [

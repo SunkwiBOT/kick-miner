@@ -9,7 +9,7 @@ filters and each campaign's details. The list comes from [Kick Alerts](https://k
 every 2 minutes once you sign in to kick-alerts.com (see [Kick Alerts account](kick-alerts-account.md)).
 Every campaign shows its start and end dates, “From 12/16/26 to 12/23/26”, beside its time left.
 
-<img src="../media/en/drops-catalogue.avif" alt="Every campaign as a calendar, as cards, then a campaign's details">
+<a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/drops-catalogue.avif"><img src="../media/en/drops-catalogue.avif" alt="Every campaign as a calendar, as cards, then a campaign's details"></a>
 
 ## What to farm, in order
 
@@ -18,11 +18,20 @@ in-game items, emotes, linked categories and unlinked categories. Drag the rows 
 switch one off, or keep a row to your pinned campaigns: one not pinned then waits, even placed
 by hand, and says so, unless it is one of your priority categories. Campaigns placed by hand stay above every
 row; within a row, the soonest end or the fewest minutes left goes first. Every change saves at
-once, with “Apply to other accounts”. A new account farms every row but “Unlinked categories”.
+once, with “Apply to other accounts”. A new account farms every row, “Unlinked categories”
+for its priority categories only.
 
 With “Unlinked categories” off, a campaign whose publisher account is not linked is not farmed,
 unless you placed it yourself in the farming order; it says why, next to “Link the publisher
-account”.
+account”. On a new account, that row takes “Only my priority categories”: the campaigns of your
+priority categories are farmed even without a linked publisher account, in the “Priority categories”
+row, which must be on, and those of every other category are not. It can also take all of them, or
+only the pinned ones; switched off, it keeps the choice for later. An account added before
+version 1.2.0 keeps what it had. A Drop still not claimed is lost
+when its campaign ends if the publisher account is not linked by then.
+
+“In-game items” and “Emotes” take every campaign where one is still to earn, whatever rewards come
+before it.
 
 A campaign's progress is one bar, a stretch per reward as long as its minutes. Point at a stretch,
 tap it or reach it from the keyboard (Tab, then the arrows) for that reward: its picture, name and
@@ -31,12 +40,16 @@ finished but not claimable, why. The same bar shows on the Home page, on each ca
 farming order and above the rewards of the campaign an account farms; each Drop also says how many
 minutes are left to watch.
 
-<img src="../media/en/drops-order.avif" alt="The farming order, then “What to farm, in order”">
+<a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/drops-order.avif"><img src="../media/en/drops-order.avif" alt="The farming order, then “What to farm, in order”"></a>
 
 “Watch Drops on my channels for channel points” watches your own channels when their stream counts
 for the campaign. A campaign Kick does not credit for 30 minutes of real watching is set aside and
 tried again after 6 hours, after 1 hour when it ends within 24 hours, never after its end; the
-queue says why a campaign waits.
+queue says why a campaign waits. A campaign that is skipped shows in the queue too, dimmed, at the
+place it would have: “Skipped campaigns” opens the ones of that place. Its “Why?” says what keeps it out and names the setting that decides, with a button that opens it.
+Pin it from there when a row keeps it out, or farm again one you ignored. “Hide skipped campaigns”,
+above the queue, takes them all away, and this device remembers it. The account's **Overview** lists
+the first six campaigns to come the same way, with the skipped ones among them.
 
 ## Exclusions
 
@@ -45,7 +58,7 @@ channel points, and skip the campaigns that cannot finish in time. A campaign le
 exclusion holds it. On the channel points side, a channel streaming an excluded category, or whose
 live title holds an excluded word, is skipped for the next one.
 
-<img src="../media/en/exclusions.avif" alt="A category and a word excluded">
+<a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/exclusions.avif"><img src="../media/en/exclusions.avif" alt="A category and a word excluded"></a>
 
 ## Inventory
 
@@ -55,4 +68,4 @@ default; a reward whose category needs a Kick Connect link waits for it, with a 
 the Connect page. The refresh button reads Kick again, at most once a minute, and the page says
 when it was last read.
 
-<img src="../media/en/drops-inventory.avif" alt="The Kick inventory and its sections">
+<a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/drops-inventory.avif"><img src="../media/en/drops-inventory.avif" alt="The Kick inventory and its sections"></a>

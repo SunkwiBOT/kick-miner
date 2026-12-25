@@ -109,12 +109,12 @@ pub fn excluded_by(
 pub(super) fn exclusion(settings: &AccountSettings, campaign: &Campaign) -> Option<Refusal> {
     match excluded_by(settings, campaign, ExclusionSide::Drops) {
         Some(by) if by.list == ExclusionList::Ignored => Some(Refusal {
-            reason: LeftOutReason::Ignored,
             excluded_by: Some(by),
+            ..LeftOutReason::Ignored.into()
         }),
         Some(by) => Some(Refusal {
-            reason: LeftOutReason::Filtered,
             excluded_by: Some(by),
+            ..LeftOutReason::Filtered.into()
         }),
         None if !settings.farm.masters.drops => Some(LeftOutReason::MasterOff.into()),
         None => None,
@@ -244,18 +244,17 @@ pub(super) fn row_fit(
     // ! A reward's row follows « Only my pinned campaigns » of the row the campaign's link puts it
     // in; the categories the user chose take theirs, pinned or not.
     let reward = || link_row(settings, campaign).map_or(Ok(0), pinned_by);
-    let next_gives = |kind: BenefitKind| {
-        campaign
-            .next_drop(now, &input.ignored, &input.priority)
-            .is_some_and(|drop| drop.benefits.iter().any(|b| b.kind == Some(kind)))
-    };
 
     match row.kind {
         FarmRowKind::PriorityCategories => {
             priority_index(settings, campaign).map(|index| Ok(index as i64))
         }
-        FarmRowKind::InGameItems => next_gives(BenefitKind::InGameItem).then(reward),
-        FarmRowKind::Emotes => next_gives(BenefitKind::Emote).then(reward),
+        FarmRowKind::InGameItems => campaign
+            .leads_to(BenefitKind::InGameItem, now, &input.ignored)
+            .then(reward),
+        FarmRowKind::Emotes => campaign
+            .leads_to(BenefitKind::Emote, now, &input.ignored)
+            .then(reward),
         FarmRowKind::Linked => {
             (campaign.link_standing() != LinkStanding::NotLinked).then(|| pinned_by(row))
         }
@@ -277,12 +276,20 @@ fn link_row<'a>(settings: &'a AccountSettings, campaign: &Campaign) -> Option<&'
         FarmRowKind::Linked
     };
 
-    settings.farm.row(kind).filter(|row| row.enabled)
+    settings.farm.row(kind).filter(|row| row.takes())
 }
 
-// ! « Unlinked categories » is a filter, not only a row: off, for a campaign neither pinned nor placed by hand, or
-// on with « Only my pinned campaigns » for one not pinned, a campaign whose publisher account is not
-// linked is not farmed, whatever other row would take it.
+fn in_priority_row(settings: &AccountSettings, campaign: &Campaign) -> bool {
+    settings
+        .farm
+        .row(FarmRowKind::PriorityCategories)
+        .is_some_and(|row| row.enabled)
+        && priority_index(settings, campaign).is_some()
+}
+
+// ! « Unlinked categories » is a filter, not only a row. What it refuses is not farmed, whatever other
+// row would take it: a campaign whose publisher account is not linked and which is not pinned, nor
+// placed by hand, nor of a priority category it lets pass while it is off.
 fn unlinked_refusal(settings: &AccountSettings, campaign: &Campaign) -> Option<LeftOutReason> {
     if campaign.link_standing() != LinkStanding::NotLinked || settings.farm.pinned(&campaign.id) {
         return None;
@@ -290,10 +297,13 @@ fn unlinked_refusal(settings: &AccountSettings, campaign: &Campaign) -> Option<L
 
     let row = settings.farm.row(FarmRowKind::Unlinked)?;
 
-    if row.enabled {
+    if row.takes() {
         row.pinned_only.then_some(LeftOutReason::NotPinned)
     } else {
-        (!settings.farm.campaign_order.contains(&campaign.id)).then_some(LeftOutReason::NotLinked)
+        let passes = settings.farm.campaign_order.contains(&campaign.id)
+            || (row.lets_priority_pass() && in_priority_row(settings, campaign));
+
+        (!passes).then_some(LeftOutReason::NotLinked)
     }
 }
 
@@ -305,28 +315,38 @@ pub fn unlinked_off(settings: &AccountSettings, campaign: &Campaign) -> bool {
 
 // ! The refusal of `unlinked_refusal` keeps out; else the first enabled row taking the
 // campaign, with its position and the campaign's place within it; else the refusal of the first
-// enabled row meant for it, or `RowOff`. A pinned campaign no enabled row takes is farmed in the place
-// of its own row, though off.
+// enabled row meant for it, or `RowOff`. A refusal names its row, if one is meant for the campaign:
+// the one turned off, or the one taking only the pinned campaigns. A pinned campaign no enabled row
+// takes is farmed in the place of its own row, though off.
 pub fn row_of(
     input: &FarmInput<'_>,
     campaign: &Campaign,
     now: Timestamp,
-) -> Result<(QueueReason, usize, i64), LeftOutReason> {
+) -> Result<(QueueReason, usize, i64), Refusal> {
     let settings = input.settings;
+    let refused_by = |row: Option<FarmRowKind>, reason: LeftOutReason| Refusal {
+        row,
+        ..reason.into()
+    };
 
-    if let Some(refusal) = unlinked_refusal(settings, campaign) {
-        return Err(refusal);
+    if let Some(reason) = unlinked_refusal(settings, campaign) {
+        return Err(refused_by(Some(FarmRowKind::Unlinked), reason));
     }
 
     let pinned = settings.farm.pinned(&campaign.id);
     let mut by_pin = None;
     let mut refusal = None;
+    let mut row_off = None;
 
     for (position, row) in settings.farm.rows.iter().enumerate() {
-        if !row.enabled {
-            if let (true, None, Some(Ok(place))) =
-                (pinned, by_pin, row_fit(input, campaign, now, row))
-            {
+        if !row.takes() {
+            let fit = row_fit(input, campaign, now, row);
+
+            if fit.is_some() {
+                row_off.get_or_insert(row.kind);
+            }
+
+            if let (true, None, Some(Ok(place))) = (pinned, by_pin, fit) {
                 by_pin = Some((QueueReason::Pinned, position, place));
             }
 
@@ -335,12 +355,22 @@ pub fn row_of(
 
         match row_fit(input, campaign, now, row) {
             Some(Ok(place)) => return Ok((row.kind.into(), position, place)),
+            // ! A reward's row reads « Only my pinned campaigns » from the row the campaign's link
+            // puts it in.
             Some(Err(reason)) => {
-                refusal.get_or_insert(reason);
+                refusal.get_or_insert_with(|| {
+                    let asks = if row.pinned_only {
+                        Some(row)
+                    } else {
+                        link_row(settings, campaign)
+                    };
+
+                    refused_by(asks.map(|row| row.kind), reason)
+                });
             }
             None => {}
         }
     }
 
-    by_pin.ok_or(refusal.unwrap_or(LeftOutReason::RowOff))
+    by_pin.ok_or(refusal.unwrap_or(refused_by(row_off, LeftOutReason::RowOff)))
 }

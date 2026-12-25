@@ -1,7 +1,5 @@
-// ! The channel indices of `0..n`, ordered so that each one picked is as far
-// as possible from the ones already picked: the first channel, the last,
-// their middle, then the two remaining quarters, and so on by always
-// bisecting the widest still-open gap (the earliest gap on a tie).
+// ! The indices of `0..n` by bisection: both ends, then each time the middle of the widest gap left,
+// the earliest one on a tie.
 fn spread_sequence(n: usize) -> Vec<usize> {
     if n == 0 {
         return Vec::new();

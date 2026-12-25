@@ -25,3 +25,18 @@ export const PLATFORM_ERROR_MESSAGES: Record<
     t.error_kick_login_port_busy({ port: strong(CORE_LIMITS.kick_login_default_port) }),
   [ErrorApiMessage.KICK_LOGIN_PROTOCOL_TOO_NEW]: () => t.error_kick_login_protocol_too_new(),
 };
+
+// ! A part of the platform fails on its side, or it answers and says no.
+export const PLATFORM_FAILING = ErrorApiMessage.KICK_UNAVAILABLE;
+export const PLATFORM_REFUSING = ErrorApiMessage.KICK_REJECTED;
+
+// ! An account's problems that only signing it in again fixes: their notice has that button.
+export const PLATFORM_SIGN_IN_ERRORS: readonly ErrorApiMessage[] = [];
+
+export const PLATFORM_LOGGED_ERRORS: readonly ErrorApiMessage[] = [
+  PLATFORM_FAILING,
+  PLATFORM_REFUSING,
+  ErrorApiMessage.REQUEST_BLOCKED,
+  ErrorApiMessage.WATCH_SOCKET_BLOCKED,
+  ErrorApiMessage.WATCH_SOCKET_UNREACHABLE,
+];

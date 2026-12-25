@@ -3,6 +3,7 @@
   import { SvelteMap } from "svelte/reactivity";
   import { innerWidth } from "svelte/reactivity/window";
   import { Checkbox } from "$lib/components/ui/checkbox";
+  import { activeValue } from "../../../lib/accounts/predictions.utils";
   import { streamerView } from "../../../lib/accounts/streamer-view.utils";
   import type { AccountSnapshotType } from "../../../lib/bindings/AccountSnapshotType";
   import type { ChannelType } from "../../../lib/bindings/ChannelType";
@@ -24,6 +25,7 @@
   import { IconName } from "../../../lib/icons.constants";
   import { PictureKind } from "../../ui/picture.constants";
   import { ListSize } from "../../ui/virtual-list.constants";
+  import BettingStopped from "./BettingStopped.svelte";
   import StreamerRow from "./StreamerRow.svelte";
   import StreamerGoals from "./StreamerGoals.svelte";
   import MilestoneDialog from "./MilestoneDialog.svelte";
@@ -236,6 +238,7 @@
   {/snippet}
   {#snippet row(s)}
     {@const view = streamerView(account, s.login)}
+    {@const limit = activeValue(s.predictions, "loss_limit")}
     <div class="flex min-w-0 flex-1 flex-col gap-1.5">
       <StreamerRow
         {account}
@@ -253,6 +256,9 @@
         onedit={(milestone) => (editing = { login: s.login, milestone })}
         onremove={(milestone) => (removing = { login: s.login, milestone })}
       />
+      {#if view?.bet_loss?.stopped_at && s.predictions.enabled && limit !== null}
+        <BettingStopped accountId={account.id} login={s.login} lost={view.bet_loss.lost} {limit} />
+      {/if}
     </div>
   {/snippet}
   {#snippet actions(s)}
@@ -315,7 +321,7 @@
   text={removing
     ? t.confirm_remove_milestone_text({
         streamer: personMarker(0),
-        milestone: milestoneTitle(removing.milestone),
+        milestone: milestoneTitle(removing.milestone, removing.login),
       })
     : ""}
   people={removing
@@ -387,6 +393,6 @@
 
 {#snippet reservedLabel()}
   {#if reserved}
-    <p class="text-muted-foreground"><RichText text={reserved.hint} /></p>
+    <p class="px-3 py-2 text-muted-foreground"><RichText text={reserved.hint} /></p>
   {/if}
 {/snippet}

@@ -14,6 +14,7 @@ export const PLATFORM_EVENT_KIND_LABELS = {
   [EventKind.PREDICTION_PLACED]: () => t.event_kind_prediction_placed(),
   [EventKind.PREDICTION_SKIPPED]: () => t.event_kind_prediction_skipped(),
   [EventKind.PREDICTION_RESULT]: () => t.event_kind_prediction_result(),
+  [EventKind.BETTING_STOPPED]: () => t.event_kind_betting_stopped(),
   [EventKind.CHAT_MENTION]: () => t.event_kind_chat_mention(),
 };
 
@@ -47,10 +48,3 @@ export const PLATFORM_KIND_GROUP_LABELS = {
 export const PLATFORM_POINTS_REASONS: readonly string[] = [];
 
 export const platformEventIcon: (event: MinerEventType) => IconName | undefined = () => undefined;
-
-export type RedeemedRewardType = { url: string; color: string | undefined };
-
-// ! Kick's points buy no reward the miner redeems: no reward image.
-export const redeemedReward: (event: MinerEventType) => RedeemedRewardType | null = () => null;
-
-export const eventRewardPicture: (event: MinerEventType) => string | undefined = () => undefined;

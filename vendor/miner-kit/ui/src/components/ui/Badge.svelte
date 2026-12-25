@@ -17,7 +17,7 @@
   } from "./badge.constants";
   import { BadgeMeaning } from "../../lib/badge-meanings.constants";
   import { IconName } from "../../lib/icons.constants";
-  import { plainText } from "../../lib/text.utils";
+  import { richPlainText, type TextCategoryType } from "../../lib/text.utils";
 
   type BadgePropsType = {
     text: string;
@@ -27,6 +27,8 @@
     icon?: IconName;
     // ! Several hints are parts of one line (`Tip`).
     hint?: string | string[];
+    // ! What its text and its hint name with a picture, in order.
+    categories?: TextCategoryType[];
     size?: BadgeSize;
     // ! Squeezed below its text, it wraps onto more lines instead of scrolling: a list row whose
     // badge has a line of its own.
@@ -40,6 +42,7 @@
     meaning,
     icon,
     hint,
+    categories,
     size = BadgeSize.LABEL,
     wraps = false,
     class: className,
@@ -65,7 +68,7 @@
 
   const tip = $derived.by(() => {
     const hints = hint === undefined ? [] : [hint].flat().filter(Boolean);
-    const parts = overflow > 0 ? [plainText(text), ...hints] : hints;
+    const parts = overflow > 0 ? [richPlainText(text, [], [], categories ?? []), ...hints] : hints;
 
     return parts.length > 1 ? parts : parts[0];
   });
@@ -95,7 +98,7 @@
 {#snippet content()}
   {#if icon}<Icon name={icon} size={12} />{/if}
   {#if wraps}
-    <span class="min-w-0 leading-3.5"><RichText {text} /></span>
+    <span class="min-w-0 leading-3.5"><RichText {text} {categories} /></span>
   {:else}
     {@render scrolled()}
   {/if}
@@ -112,13 +115,14 @@
     >
       {#if widest}<LiveText live={{ text, widest }} class="justify-items-center" />{:else}<RichText
           {text}
+          {categories}
         />{/if}
     </span>
   </span>
 {/snippet}
 
 {#if tip}
-  <Tip text={tip}>
+  <Tip text={tip} {categories}>
     {#snippet children(props)}
       <BadgeRoot
         {...props}

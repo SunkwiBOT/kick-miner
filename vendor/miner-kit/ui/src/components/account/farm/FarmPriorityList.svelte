@@ -4,23 +4,33 @@
     moveFarmRow,
     setFarmRowOn,
     setFarmSwitch,
-    setFarmRowPinnedOnly,
+    setFarmRowChoice,
     setFarmSort,
   } from "../../../lib/accounts/farm-edits";
-  import { farmRowPaused, type FarmRowViewType } from "../../../lib/accounts/farm.utils";
-  import { campaignSwitches } from "../../../lib/accounts/farm-switches";
-  import { PLATFORM_FARM_ROWS } from "../../../platform/farm";
+  import {
+    farmRowPaused,
+    rowSwitches,
+    type FarmRowViewType,
+    farmChoiceLabel,
+    farmRowChoice,
+    FarmRowChoice,
+  } from "../../../lib/accounts/farm.utils";
+  import { campaignSwitches, openCampaignMaster } from "../../../lib/accounts/farm-switches";
+  import { PLATFORM_FARM_MASTERS, PLATFORM_FARM_ROWS } from "../../../platform/farm";
   import { PLATFORM_FARM_ROW_EXTRAS } from "../../../platform/farm-extras";
   import type { AccountSnapshotType } from "../../../lib/bindings/AccountSnapshotType";
   import type { FarmRowType } from "../../../lib/bindings/FarmRowType";
   import { FarmSort } from "../../../lib/bindings/FarmSort";
   import { number } from "../../../lib/format.utils";
   import { t } from "../../../lib/i18n/i18n.svelte";
-  import { strong } from "../../../lib/text.utils";
+  import { ACCOUNT_DROPS_TAB_PARAM, AccountDropsTab } from "../../../lib/state/routes.constants";
+  import { navigateTab } from "../../../lib/state/router";
+  import { Page } from "../../../lib/state/state.constants";
+  import { linkMarker, strong } from "../../../lib/text.utils";
   import { BadgeMeaning } from "../../../lib/badge-meanings.constants";
   import Badge from "../../ui/Badge.svelte";
   import BetaBadge from "../../ui/BetaBadge.svelte";
-  import Icon from "../../ui/Icon.svelte";
+  import OffNote from "../../ui/OffNote.svelte";
   import Panel from "../../ui/Panel.svelte";
   import RichText from "../../ui/RichText.svelte";
   import Select from "../../ui/Select.svelte";
@@ -54,9 +64,6 @@
   // ! A row every master it depends on stops is disabled whole, its switch too; its grip and
   // arrows still move it, and it keeps its own state for when a master comes back on.
   const paused = (view: FarmRowViewType): boolean => farmRowPaused(view, farm.masters);
-
-  const choiceLabel = (view: FarmRowViewType, pinnedOnly: boolean): string =>
-    view.pinned ? (pinnedOnly ? view.pinned.only() : view.pinned.all()) : "";
 </script>
 
 <Panel title={t.farm_order_title()} description={t.farm_order_hint()}>
@@ -65,10 +72,11 @@
   <div class="flex flex-col gap-3" data-farm-list={account.id}>
     <div class="flex flex-col divide-y rounded-lg border px-3" data-farm-masters>
       {#each campaignSwitches() as master (master.key)}
-        <div data-farm-master={master.key}>
+        <div data-farm-master={master.key} data-spotlight-item>
           <Setting
             title={master.label()}
             description={master.hint()}
+            descriptionLinks={master.links?.(account.id)}
             checked={master.on(account.settings)}
             disabled={false}
             onchange={(on) => void setFarmSwitch(account, master, on)}
@@ -84,9 +92,21 @@
       <span class="text-hint text-muted-foreground">
         <RichText
           text={t.farm_placed_hint({
-            order: strong(t.queue_title()),
+            order: linkMarker(0),
             count: strong(number(farm.campaign_order.length)),
           })}
+          links={[
+            {
+              label: t.queue_title(),
+              open: () =>
+                navigateTab(
+                  Page.ACCOUNT_DROPS,
+                  ACCOUNT_DROPS_TAB_PARAM,
+                  AccountDropsTab.ORDER,
+                  account.id,
+                ),
+            },
+          ]}
         />
       </span>
     </div>
@@ -110,82 +130,107 @@
       empty=""
       upLabel={t.common_up()}
       downLabel={t.common_down()}
+      icon={(row: FarmRowType) => ({
+        name: PLATFORM_FARM_ROWS[row.kind].icon,
+        muted: paused(PLATFORM_FARM_ROWS[row.kind]),
+      })}
       onreorder={(rows, moved) => void moveFarmRow(account, rows, moved)}
     >
       {#snippet row(row)}
         {@const view = PLATFORM_FARM_ROWS[row.kind]}
         {@const stopped = paused(view)}
         {@const unavailable = view.unavailable?.(account) ?? null}
-        <span
-          class={cn(
-            "flex size-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-link",
-            stopped && "opacity-50",
-          )}
-        >
-          <Icon name={view.icon} size={16} />
-        </span>
-        <div
-          class={cn(
-            "flex min-w-0 flex-1 flex-col gap-1",
-            stopped ? "opacity-50" : (!row.enabled || unavailable) && "opacity-70",
-          )}
-          inert={stopped}
-          data-farm-row={row.kind}
-          data-paused={stopped ? "" : undefined}
-        >
-          <span class="flex flex-wrap items-center gap-1.5 font-semibold">
-            {view.label()}
-            {#if view.beta}<BetaBadge />{/if}
-            <!-- ! Why the row is off, a sentence read whole: it wraps, never cut. -->
-            {#if unavailable}
-              <Badge text={unavailable} meaning={BadgeMeaning.OFF} icon={view.icon} wraps={true} />
-            {/if}
-          </span>
-          <span class="text-hint text-muted-foreground"><RichText text={view.hint()} /></span>
-          {#if view.detail}
+        <div class="flex min-w-0 flex-1 flex-col items-start gap-1.5">
+          <div
+            class={cn(
+              "flex w-full min-w-0 flex-col gap-1",
+              stopped ? "opacity-50" : (!row.enabled || unavailable) && "opacity-70",
+            )}
+            inert={stopped}
+            data-farm-row={row.kind}
+            data-paused={stopped ? "" : undefined}
+          >
+            <span class="flex flex-wrap items-center gap-1.5 font-semibold">
+              {view.label()}
+              {#if view.beta}<BetaBadge />{/if}
+              <!-- ! Why the row is off, a sentence read whole: it wraps, never cut. -->
+              {#if unavailable}
+                <Badge
+                  text={unavailable}
+                  meaning={BadgeMeaning.OFF}
+                  icon={view.icon}
+                  wraps={true}
+                />
+              {/if}
+            </span>
             <span class="text-hint text-muted-foreground">
-              <RichText text={view.detail(account)} />
+              <RichText text={view.hint()} links={view.links?.(account.id)} />
             </span>
-          {/if}
-          {#if PLATFORM_FARM_ROW_EXTRAS[row.kind]}
-            {@const Extra = PLATFORM_FARM_ROW_EXTRAS[row.kind]}
-            <Extra {account} />
-          {/if}
-          {#if view.goto}
-            <span class="self-start">
-              <TextButton
-                label={view.goto.label()}
-                icon={IconName.ARROW_RIGHT}
-                variant={ButtonVariant.OUTLINE}
-                size={ButtonSize.SM}
-                type={ButtonType.BUTTON}
-                disabled={false}
-                onclick={() => view.goto?.open(account)}
-              />
-            </span>
-          {/if}
-          {#if view.pinned}
-            {@const choice = view.pinned}
-            <span
-              class="flex flex-wrap items-center gap-2 pt-0.5 text-hint"
-              data-pinned-only={row.kind}
-            >
-              <Select
-                value={row.pinned_only ? "PINNED" : "ALL"}
-                label={t.farm_pinned_choice({ row: view.label() })}
-                align={MenuAlign.LEFT}
-                onchange={(value) =>
-                  void setFarmRowPinnedOnly(
-                    account,
-                    row.kind,
-                    value === "PINNED",
-                    choiceLabel(view, value === "PINNED"),
-                  )}
-                options={[
-                  { value: "ALL", label: choice.all() },
-                  { value: "PINNED", label: choice.only(), description: choice.onlyHint(farm) },
-                ]}
-              />
+            {#if view.detail}
+              <span class="text-hint text-muted-foreground">
+                <RichText text={view.detail(account)} />
+              </span>
+            {/if}
+            {#if PLATFORM_FARM_ROW_EXTRAS[row.kind]}
+              {@const Extra = PLATFORM_FARM_ROW_EXTRAS[row.kind]}
+              <Extra {account} />
+            {/if}
+            {#if view.goto}
+              <span class="self-start">
+                <TextButton
+                  label={view.goto.label()}
+                  icon={IconName.ARROW_RIGHT}
+                  variant={ButtonVariant.OUTLINE}
+                  size={ButtonSize.SM}
+                  type={ButtonType.BUTTON}
+                  disabled={false}
+                  onclick={() => view.goto?.open(account)}
+                />
+              </span>
+            {/if}
+            {#if view.pinned}
+              {@const choice = view.pinned}
+              <!-- ! Off, dimmed with its row, no more: what it keeps is there to be read. -->
+              <span
+                class="flex flex-wrap items-center gap-2 pt-0.5 text-hint"
+                inert={!row.enabled}
+                data-pinned-only={row.kind}
+              >
+                <Select
+                  value={farmRowChoice(row)}
+                  label={t.farm_pinned_choice({ row: view.label() })}
+                  align={MenuAlign.LEFT}
+                  onchange={(value) =>
+                    void setFarmRowChoice(account, row.kind, value, farmChoiceLabel(choice, value))}
+                  options={[
+                    { value: FarmRowChoice.ALL, label: choice.all() },
+                    ...(choice.priority
+                      ? [
+                          {
+                            value: FarmRowChoice.PRIORITY,
+                            label: choice.priority.label(),
+                            description: choice.priority.hint(),
+                          },
+                        ]
+                      : []),
+                    {
+                      value: FarmRowChoice.PINNED,
+                      label: choice.only(),
+                      description: choice.onlyHint(farm),
+                    },
+                  ]}
+                />
+              </span>
+            {/if}
+          </div>
+          {#if stopped}
+            <span class="flex max-w-full flex-col items-start gap-1.5" data-paused-by={row.kind}>
+              {#each rowSwitches(view, PLATFORM_FARM_MASTERS) as master (master.key)}
+                <OffNote
+                  setting={master.label()}
+                  onopen={() => openCampaignMaster(account.id, master.key)}
+                />
+              {/each}
             </span>
           {/if}
         </div>

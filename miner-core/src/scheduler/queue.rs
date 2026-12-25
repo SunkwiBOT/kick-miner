@@ -87,6 +87,15 @@ pub struct LeftOutCampaign {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub excluded_by: Option<ExcludedBy>,
+    // ! The row of « What to farm, in order » that keeps it out (`NotPinned`, `NotLinked`, `RowOff`);
+    // none when no row is meant for it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub row: Option<FarmRowKind>,
+    // ! Where the order would take it were it farmed: the place in the queue of the campaign it would
+    // come before, the queue's length for one after them all.
+    #[serde(default)]
+    pub position: usize,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]

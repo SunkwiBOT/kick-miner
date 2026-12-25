@@ -4,6 +4,7 @@
   import type { AccountSnapshotType } from "../lib/bindings/AccountSnapshotType";
   import type { SlotViewType } from "../lib/bindings/SlotViewType";
   import { campaignOwnArt, campaignSubtitle } from "../lib/catalogue/campaign.utils";
+  import { campaignArtShape } from "../lib/catalogue/campaign-picture.utils";
   import { accountEarning } from "../lib/accounts/account-state.utils";
   import { campaignOf } from "../lib/catalogue/catalogue.svelte";
   import { MINER_MEANINGS } from "../lib/events/events.constants";
@@ -27,7 +28,7 @@
   import TextLink from "./ui/TextLink.svelte";
   import Thumb from "./ui/Thumb.svelte";
   import { LinkSize } from "./ui/link.constants";
-  import { PictureKind, ThumbSize } from "./ui/picture.constants";
+  import { ThumbSize } from "./ui/picture.constants";
 
   // ! The Drop a slot farms, as the account's « Now » block shows it: its campaign (picture, name,
   // game, why it is farmed, dates), the stream earning it on the right edge, how long it has been
@@ -49,8 +50,7 @@
 {#snippet art()}
   <Thumb
     src={boxArt(c ? campaignOwnArt(c) : undefined, BoxArtSize.ACTIVITY)}
-    kind={PictureKind.BOX_ART}
-    size={ThumbSize.XL}
+    {...campaignArtShape(c, ThumbSize.XL)}
     fallback={{ name: c?.name ?? progress.category }}
   />
 {/snippet}
@@ -87,6 +87,10 @@
                 art={categoryArt(known.category.name, known.category.box_art_url)}
                 size={ThumbSize.XS}
               />
+            </span>
+          {:else if campaignSubtitle(known)}
+            <span class="text-xs text-muted-foreground" data-now-subtitle>
+              {campaignSubtitle(known)}
             </span>
           {/if}
         </span>

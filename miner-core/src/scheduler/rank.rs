@@ -2,7 +2,7 @@ use super::*;
 
 use jiff::Timestamp;
 
-use crate::config::{AccountSettings, FarmSort};
+use crate::config::{AccountSettings, FarmRowKind, FarmSort};
 use crate::domain::{BenefitKind, Campaign};
 
 // ! What one ranking reads, worked out once per plan: the settings, the
@@ -41,12 +41,13 @@ impl<'a> FarmInput<'a> {
     }
 }
 
-// ! Why a campaign is left out, with the exclusion that keeps it out when
-// one does.
+// ! Why a campaign is left out, with the exclusion or the row that keeps it
+// out when one does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Refusal {
     pub reason: LeftOutReason,
     pub excluded_by: Option<ExcludedBy>,
+    pub row: Option<FarmRowKind>,
 }
 
 impl From<LeftOutReason> for Refusal {
@@ -54,6 +55,7 @@ impl From<LeftOutReason> for Refusal {
         Self {
             reason,
             excluded_by: None,
+            row: None,
         }
     }
 }
@@ -116,13 +118,44 @@ pub(super) fn rank_key(
     let reward = reward_rank(input, campaign, now);
 
     match (by_hand, row_of(input, campaign, now)) {
-        (Some(_), Err(LeftOutReason::NotPinned)) => Err(LeftOutReason::NotPinned.into()),
+        (Some(_), Err(refusal)) if refusal.reason == LeftOutReason::NotPinned => Err(refusal),
         (Some(index), _) => Ok((QueueReason::Ordered, (0, index as i64, 0, 0))),
-        (None, Err(reason)) => Err(reason.into()),
+        (None, Err(refusal)) => Err(refusal),
         (None, Ok((reason, position, place))) => {
             Ok((reason, (1 + position as u8, place, sort, reward)))
         }
     }
+}
+
+// ! The place a campaign left out would have in the order, whatever keeps it out: among those placed
+// by hand, else in the first row meant for it, one that takes campaigns before one that does not.
+fn left_out_key(input: &FarmInput<'_>, campaign: &Campaign, now: Timestamp) -> RankKey {
+    let farm = &input.settings.farm;
+
+    if let Some(index) = farm.campaign_order.iter().position(|id| id == &campaign.id) {
+        return (0, index as i64, 0, 0);
+    }
+
+    let meant = |on: bool| {
+        farm.rows
+            .iter()
+            .enumerate()
+            .filter(|(_, row)| row.takes() == on)
+            .find_map(|(position, row)| {
+                row_fit(input, campaign, now, row).map(|fit| (position, fit.unwrap_or_default()))
+            })
+    };
+    let (position, place) = meant(true)
+        .or_else(|| meant(false))
+        .unwrap_or((farm.rows.len(), 0));
+    let ignored = &input.ignored;
+
+    (
+        1 + position as u8,
+        place,
+        sort_value(farm.sort, campaign, now, ignored),
+        reward_rank(input, campaign, now),
+    )
 }
 
 // ! Where the user's order puts a campaign: its tier (0 for the campaigns
@@ -148,15 +181,23 @@ pub(super) fn rank_standings<'a>(
     for campaign in campaigns.into_iter().filter(|c| c.ends_at > now) {
         match rank_key(input, campaign, now) {
             Ok((reason, key)) => ranked.push((campaign, reason, key)),
-            Err(refusal) => left_out.push(LeftOutCampaign {
-                campaign_id: campaign.id.clone(),
-                reason: refusal.reason,
-                excluded_by: refusal.excluded_by,
-            }),
+            Err(refusal) => left_out.push((campaign, refusal, left_out_key(input, campaign, now))),
         }
     }
 
     ranked.sort_by(|a, b| a.2.cmp(&b.2).then_with(|| a.0.id.cmp(&b.0.id)));
+    left_out.sort_by(|a, b| a.2.cmp(&b.2).then_with(|| a.0.id.cmp(&b.0.id)));
+
+    let left_out = left_out
+        .into_iter()
+        .map(|(campaign, refusal, key)| LeftOutCampaign {
+            campaign_id: campaign.id.clone(),
+            reason: refusal.reason,
+            excluded_by: refusal.excluded_by,
+            row: refusal.row,
+            position: ranked.partition_point(|(c, _, ahead)| (ahead, &c.id) < (&key, &campaign.id)),
+        })
+        .collect();
 
     let ranked = ranked
         .into_iter()

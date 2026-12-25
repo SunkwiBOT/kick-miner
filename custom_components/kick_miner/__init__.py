@@ -18,6 +18,7 @@ from .const import (
     MINER_MANUFACTURER,
     MINER_MODEL,
     READ_ONLY_TOKEN_ISSUE,
+    REPOSITORY_URL,
     login_required_issue_id,
     uses_discovery_token,
 )
@@ -76,10 +77,9 @@ async def async_unload_entry(hass: HomeAssistant, entry: KickMinerConfigEntry) -
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: KickMinerConfigEntry) -> None:
-    # ! This pinned Home Assistant version's `async_create_issue` has no
-    # `config_entry_id` to link an issue to its entry (added later, see
-    # `contributors.home-assistant.io/blog/2026/10/28/issue-registry-refresh/`):
-    # cleared by hand instead, so a removed entry's issues do not linger.
+    # ! Home Assistant 2026.10, the oldest version `hacs.json` allows, has no `config_entry_id`
+    # in `async_create_issue` to link an issue to its entry: cleared by hand, so a removed
+    # entry's issues do not linger.
     registry = ir.async_get(hass)
     login_required_prefix = f"login_required_{entry.entry_id}_"
     own_issue_ids = {
@@ -113,7 +113,7 @@ def _sync_read_only_issue(
         is_fixable=False,
         severity=ir.IssueSeverity.WARNING,
         translation_key=READ_ONLY_TOKEN_ISSUE,
-        learn_more_url="https://github.com/SunkwiBOT/kick-miner/blob/main/docs/HOME-ASSISTANT.md#connect-it-to-kick-miner",
+        learn_more_url=f"{REPOSITORY_URL}/blob/main/docs/HOME-ASSISTANT.md#connect-it-to-kick-miner",
     )
 
 

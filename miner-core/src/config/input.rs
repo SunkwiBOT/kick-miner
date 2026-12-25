@@ -102,7 +102,15 @@ strict_input!(ExclusionsInput => Exclusions {
     words: ListInput<ExcludedWordInput>,
 });
 
-strict_input!(PredictionSettingsInput => PredictionSettings {
+fn spoken<'de, D: Deserializer<'de>>(
+    deserializer: D,
+) -> std::result::Result<Option<Option<u32>>, D::Error> {
+    Option::deserialize(deserializer).map(Some)
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PredictionSettingsInput {
     enabled: bool,
     strategy: Strategy,
     percentage: u8,
@@ -115,6 +123,54 @@ strict_input!(PredictionSettingsInput => PredictionSettings {
     percentage_gap: u8,
     min_bettors: u32,
     filter: Option<BetFilter>,
+    filter_enabled: Option<bool>,
+    min_odds: Option<f64>,
+    min_odds_enabled: Option<bool>,
+    // ! Absent: the write does not speak of it. `null`: removed.
+    #[serde(default, deserialize_with = "spoken")]
+    loss_limit: Option<Option<u32>>,
+    loss_limit_enabled: Option<bool>,
+    min_elapsed_seconds: u32,
+    outcome_title: String,
+    title_filter: String,
+    rules: Vec<BetRule>,
+}
+
+impl From<PredictionSettingsInput> for PredictionSettings {
+    fn from(input: PredictionSettingsInput) -> Self {
+        Self {
+            enabled: input.enabled,
+            strategy: input.strategy,
+            percentage: input.percentage,
+            max_points: input.max_points,
+            min_points: input.min_points,
+            timing: input.timing,
+            delay_seconds: input.delay_seconds,
+            timing_percent: input.timing_percent,
+            stealth: input.stealth,
+            percentage_gap: input.percentage_gap,
+            min_bettors: input.min_bettors,
+            filter: input.filter,
+            filter_enabled: input.filter_enabled.unwrap_or(true),
+            min_odds: input.min_odds,
+            min_odds_enabled: input.min_odds_enabled.unwrap_or(true),
+            loss_limit: input.loss_limit.flatten(),
+            loss_limit_enabled: input.loss_limit_enabled.unwrap_or(true),
+            loss_limit_unsaid: input.loss_limit.is_none(),
+            loss_limit_switch_unsaid: input.loss_limit_enabled.is_none(),
+            min_elapsed_seconds: input.min_elapsed_seconds,
+            outcome_title: input.outcome_title,
+            title_filter: input.title_filter,
+            rules: input.rules,
+        }
+    }
+}
+
+strict_input!(VirtualStrategyInput => VirtualStrategy {
+    id: String,
+    name: String,
+    balance: u32,
+    predictions: PredictionSettingsInput,
 });
 
 strict_input!(StreamerSettingsInput => StreamerSettings {
@@ -122,6 +178,7 @@ strict_input!(StreamerSettingsInput => StreamerSettings {
     enabled: bool,
     predictions: PredictionSettingsInput,
     milestones: Vec<Milestone>,
+    virtual_strategies: ListInput<VirtualStrategyInput>,
 });
 
 strict_input!(FollowsSettingsInput => FollowsSettings {
@@ -146,6 +203,8 @@ strict_input!(ChannelPointsSettingsInput => ChannelPointsSettings {
     goal_priority: bool,
     subscriber_priority: bool,
     prediction_history: bool,
+    prediction_details: bool,
+    prediction_retention: Option<HistoryRetention>,
     follows: FollowsSettingsInput,
     follow_sync: FollowSyncSettingsInput,
 });
@@ -197,6 +256,7 @@ strict_input!(NotificationEventsInput => NotificationEvents {
     campaign_unlinked: bool,
     prediction_placed: bool,
     prediction_result: bool,
+    betting_stopped: bool,
     chat_mention: bool,
     stream_online: bool,
     stream_offline: bool,

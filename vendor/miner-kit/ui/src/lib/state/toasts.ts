@@ -3,9 +3,11 @@ import { toast as sonner } from "svelte-sonner";
 
 import { openCampaignLink as openCampaignLinkCommand, openUrl } from "../api/client";
 import { isTauri } from "../api/tauri";
-import { describeError } from "../errors/errors.utils";
+import type { ErrorApiMessage } from "../bindings/ErrorApiMessage";
+import { describeCode, isLogged, toApiError } from "../errors/errors.utils";
 import type { IconName } from "../icons.constants";
 import { t } from "../i18n/i18n.svelte";
+import { openErrorLogs } from "../journal/error-logs";
 import {
   strong,
   type TextCategoryType,
@@ -15,6 +17,8 @@ import {
 import {
   LINK_TOAST_KEY,
   LOCK_WARNING_TOAST_KEY,
+  PAGE_ICONS,
+  Page,
   TOAST_ACTION_DURATION_MS,
   TOAST_DURATION_MS,
   ToastKind,
@@ -95,6 +99,25 @@ export const toast = (kind: ToastKind, title: string, options: ToastOptionsType 
   });
 };
 
+// ! The way to what the miner wrote of a failure, when it wrote some.
+export const logsAction = (code: ErrorApiMessage): ToastActionType | undefined =>
+  isLogged(code)
+    ? {
+        label: t.error_see_logs(),
+        icon: PAGE_ICONS[Page.HISTORY],
+        run: () => openErrorLogs(null),
+      }
+    : undefined;
+
+export const failureToast = (e: unknown): void => {
+  const { code } = toApiError(e);
+
+  toast(ToastKind.ERROR, t.action_failed(), {
+    description: describeCode(code),
+    action: logsAction(code),
+  });
+};
+
 // ! Infinite duration, no auto-dismiss: only an interaction or the lock
 // itself (which clears every toast) ends it.
 export const showLockWarning = (deadline: number): void => {
@@ -130,7 +153,7 @@ export const openAndNotify = async (url: string, open: () => Promise<void>): Pro
   try {
     await open();
   } catch (e: unknown) {
-    toast(ToastKind.ERROR, t.action_failed(), { description: describeError(e) });
+    failureToast(e);
 
     return;
   }
@@ -150,7 +173,7 @@ export const openCampaignLink = async (
   try {
     host = await openCampaignLinkCommand(accountId, campaignId, url);
   } catch (e: unknown) {
-    toast(ToastKind.ERROR, t.action_failed(), { description: describeError(e) });
+    failureToast(e);
 
     return;
   }

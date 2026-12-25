@@ -5,7 +5,8 @@ import { ErrorApiMessage } from "../bindings/ErrorApiMessage";
 import { ForwardedHeader } from "../bindings/ForwardedHeader";
 import { t } from "../i18n/i18n.svelte";
 import { siteHost } from "../site-account/site.utils";
-import { PLATFORM_ERROR_MESSAGES } from "../../platform/errors";
+import { PLATFORM_ERROR_MESSAGES, PLATFORM_LOGGED_ERRORS } from "../../platform/errors";
+import { DATA_HOST } from "../../platform/platform.constants";
 import { code, strong } from "../text.utils";
 
 class ApiError extends Error {
@@ -48,6 +49,7 @@ type MessageType = (code: ErrorApiMessage) => string;
 // ! The codes every platform's core answers with; the platform's own come from `platform/errors`.
 const SHARED_MESSAGES = {
   [ErrorApiMessage.NETWORK_ERROR]: () => t.error_network(),
+  [ErrorApiMessage.DATA_BLOCKED]: () => t.error_data_blocked({ dataHost: code(DATA_HOST) }),
   [ErrorApiMessage.SESSION_EXPIRED]: () => t.error_session_expired(),
   [ErrorApiMessage.INVALID_RESPONSE]: () => t.error_invalid_response(),
   [ErrorApiMessage.STORAGE_ERROR]: () => t.error_storage(),
@@ -102,6 +104,25 @@ const MESSAGES: Record<ErrorApiMessage, MessageType> = {
   ...SHARED_MESSAGES,
   ...PLATFORM_ERROR_MESSAGES,
 };
+
+// ! The failures the miner writes in its technical logs, with more than their sentence here; what
+// it refuses on its own, and what never reached it, says all there is to know.
+const LOGGED_ERRORS: ReadonlySet<ErrorApiMessage> = new Set([
+  ErrorApiMessage.NETWORK_ERROR,
+  ErrorApiMessage.DATA_BLOCKED,
+  ErrorApiMessage.SESSION_EXPIRED,
+  ErrorApiMessage.INVALID_RESPONSE,
+  ErrorApiMessage.STORAGE_ERROR,
+  ErrorApiMessage.INVALID_VAULT,
+  ErrorApiMessage.NOTIFICATION_FAILED,
+  ErrorApiMessage.ACCOUNT_UNREACHABLE,
+  ErrorApiMessage.ACCOUNT_REFUSED,
+  ErrorApiMessage.UPDATE_INSTALL_FAILED,
+  ErrorApiMessage.OPEN_URL_FAILED,
+  ...PLATFORM_LOGGED_ERRORS,
+]);
+
+export const isLogged = (code: ErrorApiMessage): boolean => LOGGED_ERRORS.has(code);
 
 export const describeCode = (code: ErrorApiMessage): string => MESSAGES[code](code);
 

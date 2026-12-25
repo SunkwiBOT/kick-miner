@@ -3,8 +3,12 @@
   import { cn } from "$lib/utils";
   import type { DiscordEmbedFieldType } from "../../lib/bindings/DiscordEmbedFieldType";
   import type { NotificationPreviewType } from "../../lib/bindings/NotificationPreviewType";
-  import { discordSegments, previewImage } from "../../lib/notifications/preview.utils";
-  import { PREVIEW_ATTACHMENT_URL } from "../../lib/notifications/preview.constants";
+  import {
+    discordSegments,
+    mentionSegments,
+    previewImage,
+  } from "../../lib/notifications/preview.utils";
+  import { PREVIEW_AVATAR_URL } from "../../lib/notifications/preview.constants";
   import ExternalAnchor from "../ui/ExternalAnchor.svelte";
   import PreviewText from "./PreviewText.svelte";
   import {
@@ -21,9 +25,9 @@
   const embed = $derived(preview.discord);
   const thumbnail = $derived(previewImage(embed.thumbnail?.url));
   const image = $derived(previewImage(embed.image?.url));
-  const authorIcon = $derived(previewImage(embed.author?.icon_url));
-  const footerIcon = $derived(previewImage(embed.footer?.icon_url));
-  const avatar = $derived(previewImage(preview.avatar) ?? PREVIEW_ATTACHMENT_URL);
+  const authorIcon = $derived(previewImage(embed.author?.icon_url, PREVIEW_AVATAR_URL));
+  const footerIcon = $derived(previewImage(embed.footer?.icon_url, PREVIEW_AVATAR_URL));
+  const avatar = $derived(previewImage(preview.avatar, PREVIEW_AVATAR_URL) ?? PREVIEW_AVATAR_URL);
   const time = $derived(embed.timestamp ? previewTime(locale, embed.timestamp) : null);
   const rows = $derived(fieldRows(embed.fields));
 </script>
@@ -65,6 +69,11 @@ a copy of Discord draws names as Discord does (`data-brand-exempt`). -->
       </span>
       <time class="ms-1 text-xs text-[#949ba4]">{previewTime(locale, undefined)}</time>
     </div>
+    {#if preview.content}
+      <div class="text-base leading-[1.375rem] break-words">
+        <PreviewText segments={mentionSegments(preview.content)} linkClass="" />
+      </div>
+    {/if}
     <div
       class={cn(
         "mt-0.5 grid max-w-[520px] rounded-[4px] border-s-4 bg-[#2b2d31] py-2 ps-3 pe-4",

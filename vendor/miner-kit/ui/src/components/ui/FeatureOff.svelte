@@ -6,15 +6,21 @@
   import RichText from "./RichText.svelte";
   import TextButton from "./TextButton.svelte";
   import { ButtonSize, ButtonType, ButtonVariant } from "./button.constants";
+  import { t } from "../../lib/i18n/i18n.svelte";
   import { IconName } from "../../lib/icons.constants";
+  import type { TextLinkType } from "../../lib/text.utils";
 
-  // ! What the account's settings leave off, said where it would show, with the way to that setting.
+  // ! What the account's settings leave off, said where it would show, with the way to that setting;
+  // where one switch alone does it, its button turns that switch on.
   type FeatureOffPropsType = Omit<HTMLAttributes<HTMLDivElement>, "title"> & {
     icon: IconName;
     title: string;
     text: string;
+    // ! What its text names (`linkMarker`), in order: the way to each.
+    links?: TextLinkType[];
     action: string;
     onaction: () => void;
+    turnOn?: () => void;
     // ! One module among others (the overview's places) rather than a whole tab.
     compact?: boolean;
   };
@@ -23,8 +29,10 @@
     icon,
     title,
     text,
+    links,
     action,
     onaction,
+    turnOn,
     compact = false,
     class: className,
     ...rest
@@ -46,14 +54,16 @@
     <Icon name={icon} size={20} />
   </span>
   <strong class="text-base">{title}</strong>
-  <p class="max-w-[52ch] text-hint text-muted-foreground"><RichText {text} /></p>
+  <p class="max-w-[52ch] text-hint text-muted-foreground">
+    <RichText {text} {links} />
+  </p>
   <TextButton
-    label={action}
-    icon={IconName.SETTINGS}
+    label={turnOn ? t.common_turn_on() : action}
+    icon={turnOn ? IconName.CHECK : IconName.SETTINGS}
     variant={ButtonVariant.PRIMARY}
     size={compact ? ButtonSize.SM : ButtonSize.MD}
     type={ButtonType.BUTTON}
     disabled={false}
-    onclick={onaction}
+    onclick={turnOn ?? onaction}
   />
 </div>

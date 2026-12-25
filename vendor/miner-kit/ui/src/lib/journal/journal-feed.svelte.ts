@@ -1,7 +1,11 @@
 import { untrack } from "svelte";
 
-import { fetchHistory, fetchLogs, fetchRequests } from "../api/client";
+import { fetchHistory, fetchHistoryPredictions, fetchLogs, fetchRequests } from "../api/client";
+import type { ErrorApiMessage } from "../bindings/ErrorApiMessage";
+import type { HistoryPredictionsQueryType } from "../bindings/HistoryPredictionsQueryType";
 import type { HistoryQueryType } from "../bindings/HistoryQueryType";
+import type { JournalPredictionCursorType } from "../bindings/JournalPredictionCursorType";
+import type { JournalPredictionType } from "../bindings/JournalPredictionType";
 import type { LogLineType } from "../bindings/LogLineType";
 import type { LogsQueryType } from "../bindings/LogsQueryType";
 import type { MinerEventType } from "../bindings/MinerEventType";
@@ -12,7 +16,12 @@ import { REQUESTS_PAGE_SIZE } from "../requests/requests.constants";
 import { isOlder, nextCursor, type RequestCursorType } from "../requests/requests.utils";
 import { ActivityPace, startActivityTimer } from "../state/activity.svelte";
 import { app } from "../state/app.svelte";
-import { HISTORY_PAGE_SIZE, TECHNICAL_PAGE_SIZE, TECHNICAL_REFRESH_MS } from "./journal.constants";
+import {
+  HISTORY_PAGE_SIZE,
+  PREDICTIONS_REFRESH_MS,
+  TECHNICAL_PAGE_SIZE,
+  TECHNICAL_REFRESH_MS,
+} from "./journal.constants";
 import {
   eventEntry,
   type JournalEntryType,
@@ -20,8 +29,10 @@ import {
   type JournalSourceType,
   lineEntry,
   mergeEntries,
+  predictionEntry,
   requestEntry,
   sourceHorizon,
+  withoutToldSkips,
 } from "./journal.utils";
 
 // ! The server knows "errors only" but not its opposite: a page asked for its successful requests
@@ -31,6 +42,7 @@ export type RequestsAskType = { query: RequestsQueryType; succeededOnly: boolean
 // ! `null` leaves a source out: its filters keep nothing, or the technical logs are hidden.
 export type JournalQueriesType = {
   events: () => HistoryQueryType | null;
+  predictions: () => HistoryPredictionsQueryType | null;
   lines: () => LogsQueryType | null;
   requests: () => RequestsAskType | null;
 };
@@ -39,8 +51,9 @@ type FeedType = {
   items: unknown[];
   loading: boolean;
   loadingMore: boolean;
-  problem: string | null;
+  problem: ErrorApiMessage | null;
   hasMore: boolean;
+  refresh: () => Promise<void>;
   loadMore: () => Promise<void>;
 };
 
@@ -60,6 +73,27 @@ export class JournalFeed {
       return { items: page.events, next: page.next_before_id ?? null };
     },
     isOlder: (event, oldest) => event.id < oldest.id,
+  });
+
+  #predictions = new PagedFeed<
+    HistoryPredictionsQueryType,
+    JournalPredictionType,
+    JournalPredictionCursorType
+  >({
+    fetch: async (query, before) => {
+      const page = await fetchHistoryPredictions({
+        ...query,
+        ...before,
+        limit: HISTORY_PAGE_SIZE,
+      });
+
+      return { items: page.predictions, next: page.next ?? null };
+    },
+    isOlder: (prediction, oldest) => {
+      const after = Date.parse(prediction.ended_at) - Date.parse(oldest.ended_at);
+
+      return after < 0 || (after === 0 && prediction.row < oldest.row);
+    },
   });
 
   #lines = new PagedFeed<LogsQueryType, LogLineType, number>({
@@ -98,6 +132,12 @@ export class JournalFeed {
       sources.push({ feed, entries: feed.items.map(eventEntry), more: feed.hasMore });
     }
 
+    if (this.#queries.predictions()) {
+      const feed = this.#predictions;
+
+      sources.push({ feed, entries: feed.items.map(predictionEntry), more: feed.hasMore });
+    }
+
     if (this.#queries.lines()) {
       const feed = this.#lines;
 
@@ -113,17 +153,17 @@ export class JournalFeed {
     return sources;
   });
 
-  readonly entries: JournalEntryType[] = $derived(mergeEntries(this.#sources));
+  readonly entries: JournalEntryType[] = $derived(withoutToldSkips(mergeEntries(this.#sources)));
   readonly events: MinerEventType[] = $derived(this.#events.items);
   readonly loading = $derived(
     this.entries.length === 0 && this.#sources.some((source) => source.feed.loading),
   );
   readonly loadingMore = $derived(this.#sources.some((source) => source.feed.loadingMore));
   readonly hasMore = $derived(this.#sources.some((source) => source.feed.hasMore));
+  // ! Why a source that has nothing to show has nothing, the others shown or not. A refresh that
+  // fails over rows already read is a passing failure: the next one comes by itself.
   readonly problem = $derived(
-    this.entries.length === 0
-      ? (this.#sources.find((source) => source.feed.problem)?.feed.problem ?? null)
-      : null,
+    this.#sources.find(({ feed }) => feed.problem && feed.items.length === 0)?.feed.problem ?? null,
   );
 
   constructor(queries: JournalQueriesType) {
@@ -131,6 +171,7 @@ export class JournalFeed {
 
     // ! Keyed on the queries' text: a snapshot that rebuilds the same filters asks for nothing.
     const eventsKey = $derived(JSON.stringify(queries.events()));
+    const predictionsKey = $derived(JSON.stringify(queries.predictions()));
     const linesKey = $derived(JSON.stringify(queries.lines()));
     const requestsKey = $derived(JSON.stringify(queries.requests()));
 
@@ -156,6 +197,28 @@ export class JournalFeed {
             void this.#events.refresh();
           }
         });
+      }
+    });
+
+    $effect(() => {
+      const key = predictionsKey;
+      const query = untrack(queries.predictions);
+
+      if (query) {
+        void this.#predictions.show(query, key);
+      }
+    });
+
+    // ! No event tells the end of a prediction without a bet: it is read again now and then.
+    const listening = $derived(queries.predictions() !== null);
+
+    $effect(() => {
+      if (listening) {
+        return startActivityTimer(
+          PREDICTIONS_REFRESH_MS,
+          () => untrack(() => void this.#predictions.refresh()),
+          ActivityPace.REFRESH,
+        );
       }
     });
 
@@ -198,6 +261,14 @@ export class JournalFeed {
       }
     });
   }
+
+  retry = (): void => {
+    for (const { feed } of this.#sources) {
+      if (feed.problem) {
+        void feed.refresh();
+      }
+    }
+  };
 
   // ! The source that holds the list back: the one whose oldest entry is the newest.
   #holdingBack(): ActiveSourceType | undefined {

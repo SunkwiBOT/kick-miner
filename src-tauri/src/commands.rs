@@ -208,6 +208,16 @@ pub(super) async fn history(
 }
 
 #[tauri::command]
+pub(super) async fn history_predictions(
+    state: tauri::State<'_, AppState>,
+    query: HistoryPredictionsQuery,
+) -> Answer<JournalPredictionsPage> {
+    unlocked(&state).await?;
+
+    Ok(state.manager.history_predictions(&query).await?)
+}
+
+#[tauri::command]
 pub(super) async fn view_state(
     state: tauri::State<'_, AppState>,
 ) -> Answer<miner_kit::view_state::ViewState> {

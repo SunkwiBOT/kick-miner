@@ -9,8 +9,11 @@
   import { IconName } from "../../lib/icons.constants";
   import { siteHost, siteProfileUrl, siteStatsUrl } from "../../lib/site-account/site.utils";
   import { app } from "../../lib/state/app.svelte";
+  import { AccountSettingsSection } from "../../lib/state/routes.constants";
+  import { openSetting } from "../../lib/state/section-spy.svelte";
+  import { Page } from "../../lib/state/state.constants";
   import { run } from "../../lib/state/session";
-  import { strong } from "../../lib/text.utils";
+  import { linkMarker, strong } from "../../lib/text.utils";
   import { BadgeMeaning } from "../../lib/badge-meanings.constants";
   import Avatar from "../ui/Avatar.svelte";
   import Badge from "../ui/Badge.svelte";
@@ -67,6 +70,13 @@
   };
 
   const view = $derived(snapshot.site_account);
+  // ! Each account has its own switch: the link goes to the one last looked at.
+  const listed = $derived(
+    snapshot.accounts.find((account) => account.id === app.selectedAccount) ?? snapshot.accounts[0],
+  );
+
+  const openSync = (): void =>
+    openSetting(Page.ACCOUNT_SETTINGS, AccountSettingsSection.ACCOUNT, "sync_account", listed.id);
   const signedIn = $derived(isSignedIn(view.connection));
   const badge = $derived(connectionBadge(view.connection));
   const domain = $derived(strong(siteHost()));
@@ -159,7 +169,12 @@
     </FormField>
   </div>
   <p class="border-t pt-4 text-hint text-muted-foreground" data-account-sent>
-    <RichText text={t.settings_account_sent_hint({ setting: strong(t.account_sync_account()) })} />
+    <RichText
+      text={t.settings_account_sent_hint({
+        setting: listed ? linkMarker(0) : strong(t.account_sync_account()),
+      })}
+      links={[{ label: t.account_sync_account(), open: openSync, control: true }]}
+    />
   </p>
   <!-- ! Sent stats are deleted on the site only, never from the app: this opens the account's page there. -->
   <div class="flex flex-wrap items-center gap-3 border-t pt-4" data-account-manage>

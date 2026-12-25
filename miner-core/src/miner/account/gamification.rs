@@ -56,10 +56,7 @@ impl<T: KickApi> AccountMiner<T> {
                     .unwrap_or_else(|| challenge.name.clone());
                 let context = EventContext {
                     challenge_name: Some(challenge.name.clone()),
-                    reward: claim
-                        .card_url
-                        .clone()
-                        .or_else(|| claim.thumbnail_url.clone()),
+                    reward: claim.picture(),
                     reward_name: claim.reward_name.clone(),
                     rarity: claim.rarity.clone(),
                     ..EventContext::default()
@@ -79,9 +76,9 @@ impl<T: KickApi> AccountMiner<T> {
                 {
                     view.claimable = false;
                     view.claimed_at = Some(Timestamp::now());
+                    view.last_reward_image_url = claim.picture();
                     view.last_reward_name = claim.reward_name;
                     view.last_reward_rarity = claim.rarity;
-                    view.last_reward_image_url = claim.card_url.or(claim.thumbnail_url);
                 }
             }
             Err(error) => self.handle_error(error).await,

@@ -35,3 +35,16 @@
 .text-muted-foreground {
   --value-color: var(--foreground);
 }
+
+/* ! The platform's points icon beside an amount takes the tone of a button, a badge or a tinted text. */
+:is(
+  [data-slot="button"],
+  [data-slot="badge"],
+  [data-meaning],
+  [class*="text-success"],
+  [class*="text-warning"],
+  [class*="text-info"],
+  [class*="text-destructive"]
+) {
+  --points-icon-color: currentColor;
+}

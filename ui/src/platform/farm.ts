@@ -20,7 +20,7 @@ import { navigateTab } from "../lib/state/router";
 import { AccountDropsTab, ACCOUNT_DROPS_TAB_PARAM } from "../lib/state/routes.constants";
 import { Page } from "../lib/state/state.constants";
 import { showSpotlight } from "../lib/spotlight.svelte";
-import { strong } from "../lib/text.utils";
+import { linkMarker, strong } from "../lib/text.utils";
 import { maxWatchedChannelsParams } from "../lib/accounts/slots.utils";
 
 // ! No Steam library to check a priority category against.
@@ -37,7 +37,7 @@ const PINNED_LINKED: PinnedChoiceType = {
   onlyHint: (farm) => pinnedOnlyHint(farm, PLATFORM_FARM_ROWS),
 };
 
-// ! « Copy settings from another account », Drops side: what it farms and its exclusions.
+// ! « Copy from another account », Drops side: what it farms and its exclusions.
 export const copyFarmSettings = (
   settings: AccountSettingsType,
   copied: AccountSettingsType,
@@ -116,7 +116,14 @@ export const PLATFORM_FARM_ROWS: Record<FarmRowKind, FarmRowViewType> = {
     label: () => t.farm_row_unlinked(),
     hint: () => t.farm_row_unlinked_hint(),
     beta: false,
-    pinned: PINNED_CAMPAIGNS,
+    pinned: {
+      ...PINNED_CAMPAIGNS,
+      priority: {
+        label: () => t.farm_unlinked_priority_only(),
+        hint: () =>
+          t.farm_unlinked_priority_only_hint({ row: strong(t.farm_row_priority_categories()) }),
+      },
+    },
     setAsideByPins: false,
     master: "drops",
   },
@@ -141,8 +148,8 @@ export const PLATFORM_SLOTS_MODES = [
 // ! Every master switch off: the hint names each one.
 export const farmNothingHint = (): string =>
   t.overview_farm_nothing({
-    drops: strong(t.farm_master_drops()),
-    points: strong(t.farm_master_points()),
+    drops: linkMarker(0),
+    points: linkMarker(1),
   });
 
 // ! Every reason a campaign waits on Kick is a shared one.

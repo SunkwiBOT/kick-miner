@@ -1,9 +1,11 @@
 import type { AccountSnapshotType } from "../bindings/AccountSnapshotType";
 import type { AppInfoType } from "../bindings/AppInfoType";
-import type { EventCategory } from "../bindings/EventCategory";
-import type { EventKind } from "../bindings/EventKind";
+import { EventCategory } from "../bindings/EventCategory";
+import { EventKind } from "../bindings/EventKind";
 import { LogLevel } from "../bindings/LogLevel";
+import type { JournalPredictionType } from "../bindings/JournalPredictionType";
 import type { LogLineType } from "../bindings/LogLineType";
+import { MinerKind } from "../bindings/MinerKind";
 import type { MinerEventType } from "../bindings/MinerEventType";
 import type { RequestEntryType } from "../bindings/RequestEntryType";
 import type { RequestKind } from "../bindings/RequestKind";
@@ -11,6 +13,7 @@ import { RequestOutcome } from "../bindings/RequestOutcome";
 import { EVENT_MEANINGS } from "../events/events.constants";
 import { t } from "../i18n/i18n.svelte";
 import { csvText } from "../csv.utils";
+import { MINUTE_MS } from "../time/time.constants";
 import { formatReportClock, formatReportTime } from "../time/time.utils";
 import { BadgeMeaning } from "../badge-meanings.constants";
 import { JournalEntryKind, JournalExportView, REPORT_LEVEL_WIDTH } from "./journal.constants";
@@ -19,7 +22,12 @@ export type JournalRequestType = RequestEntryType<RequestKind>;
 
 // ! `ms` orders the list: a group of requests sits where its last one fell, `at` is when it began.
 export type JournalEntryType = { key: string; at: string; ms: number; level: LogLevel } & (
-  | { kind: JournalEntryKind.EVENT; event: MinerEventType }
+  | {
+      kind: JournalEntryKind.EVENT;
+      event: MinerEventType;
+      // ! A recorded prediction told as a « no bet » event, with its sides and result.
+      prediction?: JournalPredictionType;
+    }
   | { kind: JournalEntryKind.LINE; line: LogLineType }
   | { kind: JournalEntryKind.REQUEST; request: JournalRequestType }
 );
@@ -54,6 +62,33 @@ export const eventEntry = (event: MinerEventType): JournalEntryType => ({
   ms: Date.parse(event.at),
   level: eventLevel(event.kind),
   event,
+});
+
+export const predictionEntry = (prediction: JournalPredictionType): JournalEntryType => ({
+  kind: JournalEntryKind.EVENT,
+  key: `prediction-${prediction.account_id}-${prediction.id}`,
+  at: prediction.ended_at,
+  ms: Date.parse(prediction.ended_at),
+  level: eventLevel(EventKind.PREDICTION_SKIPPED),
+  prediction,
+  event: {
+    id: 0,
+    at: prediction.ended_at,
+    account_id: prediction.account_id,
+    account_login: prediction.account_login,
+    kind: EventKind.PREDICTION_SKIPPED,
+    category: EventCategory.POINTS,
+    title: "",
+    context: {
+      miner: MinerKind.POINTS,
+      channel: prediction.channel,
+      skip: prediction.skip,
+      balance: prediction.balance,
+      count: prediction.count,
+      required: prediction.required,
+    },
+    silent: true,
+  },
 });
 
 export const lineEntry = (line: LogLineType): JournalEntryType => ({
@@ -92,6 +127,52 @@ export const mergeEntries = (sources: JournalSourceType[]): JournalEntryType[] =
     .sort((a, b) => b.ms - a.ms);
 };
 
+// ! A « no bet » line of an older version names no prediction: it is the one's that was open when it
+// came. Must equal `CLOCK_SLACK_MS` of the core (`predictions/journal.rs`): this machine stamps the
+// line, the platform the prediction.
+const CLOCK_SLACK_MS = 5 * MINUTE_MS;
+
+const titleKey = (accountId: string, channel: string | undefined, title: string | undefined) =>
+  JSON.stringify([accountId, channel, title]);
+
+// ! A prediction's line tells why no bet went: its « no bet » event leaves as it comes. Asked of
+// the merged list, which holds every prediction ended since any event it shows.
+export const withoutToldSkips = (entries: JournalEntryType[]): JournalEntryType[] => {
+  const ids = new Set<string>();
+  const spans = new Map<string, { from: number; to: number }[]>();
+
+  for (const entry of entries) {
+    if (entry.kind === JournalEntryKind.EVENT && entry.prediction) {
+      const { id, account_id: accountId, channel, title, created_at: openedAt } = entry.prediction;
+      const key = titleKey(accountId, channel, title);
+      const span = { from: Date.parse(openedAt) - CLOCK_SLACK_MS, to: entry.ms + CLOCK_SLACK_MS };
+
+      ids.add(JSON.stringify([accountId, id]));
+      spans.set(key, [...(spans.get(key) ?? []), span]);
+    }
+  }
+
+  return ids.size === 0
+    ? entries
+    : entries.filter((entry) => {
+        if (
+          entry.kind !== JournalEntryKind.EVENT ||
+          entry.prediction ||
+          entry.event.kind !== EventKind.PREDICTION_SKIPPED
+        ) {
+          return true;
+        }
+
+        const { account_id: accountId, context, detail } = entry.event;
+
+        return context.prediction_id
+          ? !ids.has(JSON.stringify([accountId, context.prediction_id]))
+          : !spans
+              .get(titleKey(accountId, context.channel, detail))
+              ?.some(({ from, to }) => entry.ms >= from && entry.ms <= to);
+      });
+};
+
 const requestText = (request: JournalRequestType, zone: string): string => {
   const parts: string[] = [request.kind];
 
@@ -127,7 +208,7 @@ export type JournalReportType = {
   info: AppInfoType | null;
   zone: string;
   // ! The sentence an event reads in the list, as plain text.
-  eventText: (event: MinerEventType) => string;
+  eventText: (event: MinerEventType, prediction?: JournalPredictionType) => string;
 };
 
 const entryText = (
@@ -136,7 +217,7 @@ const entryText = (
 ): { login: string | undefined; text: string } => {
   switch (entry.kind) {
     case JournalEntryKind.EVENT:
-      return { login: entry.event.account_login, text: eventText(entry.event) };
+      return { login: entry.event.account_login, text: eventText(entry.event, entry.prediction) };
     case JournalEntryKind.LINE:
       return { login: entry.line.account, text: entry.line.text };
     case JournalEntryKind.REQUEST:
@@ -181,9 +262,9 @@ export type JournalExportContextType = JournalReportType & {
 export const LOG_SOURCE = "LOG";
 
 // ! Machine-friendly: stable codes beside the words the list shows, ids beside names, ISO dates.
-// `id` is the event's own id in the journal. Documented in docs/LOCAL-API.md.
+// `id` is the event's own id in the journal, or the platform's id of a prediction. Documented in docs/LOCAL-API.md.
 export type JournalEventRecordType = {
-  id: number;
+  id: number | string;
   date: string;
   accountId: string;
   accountLogin: string;
@@ -234,7 +315,7 @@ const eventRecord = (
   const owner = ownerOf(context.accounts, event.account_id, event.account_login);
 
   return {
-    id: event.id,
+    id: entry.prediction?.id ?? event.id,
     date: event.at,
     accountId: event.account_id,
     accountLogin: owner?.login ?? event.account_login,

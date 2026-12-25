@@ -18,8 +18,8 @@ mod webhook;
 pub use browser::BrowserNotice;
 pub use discord::{Embed, EmbedAuthor, EmbedField, EmbedFooter, EmbedMedia};
 pub use format::{
-    DropMilestones, Line, Mark, MilestoneStep, NotificationFormat, NotificationMode, Style,
-    TemplateProblem, Topic,
+    DropMilestones, Line, Mark, Mention, MilestoneStep, NotificationFormat, NotificationMode,
+    Style, TemplateProblem, Topic,
 };
 pub use images::ImageCache;
 pub use merge::Recent;
@@ -323,6 +323,8 @@ pub struct Notice {
     // `account_id`/`account_login`: only non-empty once merging combined
     // several notices that shared a `group_key`.
     pub merged: Vec<MergedAccount>,
+    // ! Whom the user's own line called before merging gave the notice its own sentence.
+    pub mentions: Vec<Mention>,
 }
 
 // ! A merged notice's own account, beyond its first (`Notice::account_id`):
@@ -362,6 +364,10 @@ pub struct NotificationPreview {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub avatar: Option<String>,
+    // ! The mentions Discord pings, above the embed.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub content: Option<String>,
     pub discord: Embed,
     pub telegram: TelegramMessage,
 }
@@ -871,6 +877,7 @@ impl<K: RequestKind> Notifier<K> {
             username: author.name,
             app_name: shared.app.name.to_owned(),
             avatar: author.avatar.filter(|url| url != shared.brand.logo_url),
+            content: discord::content(std::slice::from_ref(notice)),
             discord,
             telegram,
         }

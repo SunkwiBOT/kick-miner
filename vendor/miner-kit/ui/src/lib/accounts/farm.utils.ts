@@ -1,4 +1,5 @@
 import type { AccountSnapshotType } from "../bindings/AccountSnapshotType";
+import type { CampaignType } from "../bindings/CampaignType";
 import type { FarmMastersType } from "../bindings/FarmMastersType";
 import { FarmRowKind } from "../bindings/FarmRowKind";
 import type { FarmRowType } from "../bindings/FarmRowType";
@@ -7,7 +8,7 @@ import type { MinerKind } from "../bindings/MinerKind";
 import { listAll, orderSentence } from "../format.utils";
 import { t } from "../i18n/i18n.svelte";
 import type { IconName } from "../icons.constants";
-import { strong } from "../text.utils";
+import { strong, type TextLinkType } from "../text.utils";
 
 export type FarmMasterKey = keyof FarmMastersType;
 
@@ -16,12 +17,16 @@ export type PinnedChoiceType = {
   all: () => string;
   only: () => string;
   onlyHint: (farm: FarmSettingsType) => string;
+  // ! The unlinked row's third choice: the campaigns of the priority categories alone.
+  priority?: { label: () => string; hint: () => string };
 };
 
 export type FarmRowViewType = {
   icon: IconName;
   label: () => string;
   hint: () => string;
+  // ! What its hint names (`linkMarker`), for this account.
+  links?: (accountId: string) => TextLinkType[];
   beta: boolean;
   pinned: PinnedChoiceType | null;
   // ! It takes campaigns the user did not pin: « Only my pinned campaigns », once chosen, switches it
@@ -40,13 +45,45 @@ export type FarmRowViewType = {
   goto?: { label: () => string; open: (account: AccountSnapshotType) => void };
 };
 
-// ! `miner`: what the account's header and Home name this side by while it farms it.
+// ! `miner`: what the account's header and Home name this side by while it farms it. `takes`: the
+// campaigns this switch can keep from being farmed, any of them when unset.
 export type FarmMasterViewType = {
   key: FarmMasterKey;
   miner: MinerKind;
   label: () => string;
   hint: () => string;
+  links?: (accountId: string) => TextLinkType[];
+  takes?: (campaign: CampaignType) => boolean;
 };
+
+export enum FarmRowChoice {
+  ALL = "ALL",
+  PINNED = "PINNED",
+  PRIORITY = "PRIORITY",
+}
+
+export const farmRowChoice = (row: FarmRowType): FarmRowChoice => {
+  if (row.pinned_only) {
+    return FarmRowChoice.PINNED;
+  }
+
+  return row.priority_only ? FarmRowChoice.PRIORITY : FarmRowChoice.ALL;
+};
+
+export const farmChoiceLabel = (choice: PinnedChoiceType, value: FarmRowChoice): string => {
+  if (value === FarmRowChoice.PRIORITY) {
+    return choice.priority?.label() ?? "";
+  }
+
+  return value === FarmRowChoice.PINNED ? choice.only() : choice.all();
+};
+
+// ! The core's own rule (`FarmRow::lets_priority_pass`, `FarmRow::takes`): with « Only my priority
+// categories », the unlinked row is on and takes no campaign of its own.
+export const letsPriorityPass = (row: FarmRowType): boolean =>
+  row.enabled && farmRowChoice(row) === FarmRowChoice.PRIORITY;
+
+export const farmRowTakes = (row: FarmRowType): boolean => row.enabled && !letsPriorityPass(row);
 
 export const sameFarmRows = (a: FarmRowType[], b: FarmRowType[]): boolean =>
   a.length === b.length &&
@@ -54,19 +91,29 @@ export const sameFarmRows = (a: FarmRowType[], b: FarmRowType[]): boolean =>
     (row, index) =>
       row.kind === b[index].kind &&
       row.enabled === b[index].enabled &&
-      row.pinned_only === b[index].pinned_only,
+      row.pinned_only === b[index].pinned_only &&
+      Boolean(row.priority_only) === Boolean(b[index].priority_only),
   );
+
+const rowMasters = ({ master }: FarmRowViewType): readonly FarmMasterKey[] =>
+  master === null ? [] : typeof master === "string" ? [master] : master;
 
 // ! A row is paused when every master it depends on is off: a single-side row by its one master,
 // a row open to either side only once both are off.
 export const farmRowPaused = (view: FarmRowViewType, masters: FarmMastersType): boolean => {
-  if (view.master === null) {
-    return false;
-  }
+  const keys = rowMasters(view);
 
-  const keys: readonly FarmMasterKey[] = Array.isArray(view.master) ? view.master : [view.master];
+  return keys.length > 0 && keys.every((key) => !masters[key]);
+};
 
-  return keys.every((key) => !masters[key]);
+// ! The switches above the list a row depends on: every one of them is off while it is paused.
+export const rowSwitches = (
+  view: FarmRowViewType,
+  masters: readonly FarmMasterViewType[],
+): FarmMasterViewType[] => {
+  const keys = rowMasters(view);
+
+  return masters.filter(({ key }) => keys.includes(key));
 };
 
 const onlyPinned = (farm: FarmSettingsType): boolean =>
@@ -151,10 +198,10 @@ export const farmSummary = (
 ): string => {
   const { rows, masters } = account.settings.farm;
   const labels = rows
-    .filter(({ kind, enabled }) => {
-      const view = views[kind];
+    .filter((row) => {
+      const view = views[row.kind];
 
-      return enabled && !farmRowPaused(view, masters) && !view.unavailable?.(account);
+      return farmRowTakes(row) && !farmRowPaused(view, masters) && !view.unavailable?.(account);
     })
     .map(({ kind }) => views[kind].label());
 

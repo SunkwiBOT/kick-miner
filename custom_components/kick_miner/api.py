@@ -120,6 +120,13 @@ class AccountSettings(TypedDict):
     paused_until: NotRequired[str]
 
 
+class FailingRead(TypedDict):
+    read: str
+    since: str
+    tried_at: str
+    next_try_at: str
+
+
 class AccountSnapshot(TypedDict):
     id: str
     login: str
@@ -128,6 +135,7 @@ class AccountSnapshot(TypedDict):
     settings: AccountSettings
     status: str
     problem: NotRequired[str]
+    failing_read: NotRequired[FailingRead]
     slots: list[SlotView]
     queue: list[QueueItem]
     streamers: list[StreamerView]

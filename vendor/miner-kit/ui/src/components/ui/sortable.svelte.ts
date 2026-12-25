@@ -1,5 +1,6 @@
 import { tick } from "svelte";
 import { fromAction, type Attachment } from "svelte/attachments";
+import { createSubscriber } from "svelte/reactivity";
 import {
   SHADOW_ITEM_MARKER_PROPERTY_NAME,
   SOURCES,
@@ -20,6 +21,8 @@ import { holdTwoFingerScroll } from "./two-finger-scroll";
 export type SortableEntryType = { id: string; [SHADOW_ITEM_MARKER_PROPERTY_NAME]?: boolean };
 
 // ! `pinned`: an item the list holds but the user does not move, and no other item moves past it.
+// `aside`: one that has no place in the order: every other item moves past it, and no place, count
+// or saved order includes it.
 // `window`: the list draws only its rows near the view (`drawn`), the drag's library seeing those.
 type SortableSourceType<T> = {
   items: () => T[];
@@ -27,6 +30,7 @@ type SortableSourceType<T> = {
   name: (item: T) => string;
   onreorder: (items: T[], moved: T) => void;
   pinned: (item: T) => boolean;
+  aside?: (item: T) => boolean;
   window?: () => ListWindow;
 };
 
@@ -65,16 +69,16 @@ export class Sortable<T> {
   static #zones = 0;
   // ! The list the user last reached into: the library's announcements count its rows in the
   // whole list, not in the rows drawn.
-  static #reached: (() => { offset: number; count: number }) | null = null;
+  static #reached: ((position: number) => { position: number; count: number }) | null = null;
   // ! Its own type: an item lifted here never lands in another sortable on the page, such as the
   // Home's accounts behind a dialog's list.
   readonly #type = `sortable-${(Sortable.#zones += 1)}`;
   readonly #source: SortableSourceType<T>;
 
-  readonly keys = $derived.by(() => this.#source.items().map((item) => this.#source.key(item)));
   readonly #byKey = $derived.by(
     () => new Map(this.#source.items().map((item) => [this.#source.key(item), item])),
   );
+  readonly keys = $derived.by(() => [...this.#byKey.keys()].filter((id) => !this.#aside(id)));
 
   #order = $state<string[] | null>(null);
   // ! The order on screen: a move still on its way to `items` is already in it.
@@ -88,6 +92,30 @@ export class Sortable<T> {
     const known = order.filter((id) => this.#byKey.has(id));
 
     return [...known, ...this.keys.filter((id) => !known.includes(id))];
+  });
+  // ! `shown` with the items that have no place: each stays after all those it came after.
+  readonly lines = $derived.by(() => {
+    const all = [...this.#byKey.keys()];
+
+    if (!this.#order || all.length === this.keys.length) {
+      return all.length === this.keys.length ? this.shown : all;
+    }
+
+    const places = new Map(this.shown.map((id, index) => [id, index]));
+    const between: string[][] = Array.from({ length: this.shown.length + 1 }, () => []);
+    let place = 0;
+
+    for (const id of all) {
+      const own = places.get(id);
+
+      if (own === undefined) {
+        between[place].push(id);
+      } else {
+        place = Math.max(place, own + 1);
+      }
+    }
+
+    return [...between[0], ...this.shown.flatMap((id, index) => [id, ...between[index + 1]])];
   });
 
   #lifted = $state<SortableEntryType[] | null>(null);
@@ -103,7 +131,7 @@ export class Sortable<T> {
   #from: Map<string, DOMRect> | null = null;
   #slides: Animation[] = [];
   readonly entries = $derived.by((): SortableEntryType[] => {
-    const entries = this.#lifted ?? this.shown.map((id) => ({ id }));
+    const entries = this.#lifted ?? this.lines.map((id) => ({ id }));
     const before = this.#places;
 
     this.#places = new Map(entries.map((entry, index) => [entry.id, index]));
@@ -124,13 +152,46 @@ export class Sortable<T> {
     return span ? this.entries.slice(span.start, span.end) : this.entries;
   });
 
+  // ! Each entry's place among those that have one; for the others, that of the next one.
+  readonly #placed = $derived.by(() => {
+    const placed = new Map<string, number>();
+    let place = 0;
+
+    for (const entry of this.entries) {
+      placed.set(entry.id, place);
+
+      if (entry[SHADOW_ITEM_MARKER_PROPERTY_NAME] || !this.#aside(entry.id)) {
+        place += 1;
+      }
+    }
+
+    return placed;
+  });
+
   // ! Where the entries the library last received start, and how many it got.
   #offset = 0;
   #passed = 0;
-  readonly #place = (): { offset: number; count: number } => ({
-    offset: this.#offset,
-    count: this.count(),
+  // ! The library holds the items it moved itself: a move that changes nothing hands them back.
+  #handBack = (): void => {};
+  readonly #readAgain = createSubscriber((update) => {
+    this.#handBack = update;
   });
+  // ! The library's place among the drawn rows, as a place in the whole list: from the lifted
+  // item's own on, the rows without a place are stepped over.
+  readonly #place = (position: number): { position: number; count: number } => {
+    const lines = this.lines;
+    const from = this.#liftedId === null ? -1 : lines.indexOf(this.#liftedId);
+    let at = position - 1 + this.#offset;
+
+    while (at !== from && at >= 0 && at < lines.length && this.#aside(lines[at])) {
+      at += Math.sign(at - from);
+    }
+
+    return {
+      position: this.shown.indexOf(lines[at] ?? this.#liftedId) + 1,
+      count: this.count(),
+    };
+  };
 
   dragging = $state(false);
   flash = $state<string | null>(null);
@@ -258,24 +319,21 @@ export class Sortable<T> {
   }
 
   #pass(): SortableEntryType[] {
+    this.#readAgain();
+
     const drawn = this.drawn;
 
     this.#offset = this.start;
     this.#passed = drawn.length;
 
-    return drawn;
+    return [...drawn];
   }
 
-  // ! The library's place among the drawn rows, as a place in the whole list.
-  static #placed(place: { position: number; count: number }): {
+  static #told({ position, count }: { position: number; count: number }): {
     position: number;
     count: number;
   } {
-    const list = Sortable.#reached?.();
-
-    return list
-      ? { position: place.position + list.offset, count: list.count }
-      : { position: place.position, count: place.count };
+    return Sortable.#reached?.(position) ?? { position, count };
   }
 
   // ! The container whose direct children are the drawn entries, in their order.
@@ -284,15 +342,15 @@ export class Sortable<T> {
     this.#from = null;
     setAriaStrings({
       dragStarted: ({ itemLabel, ...place }) =>
-        t.reorder_grabbed({ name: itemLabel, ...Sortable.#placed(place) }),
+        t.reorder_grabbed({ name: itemLabel, ...Sortable.#told(place) }),
       movedToPosition: ({ itemLabel, ...place }) =>
-        t.reorder_position({ name: itemLabel, ...Sortable.#placed(place) }),
+        t.reorder_position({ name: itemLabel, ...Sortable.#told(place) }),
       movedToZoneEnd: ({ itemLabel, ...place }) =>
-        t.reorder_position({ name: itemLabel, ...Sortable.#placed(place) }),
+        t.reorder_position({ name: itemLabel, ...Sortable.#told(place) }),
       movedToZoneStart: ({ itemLabel, ...place }) =>
-        t.reorder_position({ name: itemLabel, ...Sortable.#placed(place) }),
+        t.reorder_position({ name: itemLabel, ...Sortable.#told(place) }),
       dropped: ({ itemLabel, ...place }) =>
-        t.reorder_dropped({ name: itemLabel, ...Sortable.#placed(place) }),
+        t.reorder_dropped({ name: itemLabel, ...Sortable.#told(place) }),
       zoneActiveInstruction: t.reorder_instructions(),
     });
     this.#zone(node);
@@ -350,7 +408,7 @@ export class Sortable<T> {
   // ! A windowed list brings the item's row into view itself, from where the row stands while it
   // still slides there; without one, the focused element scrolls the page.
   #reveal(id: string): Promise<void> {
-    return this.#source.window?.().reveal(this.shown.indexOf(id)) ?? Promise.resolve();
+    return this.#source.window?.().reveal(this.lines.indexOf(id)) ?? Promise.resolve();
   }
 
   itemOf(entry: SortableEntryType): T | undefined {
@@ -371,8 +429,18 @@ export class Sortable<T> {
     return item !== undefined && this.#source.pinned(item);
   }
 
+  #aside(id: string): boolean {
+    const item = this.#byKey.get(id);
+
+    return item !== undefined && (this.#source.aside?.(item) ?? false);
+  }
+
   count(): number {
     return this.shown.length;
+  }
+
+  placeOf(entry: SortableEntryType): number {
+    return this.#placed.get(entry.id) ?? 0;
   }
 
   // ! The lifted item's slot, and a moved item lighting up where it landed.
@@ -470,7 +538,7 @@ export class Sortable<T> {
     this.flash = moved;
     this.#announce(moved, next);
     this.#commit(next, moved);
-    void this.#source.window?.().reveal(next.indexOf(moved));
+    void this.#reveal(moved);
     await this.#until(next);
 
     if (this.#order === next && !this.numbering && !this.saving && !this.dragging) {
@@ -507,14 +575,16 @@ export class Sortable<T> {
     const id = String(info.id);
     const base = this.#lifted ? this.#liftStart : this.shown;
     const from = base.indexOf(id);
-    const next =
-      from < 0
-        ? null
-        : this.#moved(
-            base,
-            from,
-            this.#whole(items).findIndex((entry) => entry.id === id),
-          );
+    const whole = this.#whole(items);
+    const at = whole.findIndex((entry) => entry.id === id);
+    let to = whole.slice(0, at).filter((entry) => !this.#aside(entry.id)).length;
+
+    // ! One arrow is one place, whatever stands between two items.
+    if (info.source === SOURCES.KEYBOARD && to === from) {
+      to += Math.sign(at - this.lines.indexOf(id));
+    }
+
+    const next = from < 0 ? null : this.#moved(base, from, to);
 
     this.#lifted = null;
     this.#droppedAt = performance.now();
@@ -523,9 +593,14 @@ export class Sortable<T> {
       this.dragging = false;
     }
 
-    if (next) {
-      void this.#settle(next, id);
+    // ! Nothing moved: the row keeps the focus, and the next arrow still moves it.
+    if (!next) {
+      this.#handBack();
+
+      return;
     }
+
+    void this.#settle(next, id);
 
     if (info.source === SOURCES.KEYBOARD) {
       void this.focusGrip(id);

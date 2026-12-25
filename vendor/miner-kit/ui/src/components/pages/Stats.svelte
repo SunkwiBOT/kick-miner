@@ -5,7 +5,8 @@
   import { accountFilter, queryAccountIds } from "../../lib/accounts/account-filter.utils";
   import { fetchHistoryStats } from "../../lib/api/client";
   import { ensureChannels } from "../../lib/channels/channels.svelte";
-  import { describeError } from "../../lib/errors/errors.utils";
+  import type { ErrorApiMessage } from "../../lib/bindings/ErrorApiMessage";
+  import { toApiError } from "../../lib/errors/errors.utils";
   import { number, shortDuration } from "../../lib/format.utils";
   import { t } from "../../lib/i18n/i18n.svelte";
   import { IconName } from "../../lib/icons.constants";
@@ -17,7 +18,7 @@
   import { Skeleton } from "$lib/components/ui/skeleton";
   import AccountFilter from "../ui/AccountFilter.svelte";
   import FilterBar from "../ui/FilterBar.svelte";
-  import RetryButton from "../ui/RetryButton.svelte";
+  import FailedState from "../ui/FailedState.svelte";
   import EmptyState from "../ui/EmptyState.svelte";
   import PageBody from "../ui/PageBody.svelte";
   import PageHeader from "../ui/PageHeader.svelte";
@@ -51,7 +52,7 @@
   const selectedPeriod = $derived(openTab(STATS_PERIOD_PARAM, STATS_PERIODS, STATS_PERIODS[0]));
   let stats = $state<HistoryStatsResponseType | null>(null);
   let loading = $state(true);
-  let problem = $state<string | null>(null);
+  let problem = $state<ErrorApiMessage | null>(null);
   let attempt = $state(0);
 
   const accountIds = $derived(
@@ -93,7 +94,7 @@
       })
       .catch((e: unknown) => {
         if (requestGeneration === statsGeneration) {
-          problem = describeError(e);
+          problem = toApiError(e).code;
         }
       })
       .finally(() => {
@@ -267,9 +268,7 @@
       ]}
     />
   {:else if problem}
-    <EmptyState title={t.stats_load_failed()} text={problem} icon={IconName.ALERT}>
-      {#snippet action()}<RetryButton onclick={() => (attempt += 1)} />{/snippet}
-    </EmptyState>
+    <FailedState title={t.stats_load_failed()} code={problem} onretry={() => (attempt += 1)} />
   {:else if stats === null || empty}
     <EmptyState text={t.stats_empty()} icon={IconName.CHART} />
   {:else}

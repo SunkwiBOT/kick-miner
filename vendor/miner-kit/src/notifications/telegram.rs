@@ -7,7 +7,7 @@ use serde_json::{json, Value};
 use url::Url;
 
 use super::clip::{clip, clip_line, LineTarget};
-use super::format::{Line, Mark, Style};
+use super::format::{Line, Mark, Mention, Style};
 use super::{
     channel_name, retry_after_header, seconds, Answer, Context, Error, Layout, Notice, Result,
     Shared, TelegramSettings,
@@ -208,6 +208,11 @@ impl<K: RequestKind> LineTarget for TelegramLine<'_, K> {
             Some(url) if !code && !link => format!("<a href=\"{}\">{name}</a>", escape(&url)),
             _ => name,
         }
+    }
+
+    // ! Discord's alone: here it reads as typed.
+    fn mention(&self, mention: &Mention) -> String {
+        escape(&mention.to_string())
     }
 
     fn open<'a>(&self, mark: &'a Mark) -> Cow<'a, str> {

@@ -10,4 +10,6 @@ export enum Strategy {
   NUMBER2 = "NUMBER2",
   NUMBER3 = "NUMBER3",
   NUMBER4 = "NUMBER4",
+  OUTCOME_TITLE = "OUTCOME_TITLE",
+  RULES = "RULES",
 }

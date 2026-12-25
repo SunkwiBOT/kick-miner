@@ -1,20 +1,104 @@
 import { BetResult } from "../bindings/BetResult";
 import { EventKind } from "../bindings/EventKind";
 import type { PredictionExportQueryType } from "../bindings/PredictionExportQueryType";
+import type { HistoryPredictionsQueryType } from "../bindings/HistoryPredictionsQueryType";
+import type { HistoryPredictionsResponseType } from "../bindings/HistoryPredictionsResponseType";
+import type { JournalPredictionType } from "../bindings/JournalPredictionType";
+import { PredictionSkip } from "../bindings/PredictionSkip";
 import { Strategy } from "../bindings/Strategy";
+import { MINUTE_MS } from "../time/time.constants";
 import { inRange } from "./demo-time";
 import { demo, iso } from "./demo-state";
 
 // ! The demo's predictions are the journal's results of the accounts recording them, each given
 // two sides with made-up numbers, shaped like the core's export records.
+const recordingAccounts = () =>
+  demo.accounts.filter((account) => account.settings.channel_points.prediction_history);
+
+const UNBET: {
+  title: string;
+  minutesAgo: number;
+  skip?: PredictionSkip;
+  canceled?: boolean;
+  sides: [string, number][];
+}[] = [
+  {
+    title: "Will we win this round?",
+    minutesAgo: 38,
+    skip: PredictionSkip.PREDICTIONS_OFF,
+    sides: [
+      ["Yes", 42_300],
+      ["No", 14_100],
+    ],
+  },
+  {
+    title: "How many deaths before the boss?",
+    minutesAgo: 95,
+    skip: PredictionSkip.CLOSED_BEFORE_BET_TIME,
+    sides: [
+      ["0 to 3", 8_200],
+      ["4 to 9", 21_750],
+      ["10 or more", 11_050],
+    ],
+  },
+  {
+    title: "First try?",
+    minutesAgo: 160,
+    canceled: true,
+    sides: [
+      ["Yes", 5_400],
+      ["No", 1_350],
+    ],
+  },
+];
+
+const PREDICTIONS_START = Date.now();
+
+export const demoHistoryPredictions = (
+  query: HistoryPredictionsQueryType,
+): HistoryPredictionsResponseType => {
+  const beforeMs = query.before_at ? Date.parse(query.before_at) : Infinity;
+  const predictions = recordingAccounts()
+    .filter((account) => !query.account_ids || query.account_ids.includes(account.id))
+    .flatMap((account) =>
+      UNBET.flatMap((unbet, index): JournalPredictionType[] => {
+        const channels = account.settings.channel_points.streamers;
+        const channel = channels.at(index % Math.max(1, channels.length));
+
+        return channel
+          ? [
+              {
+                id: `demo-${account.id}-${index}`,
+                row: index,
+                account_id: account.id,
+                account_login: account.login,
+                channel: channel.login,
+                title: unbet.title,
+                created_at: iso(PREDICTIONS_START - (unbet.minutesAgo + 10) * MINUTE_MS),
+                ended_at: iso(PREDICTIONS_START - unbet.minutesAgo * MINUTE_MS),
+                canceled: unbet.canceled ?? false,
+                skip: unbet.skip,
+                outcomes: unbet.sides.map(([title, points], side) => ({
+                  title,
+                  points,
+                  users: Math.round(points / 180),
+                  winner: !unbet.canceled && side === 1,
+                })),
+              },
+            ]
+          : [];
+      }),
+    )
+    .filter((prediction) => Date.parse(prediction.ended_at) < beforeMs)
+    .sort((a, b) => Date.parse(b.ended_at) - Date.parse(a.ended_at));
+
+  return { predictions };
+};
+
 export const demoPredictions = (query: PredictionExportQueryType) => {
   const sinceMs = query.since ? Date.parse(query.since) : -Infinity;
   const untilMs = query.until ? Date.parse(query.until) : Infinity;
-  const recording = new Set(
-    demo.accounts
-      .filter((account) => account.settings.channel_points.prediction_history)
-      .map((account) => account.id),
-  );
+  const recording = new Set(recordingAccounts().map((account) => account.id));
 
   return demo.journal
     .filter(

@@ -47,26 +47,31 @@ pub async fn fetch_viewer_token(client: &KickClient, channel_id: u64) -> Result<
 // one in its `/stream/{id}/playback` and `/livestreams/{id}/viewer-count`
 // calls): with a random value Kick never credited a
 // minute, with this one a real browser's watch credits right away.
-async fn fetch_vod_id(client: &KickClient, slug: &str) -> Result<String> {
+async fn fetch_vod_id(client: &KickClient, slug: &str) -> Result<Option<String>> {
     let body = client
         .get(&format!("{WEB_ORIGIN}/api/v1/channels/{slug}/livestream"))
         .await?;
 
-    vod_id_from(&body).ok_or_else(|| Error::InvalidResponse("livestream id missing".into()))
+    vod_id_from(&body)
 }
 
-pub fn vod_id_from(body: &Value) -> Option<String> {
-    super::types::text(&unwrap_data(body)["livestream"]["id"])
+// ! None when the answer names no live, as once its stream has ended.
+pub fn vod_id_from(body: &Value) -> Result<Option<String>> {
+    let live = &unwrap_data(body)["livestream"];
+
+    if live.is_null() {
+        return Ok(None);
+    }
+
+    super::types::text(&live["id"])
+        .map(Some)
+        .ok_or_else(|| Error::InvalidResponse("livestream id missing".into()))
 }
 
-async fn open_session(
-    client: &KickClient,
-    channel_id: u64,
-    slug: &str,
-) -> Result<(Socket, String)> {
-    let vod_id = fetch_vod_id(client, slug).await?;
+async fn open_socket(client: &KickClient, channel_id: u64) -> Result<Socket> {
     let token = fetch_viewer_token(client, channel_id).await?;
-    let socket = client
+
+    client
         .http
         .connect_socket(
             &format!("{VIEWER_SOCKET_URL}?token={token}"),
@@ -74,9 +79,7 @@ async fn open_session(
             RequestKind::ViewerSocket,
             "viewer socket",
         )
-        .await?;
-
-    Ok((socket, vod_id))
+        .await
 }
 
 pub fn handshake_message(channel_id: u64) -> String {
@@ -206,10 +209,14 @@ pub fn next_backoff(failures: u32) -> Duration {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ViewerEvent {
-    Connected,
     // ! The watch time Kick credits for one tracking frame: the time since
     // the previous frame of the same connection, none for its first.
     TrackingSent(Duration),
+    // ! The live to watch could not be read, on the site's own data address: the socket's host
+    // was not even asked.
+    Unread(Error),
+    // ! That address answers, without a live to watch.
+    NoLive,
     // ! The session could not be opened, or dropped.
     Failed(Error),
     // ! The session could not be opened: the machine's resolver answers
@@ -353,16 +360,28 @@ pub async fn run(
     loop {
         let opened = tokio::select! { biased;
             () = cancel.cancelled() => return,
-            opened = open_session(&client, channel_id, &slug) => opened,
+            opened = async {
+                let vod_id = fetch_vod_id(&client, &slug)
+                    .await
+                    .map_err(ViewerEvent::Unread)?
+                    .ok_or(ViewerEvent::NoLive)?;
+                let socket = open_socket(&client, channel_id)
+                    .await
+                    .map_err(ViewerEvent::Failed)?;
+
+                Ok((socket, vod_id))
+            } => opened,
         };
 
         let (mut socket, vod_id) = match opened {
             Ok(opened) => opened,
-            Err(error) => {
-                let event = match dns_blocked(&client, &error).await {
-                    Some(address) => ViewerEvent::Blocked(address),
-                    None => ViewerEvent::Failed(error),
-                };
+            Err(mut event) => {
+                if let ViewerEvent::Failed(error) = &event {
+                    if let Some(address) = dns_blocked(&client, error).await {
+                        event = ViewerEvent::Blocked(address);
+                    }
+                }
+
                 let _ = events.send(event).await;
 
                 if !backoff(&cancel, &mut failures, None).await {
@@ -374,8 +393,6 @@ pub async fn run(
         };
 
         let connected_at = Instant::now();
-
-        let _ = events.send(ViewerEvent::Connected).await;
 
         let tracking_interval = settings.get(&client.http).await;
         let mut cadence = WatchCadence::new(Instant::now(), tracking_interval);

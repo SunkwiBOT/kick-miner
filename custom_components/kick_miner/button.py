@@ -20,7 +20,6 @@ PARALLEL_UPDATES = 1
 @dataclass(frozen=True, kw_only=True)
 class AccountButtonDescription(ButtonEntityDescription):
     press_fn: Callable[[KickMinerCoordinator, str], Coroutine[Any, Any, Any]]
-    exists_fn: Callable[[KickMinerCoordinator], bool] = lambda _: True
 
 
 ACCOUNT_BUTTONS: tuple[AccountButtonDescription, ...] = (
@@ -47,12 +46,8 @@ async def async_setup_entry(
     if not coordinator.can_control:
         return
 
-    descriptions = [
-        description for description in ACCOUNT_BUTTONS if description.exists_fn(coordinator)
-    ]
-
     def build(account: AccountSnapshot) -> Iterable[tuple[str, Callable[[], Entity]]]:
-        for description in descriptions:
+        for description in ACCOUNT_BUTTONS:
             yield description.key, partial(AccountButton, coordinator, account, description)
 
     add_account_entities(entry, async_add_entities, build)

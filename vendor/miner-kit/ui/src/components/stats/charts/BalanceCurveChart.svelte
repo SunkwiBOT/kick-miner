@@ -1,9 +1,9 @@
 <script lang="ts">
   import type { MinerEventType } from "../../../lib/bindings/MinerEventType";
-  import { type EventTextType, eventText } from "../../../lib/events/event-text.utils";
+  import { eventText } from "../../../lib/events/event-text.utils";
   import { number } from "../../../lib/format.utils";
   import { t } from "../../../lib/i18n/i18n.svelte";
-  import { strong } from "../../../lib/text.utils";
+  import { pointsText, strong, type SentenceType } from "../../../lib/text.utils";
   import { DAY_MS, MINUTE_MS } from "../../../lib/time/time.constants";
   import { formatClock, formatDayMonth, formatShortDateTime } from "../../../lib/time/time.utils";
   import { curveMarker } from "../curve-markers";
@@ -368,7 +368,7 @@
   };
 
   // ! The Journal's own sentence for the event; `channelShown` skips the streamer the curve already names.
-  const entryText = (event: MinerEventType): EventTextType =>
+  const entryText = (event: MinerEventType): SentenceType =>
     eventText(event, { channelShown: true, linked: false, gameShown: false });
 
   const clusterTone = (items: CurveMarkedEventType[]): string => {
@@ -531,7 +531,9 @@
         <p class="text-muted-foreground">{timeText(target)}</p>
         <p>
           <RichText
-            text={t.stats_curve_tooltip_balance({ points: strong(number(target.balance)) })}
+            text={t.stats_curve_tooltip_balance({
+              points: pointsText(number(target.balance), target.entries[0]?.event.context.channel),
+            })}
           />
         </p>
         <ul class="flex flex-col gap-1">

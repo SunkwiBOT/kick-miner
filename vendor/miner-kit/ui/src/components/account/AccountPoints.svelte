@@ -4,7 +4,7 @@
   import ConfirmDialog from "../ui/ConfirmDialog.svelte";
   import type { StreamerOption } from "../../lib/accounts/accounts.constants";
   import { placeOf } from "../../lib/accounts/changes.utils";
-  import { setFarmSwitch } from "../../lib/accounts/farm-edits";
+  import { setFarmSwitch, turnOnAlone } from "../../lib/accounts/farm-edits";
   import { POINTS_SWITCH, openPointsMaster } from "../../lib/accounts/farm-switches";
   import { maxWatchedChannelsParams } from "../../lib/accounts/slots.utils";
   import { viewingSummary } from "../../lib/points/viewing-order";
@@ -30,7 +30,7 @@
     AccountSettingsSection,
   } from "../../lib/state/routes.constants";
   import { openSettingsSection } from "../../lib/state/section-spy.svelte";
-  import { personMarker, strong, type TextPersonType } from "../../lib/text.utils";
+  import { linkMarker, personMarker, strong, type TextPersonType } from "../../lib/text.utils";
   import {
     type ChangeToastType,
     changedWhenSaved,
@@ -49,6 +49,7 @@
   import SelectionBar from "../ui/SelectionBar.svelte";
   import { liveSelection } from "../ui/selection.utils";
   import Setting from "../ui/Setting.svelte";
+  import SwitchedPart from "../ui/SwitchedPart.svelte";
   import TextButton from "../ui/TextButton.svelte";
   import { ButtonSize, ButtonType, ButtonVariant } from "../ui/button.constants";
   import { IconName } from "../../lib/icons.constants";
@@ -308,7 +309,7 @@
         disabled={false}
         onchange={(on) => void setFarmSwitch(account, POINTS_SWITCH, on)}
       />
-      {#if pointsOn}<FollowSync {account} />{/if}
+      <SwitchedPart on={pointsOn}><FollowSync {account} /></SwitchedPart>
     </div>
     {#if !pointsOn}
       {@render pointsOffMessage()}
@@ -372,22 +373,24 @@
             onclick={() => (adding = true)}
           />
         {/snippet}
-        <StreamerList
-          {account}
-          {channelOf}
-          {choosing}
-          {selected}
-          {found}
-          {query}
-          onsearch={showSearch}
-          onchoose={() => (choosingFor = account.id)}
-          onselect={select}
-          onreorder={reorder}
-          ontoggle={setEnabled}
-          onedit={(login) => (editing = login)}
-          onremove={(login) => (removing = login)}
-          {reserved}
-        />
+        <div data-channel-list>
+          <StreamerList
+            {account}
+            {channelOf}
+            {choosing}
+            {selected}
+            {found}
+            {query}
+            onsearch={showSearch}
+            onchoose={() => (choosingFor = account.id)}
+            onselect={select}
+            onreorder={reorder}
+            ontoggle={setEnabled}
+            onedit={(login) => (editing = login)}
+            onremove={(login) => (removing = login)}
+            {reserved}
+          />
+        </div>
       </Panel>
       {#if choosing}
         <SelectionBar
@@ -441,9 +444,11 @@
   <FeatureOff
     icon={PAGE_ICONS[Page.ACCOUNT_POINTS]}
     title={t.points_off_title()}
-    text={t.points_off_text({ setting: strong(POINTS_SWITCH.label()) })}
+    text={t.points_off_text({ setting: linkMarker(0) })}
+    links={[{ label: POINTS_SWITCH.label(), open: () => openPointsMaster(account.id) }]}
     action={t.farm_off_action()}
     onaction={() => openPointsMaster(account.id)}
+    turnOn={turnOnAlone(account, [POINTS_SWITCH])}
   />
 {/snippet}
 

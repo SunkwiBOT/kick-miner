@@ -1,7 +1,13 @@
 <script lang="ts">
   import { accountAlert } from "../../platform/accounts";
   import { PLATFORM_PLACES } from "../../platform/page-views";
-  import { farmsCampaigns, openCampaignMasters } from "../../lib/accounts/farm-switches";
+  import { turnOnAlone } from "../../lib/accounts/farm-edits";
+  import {
+    campaignSwitches,
+    farmsCampaigns,
+    masterLinks,
+    openCampaignMasters,
+  } from "../../lib/accounts/farm-switches";
   import AccountSaveBar from "./AccountSaveBar.svelte";
   import AccountInventory from "./AccountInventory.svelte";
   import { INVENTORY_TAB_PARAM, InventoryTab } from "../../lib/accounts/accounts.constants";
@@ -21,7 +27,6 @@
   import type { CampaignType } from "../../lib/bindings/CampaignType";
   import { campaignsOf } from "../../lib/catalogue/catalogue.svelte";
   import { t } from "../../lib/i18n/i18n.svelte";
-  import { app } from "../../lib/state/app.svelte";
   import { openFilter, openSearch, openTab, showTab } from "../../lib/state/router";
   import {
     AccountDropsTab,
@@ -35,14 +40,12 @@
   import { personMarker } from "../../lib/text.utils";
   import TextButton from "../ui/TextButton.svelte";
   import FeatureOff from "../ui/FeatureOff.svelte";
-  import Notice from "../ui/Notice.svelte";
+  import AccountAlertNotice from "./AccountAlertNotice.svelte";
   import PageBody from "../ui/PageBody.svelte";
   import Panel, { type PanelFoldType } from "../ui/Panel.svelte";
   import Segmented from "../ui/Segmented.svelte";
   import { ButtonSize, ButtonType, ButtonVariant } from "../ui/button.constants";
   import { IconName } from "../../lib/icons.constants";
-  import { NoticeTone } from "../ui/ui.constants";
-  import CopyFromDialog from "./CopyFromDialog.svelte";
   import DropsOrderTab from "./drops/DropsOrderTab.svelte";
   import ExclusionModules from "./exclusions/ExclusionModules.svelte";
   import FarmPriorityList from "./farm/FarmPriorityList.svelte";
@@ -88,7 +91,6 @@
     slugs: Object.fromEntries(KINDS.map((value) => [value, value])),
   };
 
-  const hasOthers = $derived((app.snapshot?.accounts.length ?? 0) > 1);
   const tab = $derived(openTab(TAB_PARAM, TABS, AccountDropsTab.ORDER));
   const platformTab = $derived(PLATFORM_ACCOUNT_DROPS_TABS.find((own) => own.value === tab));
   const kind = $derived(openTab(KIND_PARAM, KINDS, DROPS_KIND));
@@ -111,7 +113,10 @@
         (campaign) => !PLATFORM_CAMPAIGN_KINDS.some((own) => own.matches(campaign)),
       ).length,
       ...Object.fromEntries(
-        PLATFORM_CAMPAIGN_KINDS.map((own) => [own.value, campaigns.filter(own.matches).length]),
+        PLATFORM_CAMPAIGN_KINDS.map(({ value, matches, own }) => [
+          value,
+          own ? own.count(account) : campaigns.filter(matches).length,
+        ]),
       ),
     };
   });
@@ -127,7 +132,6 @@
 
   const alert = $derived(accountAlert(account));
   const shownGroups = $derived(visibleGroups(groups, query, hidden));
-  let copying = $state(false);
 
   // ! A finished campaign has no group of its own (`accountCampaigns`): this line always points
   // to the Inventory, and to the Collection too wherever the platform carries one.
@@ -174,7 +178,7 @@
   const sharedCounts = $derived<Record<AccountDropsTab, number | undefined>>({
     [AccountDropsTab.ORDER]: farmOrder(account).length,
     [AccountDropsTab.RULES]: undefined,
-    [AccountDropsTab.CAMPAIGNS]: groupsCount(shownGroups),
+    [AccountDropsTab.CAMPAIGNS]: platformKind?.own?.count(account) ?? groupsCount(shownGroups),
     [AccountDropsTab.INVENTORY]: undefined,
     [AccountDropsTab.PRIORITIES_EXCLUSIONS]:
       account.settings.farm.priority_categories.length +
@@ -245,22 +249,9 @@
 
 <PageBody>
   {#if alert}
-    <Notice tone={NoticeTone.DANGER} text={alert} />
+    <AccountAlertNotice {account} {alert} />
   {/if}
-  <div class="flex flex-wrap items-center justify-between gap-3">
-    <Segmented value={tab} label={t.drops_tabs_label()} onchange={choose} options={tabOptions} />
-    <TextButton
-      label={t.copy_drops_from_account()}
-      class="h-auto min-h-8 max-w-full py-1.5 whitespace-normal"
-      icon={IconName.COPY}
-      variant={ButtonVariant.OUTLINE}
-      size={ButtonSize.MD}
-      type={ButtonType.BUTTON}
-      disabled={false}
-      reason={hasOthers ? undefined : t.import_no_account()}
-      onclick={() => (copying = true)}
-    />
-  </div>
+  <Segmented value={tab} label={t.drops_tabs_label()} onchange={choose} options={tabOptions} />
 
   {#if dropsOff}
     {@render dropsOffMessage()}
@@ -304,46 +295,53 @@
           ]}
         />
       {/if}
-      <Segmented
-        value={group}
-        label={t.rewards_groups_label()}
-        onchange={(next) => showTab(CAMPAIGN_GROUP_PARAM, next)}
-        options={groupOptions(shownGroups)}
-      />
+      {#if !platformKind?.own}
+        <Segmented
+          value={group}
+          label={t.rewards_groups_label()}
+          onchange={(next) => showTab(CAMPAIGN_GROUP_PARAM, next)}
+          options={groupOptions(shownGroups)}
+        />
+      {/if}
     </div>
-    <div class="flex flex-wrap items-center gap-x-3 gap-y-2" data-finished-campaigns>
-      <p class="text-sm text-muted-foreground">{t.rewards_finished_hint()}</p>
-      <TextButton
-        label={t.nav_account_inventory()}
-        icon={PLATFORM_INVENTORY_ICON}
-        variant={ButtonVariant.OUTLINE}
-        size={ButtonSize.SM}
-        type={ButtonType.BUTTON}
-        disabled={false}
-        onclick={openInventoryClaimed}
-      />
-      {#if PLATFORM_FINISHED_LINK}
-        {@const finishedLink = PLATFORM_FINISHED_LINK}
+    {#if platformKind?.own}
+      {@const PlatformCampaigns = platformKind.own.component}
+      <PlatformCampaigns {account} />
+    {:else}
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-2" data-finished-campaigns>
+        <p class="text-sm text-muted-foreground">{t.rewards_finished_hint()}</p>
         <TextButton
-          label={finishedLink.label()}
-          icon={finishedLink.icon}
+          label={t.nav_account_inventory()}
+          icon={PLATFORM_INVENTORY_ICON}
           variant={ButtonVariant.OUTLINE}
           size={ButtonSize.SM}
           type={ButtonType.BUTTON}
           disabled={false}
-          onclick={() => showTab(TAB_PARAM, finishedLink.value)}
+          onclick={openInventoryClaimed}
         />
-      {/if}
-    </div>
-    <RewardsTab
-      {account}
-      {group}
-      entries={groups[group]}
-      icon={platformKind?.icon ?? IconName.GIFT}
-      {query}
-      {hidden}
-      onopen={openCampaign}
-    />
+        {#if PLATFORM_FINISHED_LINK}
+          {@const finishedLink = PLATFORM_FINISHED_LINK}
+          <TextButton
+            label={finishedLink.label()}
+            icon={finishedLink.icon}
+            variant={ButtonVariant.OUTLINE}
+            size={ButtonSize.SM}
+            type={ButtonType.BUTTON}
+            disabled={false}
+            onclick={() => showTab(TAB_PARAM, finishedLink.value)}
+          />
+        {/if}
+      </div>
+      <RewardsTab
+        {account}
+        {group}
+        entries={groups[group]}
+        icon={platformKind?.icon ?? IconName.GIFT}
+        {query}
+        {hidden}
+        onopen={openCampaign}
+      />
+    {/if}
   {:else if tab === AccountDropsTab.INVENTORY}
     <AccountInventory {account} />
   {:else if tab === AccountDropsTab.PRIORITIES_EXCLUSIONS}
@@ -377,9 +375,9 @@
     icon={PAGE_ICONS[Page.ACCOUNT_DROPS]}
     title={t.drops_off_title()}
     text={PLATFORM_PLACES.farmOff()}
+    links={masterLinks(account.id)}
     action={t.farm_off_action()}
     onaction={() => openCampaignMasters(account.id)}
+    turnOn={turnOnAlone(account, campaignSwitches())}
   />
 {/snippet}
-
-<CopyFromDialog open={copying} {account} onclose={() => (copying = false)} />

@@ -9,7 +9,7 @@
           "api_token": "Token"
         },
         "data_description": {
-          "url": "The address of the Kick Miner dashboard, for example `http://192.168.1.20:8080`. For the Home Assistant app, use the hostname shown on the app's page instead of the IP, for example `http://homeassistant.local:8080`.",
+          "url": "The address of the Kick Miner dashboard, for example `http://192.168.1.20:8080`. For the Home Assistant app, use the hostname shown on the app's page instead of the IP, for example `http://abcd1234-kick-miner:8080`.",
           "api_token": "The local API token, starting with `{token_prefix}`. Kick Miner shows it once, when you create it."
         }
       },
@@ -51,9 +51,7 @@
       "local_api_disabled": "Kick Miner's local API is turned off: turn it on in Kick Miner's App settings › Security & proxy › Local API."
     },
     "abort": {
-      "already_configured": "This Kick Miner is already set up.",
-      "reauth_successful": "The new token works.",
-      "reconfigure_successful": "The connection was updated."
+      "already_configured": "This Kick Miner is already set up."
     }
   },
   "options": {
@@ -80,7 +78,42 @@
         "name": "App lock"
       },
       "problem": {
-        "name": "Problem"
+        "name": "Problem",
+        "state_attributes": {
+          "code": {
+            "name": "Cause",
+            "state": {
+              "session_expired": "Signed out, sign in again",
+              "invalid_proxy": "The proxy is not valid",
+              "proxy_unreadable": "The proxy cannot be read, type it again",
+              "network_error": "Kick cannot be reached, check the connection or the proxy",
+              "data_blocked": "The network blocks the address Kick gives its data from, a VPN or a proxy solves it",
+              "kick_unavailable": "Kick has a problem on its side, you have nothing to do",
+              "kick_rejected": "Kick refuses to answer",
+              "invalid_response": "The answers from Kick cannot be understood",
+              "request_blocked": "Kick blocks the requests of this account",
+              "watch_socket_blocked": "The DNS or an ad blocker stops everything from being credited",
+              "watch_socket_unreachable": "The address that counts watched time cannot be reached"
+            }
+          },
+          "reading": {
+            "name": "What does not answer",
+            "state": {
+              "session": "The sign-in check",
+              "inventory": "The Drops inventory",
+              "channels": "The list of live channels"
+            }
+          },
+          "since": {
+            "name": "Since"
+          },
+          "last_try": {
+            "name": "Last try"
+          },
+          "next_try": {
+            "name": "Next try"
+          }
+        }
       }
     },
     "button": {
@@ -272,6 +305,7 @@
       "level_up": "Level reached",
       "prediction_won": "Prediction won",
       "prediction_lost": "Prediction lost",
+      "betting_stopped": "Betting stopped",
       "session_expired": "Account signed out",
       "stream_online": "Followed channel went live"
     }

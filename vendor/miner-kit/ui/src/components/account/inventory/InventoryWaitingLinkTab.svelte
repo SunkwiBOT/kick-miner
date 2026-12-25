@@ -1,5 +1,7 @@
 <script lang="ts">
+  import { accountUnread } from "../../../lib/accounts/places.utils";
   import type { AccountSnapshotType } from "../../../lib/bindings/AccountSnapshotType";
+  import { PLATFORM_PLACES } from "../../../platform/page-views";
   import type { CampaignType } from "../../../lib/bindings/CampaignType";
   import type { RewardType } from "../../../lib/catalogue/campaign.utils";
   import { refreshWhenBack } from "../../../lib/accounts/refresh.utils";
@@ -33,7 +35,9 @@
   description={t.badge_hint_not_linked()}
 >
   {#if waitingLink.length === 0}
-    <EmptyState text={t.inventory_empty_waiting_link()} />
+    <EmptyState
+      text={accountUnread(account, PLATFORM_PLACES) ?? t.inventory_empty_waiting_link()}
+    />
   {:else}
     <List>
       {#each waitingLink as item (item.drop.id)}

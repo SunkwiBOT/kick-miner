@@ -22,6 +22,8 @@
   </span>
   <span class="flex flex-col text-sm leading-5">
     <span class="font-semibold">{view.text}</span>
-    <span class="text-muted-foreground"><RichText text={view.hint} links={view.links} /></span>
+    <span class="text-muted-foreground">
+      <RichText text={view.hint} links={view.links} categories={view.categories} />
+    </span>
   </span>
 </li>

@@ -20,9 +20,12 @@
     kind: PictureKind;
     size: S;
     fallback: S extends ThumbSize.INLINE | ThumbSize.COVER ? { name: string } : PictureFallbackType;
+    // ! What the picture stands on: the platform's default reward image is white and only reads on
+    // the channel's colour.
+    color?: string;
   };
 
-  let { src, kind, size, fallback }: ThumbPropsType = $props();
+  let { src, kind, size, fallback, color }: ThumbPropsType = $props();
 
   const ICON_SHARE = 0.5;
 
@@ -53,9 +56,10 @@
 {#if src && !failed}
   <img
     data-picture={kind}
-    class={cn(frame, "block", shape.fit)}
+    class={cn(frame, "block", shape.fit, color && "p-[0.1em]")}
     style:height={pixels === null ? undefined : `${pixels}px`}
     style:aspect-ratio={shape.ratio}
+    style:background-color={color}
     {src}
     alt=""
     loading="lazy"

@@ -658,10 +658,120 @@ impl Mark {
     }
 }
 
-// ! A line as the targets write it: the channel is a link on each.
+// ! Someone the user's own line calls on Discord, written as Discord reads it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Mention {
+    Role(String),
+    User(String),
+    Everyone,
+    Here,
+}
+
+const EVERYONE: &str = "@everyone";
+const HERE: &str = "@here";
+// ! Discord's ids: 17 digits at least since the first ones, 19 at most in a signed 64-bit number. One
+// that no such number holds makes it refuse the whole message.
+const MENTION_ID_DIGITS: std::ops::RangeInclusive<usize> = 17..=19;
+
+impl std::fmt::Display for Mention {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Role(id) => write!(f, "<@&{id}>"),
+            Self::User(id) => write!(f, "<@{id}>"),
+            Self::Everyone => f.write_str(EVERYONE),
+            Self::Here => f.write_str(HERE),
+        }
+    }
+}
+
+impl Mention {
+    // ! The mention `text` opens with, and its length: `<@&id>`, `<@id>`, `@everyone` or `@here`,
+    // the last two as whole words (`before`: the character `text` follows).
+    fn leading(text: &str, before: Option<char>) -> Option<(Self, usize)> {
+        for (word, mention) in [(EVERYONE, Self::Everyone), (HERE, Self::Here)] {
+            if let Some(after) = text.strip_prefix(word) {
+                return (!before.is_some_and(in_word) && !after.starts_with(in_word))
+                    .then_some((mention, word.len()));
+            }
+        }
+
+        let inner = text.strip_prefix("<@")?;
+        let (inner, role) = match inner.strip_prefix('&') {
+            Some(inner) => (inner, true),
+            None => (inner.strip_prefix('!').unwrap_or(inner), false),
+        };
+        let (id, after) = inner.split_once('>')?;
+
+        if !MENTION_ID_DIGITS.contains(&id.len())
+            || id.starts_with('0')
+            || !id.bytes().all(|byte| byte.is_ascii_digit())
+            || id.parse::<i64>().is_err()
+        {
+            return None;
+        }
+
+        let mention = if role {
+            Self::Role(id.to_owned())
+        } else {
+            Self::User(id.to_owned())
+        };
+
+        Some((mention, text.len() - after.len()))
+    }
+}
+
+// ! Chinese, Japanese or Thai put no space around a mention: only the letters an address or a
+// longer word is made of count.
+fn in_word(ch: char) -> bool {
+    ch.is_ascii_alphanumeric() || ch == '_'
+}
+
+// ! What the user typed, its mentions apart from its text: an address (`me@here.fr`) or an escaped
+// `\@here` holds none, and the escape's own backslash is not written.
+fn typed(text: &str, segments: &mut Vec<Segment>) {
+    let mut from = 0;
+    let mut at = 0;
+    let mut before = None;
+
+    while let Some(ch) = text[at..].chars().next() {
+        let escaped = ch == '\\';
+        let start = at + usize::from(escaped);
+        let mention = (escaped || (matches!(ch, '<' | '@') && before != Some('\\')))
+            .then(|| Mention::leading(&text[start..], before))
+            .flatten();
+
+        if let Some((mention, length)) = mention {
+            if from < at {
+                segments.push(Segment::Text(text[from..at].to_owned()));
+            }
+
+            at = start + length;
+
+            if escaped {
+                from = start;
+            } else {
+                segments.push(Segment::Mention(mention));
+                from = at;
+            }
+
+            before = None;
+        } else {
+            at += ch.len_utf8();
+            before = Some(ch);
+        }
+    }
+
+    if from < text.len() {
+        segments.push(Segment::Text(text[from..].to_owned()));
+    }
+}
+
+// ! A line as the targets write it: the channel is a link on each. Only what the user typed gives a
+// `Mention`: a variable's value (a name, a title, a chat message) is text whatever it holds.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Segment {
     Text(String),
+    Mention(Mention),
     Channel,
     Open(Mark),
     Close(Mark),
@@ -669,6 +779,9 @@ pub enum Segment {
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Line(pub Vec<Segment>);
+
+// ! What may stand between a mention and the sentence it calls for: « <@&id>: a Drop is ready ».
+const MENTION_SEPARATORS: [char; 6] = [',', ':', ';', '-', '\u{2013}', '\u{2014}'];
 
 // ! Where an event's sentence names its channel, for the line to link it there.
 pub const CHANNEL_MARK: &str = "\u{E010}";
@@ -697,12 +810,71 @@ impl Line {
     }
 
     // ! Whether the line shows any text once written: its channel shows only when the event has one.
-    pub(crate) fn shows_text(&self, channel: bool) -> bool {
+    pub fn shows_text(&self, channel: bool) -> bool {
         self.0.iter().any(|segment| match segment {
             Segment::Text(text) => text.chars().any(|ch| !ch.is_whitespace()),
+            Segment::Mention(_) => true,
             Segment::Channel => channel,
             Segment::Open(_) | Segment::Close(_) => false,
         })
+    }
+
+    pub(crate) fn mentions(&self) -> impl Iterator<Item = &Mention> {
+        self.0.iter().filter_map(|segment| match segment {
+            Segment::Mention(mention) => Some(mention),
+            _ => None,
+        })
+    }
+
+    // ! The line once its mentions stand above it, as Discord shows them: those that open or end it
+    // go, with what set them apart, and one inside a sentence stays there.
+    pub(crate) fn below_its_mentions(&self) -> Cow<'_, Self> {
+        let edge = |segment: &Segment| match segment {
+            Segment::Mention(_) => true,
+            Segment::Text(text) => text.trim().is_empty(),
+            _ => false,
+        };
+        let called = |segments: &[Segment]| {
+            segments
+                .iter()
+                .any(|segment| matches!(segment, Segment::Mention(_)))
+        };
+        let segments = &self.0;
+        let start = segments
+            .iter()
+            .position(|segment| !edge(segment))
+            .unwrap_or(segments.len());
+        let start = if called(&segments[..start]) { start } else { 0 };
+        let end = segments
+            .iter()
+            .rposition(|segment| !edge(segment))
+            .map_or(segments.len(), |last| last + 1)
+            .max(start);
+        let end = if called(&segments[end..]) {
+            end
+        } else {
+            segments.len()
+        };
+
+        if start == 0 && end == segments.len() {
+            return Cow::Borrowed(self);
+        }
+
+        let mut kept = segments[start..end].to_vec();
+
+        if let Some(Segment::Text(text)) = kept.first_mut().filter(|_| start > 0) {
+            *text = text
+                .trim_start_matches(|ch: char| {
+                    ch.is_whitespace() || MENTION_SEPARATORS.contains(&ch)
+                })
+                .to_owned();
+        }
+
+        if let Some(Segment::Text(text)) = kept.last_mut().filter(|_| end < segments.len()) {
+            text.truncate(text.trim_end().len());
+        }
+
+        Cow::Owned(Self(kept))
     }
 
     // ! A variable the event lacks reads as nothing; a link whose address is not a web one once
@@ -711,10 +883,18 @@ impl Line {
     pub fn template(template: &str, value: impl Fn(&str) -> Option<String>) -> Option<Self> {
         let mut links: Vec<Option<String>> = Vec::new();
         let mut segments = Vec::new();
+        let mut code = false;
 
         for piece in parse(template).ok()? {
+            if let Piece::Open(style) | Piece::Close(style) = &piece {
+                if style.code() {
+                    code = matches!(piece, Piece::Open(_));
+                }
+            }
+
             match piece {
-                Piece::Text(text) => segments.push(Segment::Text(text)),
+                Piece::Text(text) if code => segments.push(Segment::Text(text)),
+                Piece::Text(text) => typed(&text, &mut segments),
                 Piece::Variable(variables::CHANNEL) => segments.push(Segment::Channel),
                 Piece::Variable(name) => {
                     segments.push(Segment::Text(value(name).unwrap_or_default()));

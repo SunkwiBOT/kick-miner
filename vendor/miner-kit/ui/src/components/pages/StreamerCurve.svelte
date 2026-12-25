@@ -10,7 +10,8 @@
     ensureChannels,
     knownChannels,
   } from "../../lib/channels/channels.svelte";
-  import { describeError } from "../../lib/errors/errors.utils";
+  import type { ErrorApiMessage } from "../../lib/bindings/ErrorApiMessage";
+  import { toApiError } from "../../lib/errors/errors.utils";
   import { t } from "../../lib/i18n/i18n.svelte";
   import { app } from "../../lib/state/app.svelte";
   import { queryParams, replaceQuery } from "../../lib/state/address.svelte";
@@ -31,7 +32,7 @@
   import { clampPeriod, periodRange } from "../stats/stats.utils";
   import StatsPeriodSelector from "../stats/StatsPeriodSelector.svelte";
   import Dialog from "../ui/Dialog.svelte";
-  import RetryButton from "../ui/RetryButton.svelte";
+  import FailedState from "../ui/FailedState.svelte";
   import EmptyState from "../ui/EmptyState.svelte";
   import IconButton from "../ui/IconButton.svelte";
   import PageBody from "../ui/PageBody.svelte";
@@ -141,7 +142,7 @@
   // ! Every points event of the period, read whole by the chart: never proxied one by one.
   let curve = $state.raw<HistoryCurveResponseType | null>(null);
   let loading = $state(true);
-  let problem = $state<string | null>(null);
+  let problem = $state<ErrorApiMessage | null>(null);
   let attempt = $state(0);
   // ! A zoom into the period, shared by the page's chart and the expanded one; a new query starts unzoomed.
   let view = $state<StatsCurveViewType | null>(null);
@@ -183,7 +184,7 @@
       })
       .catch((e: unknown) => {
         if (requestGeneration === curveGeneration) {
-          problem = describeError(e);
+          problem = toApiError(e).code;
         }
       })
       .finally(() => {
@@ -284,9 +285,7 @@
   {:else if loading && curve === null && !problem}
     <Panel title={t.stats_curve_title()}><Skeleton class="h-56 w-full" /></Panel>
   {:else if problem}
-    <EmptyState title={t.stats_load_failed()} text={problem} icon={IconName.ALERT}>
-      {#snippet action()}<RetryButton onclick={() => (attempt += 1)} />{/snippet}
-    </EmptyState>
+    <FailedState title={t.stats_load_failed()} code={problem} onretry={() => (attempt += 1)} />
   {:else if empty}
     <EmptyState text={t.stats_curve_empty()} icon={IconName.CHANNEL_POINTS} />
   {:else}

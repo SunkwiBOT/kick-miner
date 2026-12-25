@@ -8,14 +8,13 @@
   import type { GlobalSettingsType } from "../../lib/bindings/GlobalSettingsType";
   import type { SnapshotType } from "../../lib/bindings/SnapshotType";
   import { sameValue } from "../../lib/compare.utils";
-  import { describeError } from "../../lib/errors/errors.utils";
   import { t } from "../../lib/i18n/i18n.svelte";
   import { run } from "../../lib/state/session";
   import { ToastKind } from "../../lib/state/state.constants";
   import { AUTO_TIME_ZONE } from "../../lib/time/time.constants";
   import { deviceTimeZone } from "../../lib/time/time.svelte";
   import { saveGlobalSettings } from "../../lib/state/preferences.svelte";
-  import { toast } from "../../lib/state/toasts";
+  import { failureToast, toast } from "../../lib/state/toasts";
   import SettingsAbout from "../settings/SettingsAbout.svelte";
   import SettingsCatalogue from "../settings/SettingsCatalogue.svelte";
   import SettingsDesktop from "../settings/SettingsDesktop.svelte";
@@ -159,7 +158,7 @@
           toast(ToastKind.SUCCESS, t.common_saved());
         }
       } catch (e: unknown) {
-        toast(ToastKind.ERROR, t.action_failed(), { description: describeError(e) });
+        failureToast(e);
       }
     }
 

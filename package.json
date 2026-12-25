@@ -15,6 +15,7 @@
     "build:demo": "vite build --mode demo",
     "demo:fixture": "node vendor/miner-kit/ui/demo-fixture.mjs kick",
     "demo:previews": "node vendor/miner-kit/ui/demo-previews.mjs",
+    "icons": "node vendor/miner-kit/ui/app-icons.mjs",
     "bindings": "cargo run --quiet -p miner-core --example export-bindings -- ui/src/lib/bindings",
     "tauri": "tauri",
     "dev:app": "tauri dev",

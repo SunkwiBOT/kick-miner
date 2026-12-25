@@ -17,7 +17,8 @@
   import { number, percent } from "../../lib/format.utils";
   import { shownName, t } from "../../lib/i18n/i18n.svelte";
   import { ticker } from "../../lib/state/ticker.svelte";
-  import { strong } from "../../lib/text.utils";
+  import { rewardPicture } from "../../lib/catalogue/campaign-picture.utils";
+  import { picturedName, strong, type TextCategoryType } from "../../lib/text.utils";
   import LinkGameButton from "../catalogue/LinkGameButton.svelte";
   import Badge from "../ui/Badge.svelte";
   import Part from "../ui/Part.svelte";
@@ -117,13 +118,17 @@
         {@attach moving && holdOffscreen}
       >
         <span class="segment-track" aria-hidden="true" data-segment-track>
-          <span class="segment-fill progress-slide">
-            {#if moving}<span class="progress-stripes"><span></span></span>{/if}
+          <span class="segment-filled">
+            <span class="segment-fill progress-slide">
+              {#if moving}<span class="progress-stripes"><span></span></span>{/if}
+            </span>
           </span>
+          {#if moving}<span class="progress-tip">
+              <span class="progress-edge progress-slide">
+                <span class="progress-head"><span class="progress-glow"></span></span>
+              </span>
+            </span>{/if}
         </span>
-        {#if moving}<span class="progress-edge progress-slide" aria-hidden="true">
-            <span class="progress-head"><span class="progress-glow"></span></span>
-          </span>{/if}
       </button>
     {/snippet}
   </PopoverTrigger>
@@ -166,7 +171,13 @@
     <Parts class="text-xs text-muted-foreground">
       <Part><RichText text={stepText} /></Part>
       {#if stage === SegmentStage.NEXT && previous}<Part>
-          <RichText text={t.reward_segment_after({ reward: strong(shownName(previous.name)) })} />
+          {@const before: TextCategoryType[] = []}
+          <RichText
+            text={t.reward_segment_after({
+              reward: picturedName(shownName(previous.name), rewardPicture(previous), before),
+            })}
+            categories={before}
+          />
         </Part>{/if}
     </Parts>
     <!-- ! The badges' explanations are written here: a second bubble would cover this one. -->
@@ -189,7 +200,6 @@
     position: relative;
     display: block;
     height: 10px;
-    overflow: hidden;
     border: 1px solid var(--border-strong);
     border-radius: 3px;
     background: var(--muted);
@@ -215,6 +225,13 @@
   [data-reward-segment] {
     --progress-unit: 1.35px;
     --progress-fill-color: var(--segment-color);
+  }
+
+  .segment-filled {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: inherit;
   }
 
   .segment-fill {

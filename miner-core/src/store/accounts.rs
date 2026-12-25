@@ -15,6 +15,7 @@ use crate::config::AccountSettings;
 use crate::error::{Error, Result};
 use crate::kick::auth::Session;
 use miner_kit::follow_sync::FollowSyncState;
+use miner_kit::predictions::store::{PRUNE_ACCOUNT_SQL, SNAPSHOTS_OF_ACCOUNT_SQL};
 use miner_kit::vault::{Row, Sealed, Vault};
 
 const MASKED: &str = "[redacted]";
@@ -412,16 +413,22 @@ impl Store {
         Ok(())
     }
 
+    // ! Its predictions go first: with their numbers, they are what a removal in one statement would
+    // hold every other account's writes for.
     pub fn delete_account(&self, id: &str) -> Result<()> {
+        self.delete_in_batches(SNAPSHOTS_OF_ACCOUNT_SQL, &id, &[])?;
+        self.delete_in_batches(PRUNE_ACCOUNT_SQL, &i64::MAX, &[&id])?;
         self.lock()
             .execute("DELETE FROM account WHERE id = ?1", [id])?;
         self.delete_in_batches(
             "DELETE FROM history WHERE id IN (SELECT id FROM history WHERE account_id = ?1 LIMIT ?2)",
             &id,
+            &[],
         )?;
         self.delete_in_batches(
             "DELETE FROM request WHERE id IN (SELECT id FROM request WHERE account_id = ?1 LIMIT ?2)",
             &id,
+            &[],
         )?;
         self.delete_setting(&crate::miner::account::ready_drops_key(id))?;
         // ! `account_source` and `credential` are declared `ON DELETE

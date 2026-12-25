@@ -40,7 +40,7 @@ export const SITE = PARTNER_SITES[SITE_PARTNER];
 export const ROTATION_MS = 30_000;
 export const ROTATION_FADE_MS = 350;
 export const APP_ICON_URL = publicAsset("/app-icon.png");
-export const APP_LOGO_URL = publicAsset("/app-mark.svg");
+export const APP_LOGO_URL = publicAsset("/logo.svg");
 export const ISSUES_URL = `${REPO_URL}/issues/new`;
 export const LATEST_RELEASE_URL = `${REPO_URL}/releases/latest`;
 // ! Every version: a data folder a newer version wrote may need one past the latest release.

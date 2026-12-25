@@ -1,5 +1,6 @@
 <script lang="ts">
   import { StreamerOption } from "../../lib/accounts/accounts.constants";
+  import type { BettingStopType } from "../../lib/accounts/predictions.utils";
   import type { StreamerSettingsType } from "../../lib/bindings/StreamerSettingsType";
   import { t } from "../../lib/i18n/i18n.svelte";
   import Setting from "../ui/Setting.svelte";
@@ -9,9 +10,17 @@
     options: StreamerSettingsType;
     mixed?: StreamerOption[];
     onchange?: (option: StreamerOption) => void;
+    lost?: number;
+    stopped?: BettingStopType;
   };
 
-  let { options = $bindable(), mixed = [], onchange }: StreamerOptionsPropsType = $props();
+  let {
+    options = $bindable(),
+    mixed = [],
+    onchange,
+    lost,
+    stopped,
+  }: StreamerOptionsPropsType = $props();
 
   const isMixed = (option: StreamerOption): boolean => mixed.includes(option);
 
@@ -33,5 +42,12 @@
   }}
 />
 <div class="border-t pt-4">
-  <PredictionOptions bind:predictions={options.predictions} {mixed} {onchange} />
+  <PredictionOptions
+    bind:predictions={options.predictions}
+    login={options.login}
+    {mixed}
+    {onchange}
+    {lost}
+    {stopped}
+  />
 </div>
