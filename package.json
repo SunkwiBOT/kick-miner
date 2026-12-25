@@ -1,7 +1,7 @@
 {
   "name": "kick-miner",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.2.0",
   "description": "Farm Kick Drops, channel points and level XP on as many accounts as you want, with no browser and no Kick tab open.",
   "license": "MIT",
   "repository": {
