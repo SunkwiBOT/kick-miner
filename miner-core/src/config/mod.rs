@@ -8,6 +8,9 @@ macro_rules! secret_fields {
             ("discord.webhook_url", $($borrow)+ $settings.notifications.discord.webhook_url),
             ("telegram.bot_token", $($borrow)+ $settings.notifications.telegram.bot_token),
             ("telegram.chat_id", $($borrow)+ $settings.notifications.telegram.chat_id),
+            ("ntfy.server", $($borrow)+ $settings.notifications.ntfy.server),
+            ("ntfy.topic", $($borrow)+ $settings.notifications.ntfy.topic),
+            ("ntfy.token", $($borrow)+ $settings.notifications.ntfy.token),
             ("webhook.url", $($borrow)+ $settings.notifications.webhook.url),
             ("webhook.authorization", $($borrow)+ $settings.notifications.webhook.authorization),
         ]
@@ -35,7 +38,9 @@ use crate::error::{Error, Result};
 
 pub use miner_kit::account::site_events::SiteNotificationSettings;
 pub use miner_kit::keep_awake::KeepAwakeSettings;
-pub use miner_kit::notifications::{DiscordSettings, TelegramSettings, WebhookSettings};
+pub use miner_kit::notifications::{
+    DiscordSettings, NtfySettings, TelegramSettings, WebhookSettings,
+};
 pub use miner_kit::predictions::{
     BetFilter, BetRule, BetTiming, PredictionSettings, Strategy, VirtualStrategy,
 };

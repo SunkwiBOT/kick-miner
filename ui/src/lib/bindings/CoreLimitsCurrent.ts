@@ -39,6 +39,7 @@ export const CORE_LIMITS: CoreLimitsType = {
   nickname_max_length: 30,
   notify_preview_samples_max: 8,
   notify_template_max_chars: 300,
+  ntfy_topic_max_chars: 64,
   passphrase_min_chars: 8,
   proxy_schemes: [
     ProxyScheme.SOCKS5H,

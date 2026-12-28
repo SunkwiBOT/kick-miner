@@ -4,6 +4,7 @@ import type { DropMilestonesType } from "./DropMilestonesType";
 import type { DropReadyNotice } from "./DropReadyNotice";
 import type { NotificationEventsType } from "./NotificationEventsType";
 import type { NotificationFormatType } from "./NotificationFormatType";
+import type { NtfySettingsType } from "./NtfySettingsType";
 import type { SiteNotificationSettingsType } from "./SiteNotificationSettingsType";
 import type { TelegramSettingsType } from "./TelegramSettingsType";
 import type { WebhookSettingsType } from "./WebhookSettingsType";
@@ -11,6 +12,7 @@ import type { WebhookSettingsType } from "./WebhookSettingsType";
 export type NotificationSettingsType = {
   discord: DiscordSettingsType;
   telegram: TelegramSettingsType;
+  ntfy: NtfySettingsType;
   webhook: WebhookSettingsType;
   system: boolean;
   system_update: boolean;

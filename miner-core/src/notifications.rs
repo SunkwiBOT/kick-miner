@@ -43,6 +43,7 @@ pub static BRAND: Brand = Brand {
 const KINDS: Kinds<RequestKind> = Kinds {
     discord: RequestKind::Discord,
     telegram: RequestKind::Telegram,
+    ntfy: RequestKind::Ntfy,
     webhook: RequestKind::Webhook,
     picture: RequestKind::Picture,
 };
@@ -198,6 +199,7 @@ fn targets(settings: &NotificationSettings) -> Targets {
     Targets {
         discord: settings.discord.clone(),
         telegram: settings.telegram.clone(),
+        ntfy: settings.ntfy.clone(),
         webhook: settings.webhook.clone(),
     }
 }
@@ -360,6 +362,10 @@ impl Notifier {
 
     pub fn check_webhook(&self, settings: &NotificationSettings) -> Result<()> {
         Ok(self.sender.check_webhook(&settings.webhook)?)
+    }
+
+    pub fn check_ntfy(&self, settings: &NotificationSettings) -> Result<()> {
+        Ok(self.sender.check_ntfy(&settings.ntfy)?)
     }
 
     pub async fn test_adhoc(&self, request: NotificationTestRequest) -> NotificationTest {

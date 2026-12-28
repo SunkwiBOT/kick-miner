@@ -7,6 +7,7 @@ export enum RequestKind {
   CATALOG = "CATALOG",
   DISCORD = "DISCORD",
   TELEGRAM = "TELEGRAM",
+  NTFY = "NTFY",
   WEBHOOK = "WEBHOOK",
   PICTURE = "PICTURE",
   UPDATE_CHECK = "UPDATE_CHECK",

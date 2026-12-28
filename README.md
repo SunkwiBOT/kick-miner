@@ -94,7 +94,7 @@ They work together: the app runs Kick Miner, and the integration brings its acco
 <td><a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/site-stats.avif"><img src="docs/media/en/site-stats.avif" width="320" alt="An account's “Sync with Kick Alerts”"></a></td>
 </tr>
 <tr>
-<td><strong>Notifications</strong><br>Discord, Telegram and webhooks: normal, compact or your own messages with a live preview and mentions of a Discord role or member, per account and in their own language.</td>
+<td><strong>Notifications</strong><br>Discord, Telegram, ntfy and webhooks: normal, compact or your own messages with a live preview and mentions of a Discord role or member, per account and in their own language.</td>
 <td><a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/notifications.avif"><img src="docs/media/en/notifications.avif" width="320" alt="The message formats and their live preview"></a></td>
 </tr>
 <tr>

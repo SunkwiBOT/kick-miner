@@ -18,7 +18,7 @@ detail, and running it on a server.
 - [Level & challenges](level-and-challenges.md): the level, XP, cases and challenges.
 - [Journal & statistics](journal-and-statistics.md): every event and request, every prediction, the
   Stats page, and what an account's error messages mean.
-- [Notifications](notifications.md): Discord, Telegram and webhooks.
+- [Notifications](notifications.md): Discord, Telegram, ntfy and webhooks.
 - [Kick Alerts account](kick-alerts-account.md): what signing in to kick-alerts.com brings.
 
 ## Run on a server

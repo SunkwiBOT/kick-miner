@@ -14,6 +14,7 @@ export type CoreLimitsType = {
   interface_scales: Array<number>;
   interface_scale_default: number;
   notify_template_max_chars: number;
+  ntfy_topic_max_chars: number;
   drop_milestones_max: number;
   drop_ready_reminder_hours: number;
   notify_preview_samples_max: number;

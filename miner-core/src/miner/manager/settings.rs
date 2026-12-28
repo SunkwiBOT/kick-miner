@@ -296,9 +296,13 @@ impl Manager {
             }
         }
 
-        // ! Only a webhook being changed: another setting saved never fails for it.
+        // ! Only an address being changed: another setting saved never fails for it.
         if settings.notifications.webhook != current.notifications.webhook {
             self.notifier.check_webhook(&settings.notifications)?;
+        }
+
+        if settings.notifications.ntfy != current.notifications.ntfy {
+            self.notifier.check_ntfy(&settings.notifications)?;
         }
 
         let http = if current.default_proxy != settings.default_proxy {

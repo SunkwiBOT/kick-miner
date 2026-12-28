@@ -224,6 +224,7 @@ export const defaultGlobalSettings = (now = Date.now()): GlobalSettingsType => (
   notifications: {
     discord: { enabled: false, webhook_url: "", identity: true },
     telegram: { enabled: false, bot_token: "", chat_id: "" },
+    ntfy: { enabled: false, server: "", topic: "", token: "", allow_local: false },
     webhook: { enabled: false, url: "", authorization: "", allow_local: false },
     // ! Neither makes sense in a demo: no real OS notifications, no real version to check for.
     system: false,

@@ -110,6 +110,7 @@ fn without_deadline(entries: &mut [NotificationPreviewEntry], name: &str) {
         };
 
         preview.telegram.text = preview.telegram.text.replace(&field.value, DEADLINE_MARKER);
+        preview.ntfy.text = preview.ntfy.text.replace(&field.value, DEADLINE_MARKER);
         field.value = DEADLINE_MARKER.to_owned();
     }
 }

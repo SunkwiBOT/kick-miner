@@ -3,4 +3,5 @@
 export type NotificationTestRequestType =
   | { target: "DISCORD"; webhook_url: string; identity: boolean }
   | { target: "TELEGRAM"; bot_token: string; chat_id: string }
+  | { target: "NTFY"; server: string; topic: string; token: string; allow_local: boolean }
   | { target: "WEBHOOK"; url: string; authorization: string; allow_local: boolean };

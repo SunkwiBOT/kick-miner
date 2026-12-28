@@ -99,7 +99,7 @@ pub enum Error {
     InvalidTemplate(String),
     #[error("notification error: {0}")]
     Notification(String),
-    #[error("the webhook points to a local network address, refused on a public dashboard")]
+    #[error("the address points to the local network, refused on a public dashboard")]
     WebhookLocalAddress,
     #[error("too many tries in a row: wait a moment")]
     ActionRateLimited,

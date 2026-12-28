@@ -307,15 +307,9 @@ export const demoTransport = async (
     }
 
     case TauriCommand.TEST_NOTIFICATION: {
-      const payload = request.data as NotificationTestRequestType;
-      const target =
-        payload.target === "DISCORD"
-          ? NotificationTarget.DISCORD
-          : payload.target === "TELEGRAM"
-            ? NotificationTarget.TELEGRAM
-            : NotificationTarget.WEBHOOK;
+      const { target } = request.data as NotificationTestRequestType;
 
-      return { target } satisfies NotificationTestType;
+      return { target: NotificationTarget[target] } satisfies NotificationTestType;
     }
 
     case TauriCommand.PREVIEW_NOTIFICATIONS:

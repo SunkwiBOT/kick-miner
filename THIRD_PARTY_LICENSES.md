@@ -45,7 +45,7 @@ built into the desktop app and the Docker image, and ships the fonts, the icons 
 
 ## Brand marks
 
-- The Discord and Telegram marks in [miner-kit](https://github.com/SunkwiBOT/miner-kit)'s `ui/src/components/ui/Icon.svelte` and the
+- The Discord, Telegram and ntfy marks in [miner-kit](https://github.com/SunkwiBOT/miner-kit)'s `ui/src/components/ui/Icon.svelte` and the
   Chrome Web Store mark in `ui/src/lib/browsers/logos/chrome-web-store.svg` come from
   [Simple Icons](https://simpleicons.org) (CC0-1.0).
 - Chrome, Brave, Edge, Opera, Vivaldi, Helium, Firefox, the Chrome Web Store and Cookie-Editor,
@@ -53,7 +53,7 @@ built into the desktop app and the Docker image, and ships the fonts, the icons 
   name where Account Token and Cookie-Editor install from. Cookie-Editor's logo
   (`cookie-editor.svg`) is from [Cookie-Editor](https://github.com/Moustachauve/cookie-editor),
   under the GPL-3.0 licence.
-- Twitch, Kick, Discord, Telegram and GitHub, and their marks, are trademarks of their
+- Twitch, Kick, Discord, Telegram, ntfy and GitHub, and their marks, are trademarks of their
   owners. The app shows them only to name those services. This project is not affiliated
   with Kick.
 

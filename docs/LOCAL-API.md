@@ -118,7 +118,8 @@ a body when there is nothing to say, never `{}`.
 A token without `settings:write` gets the snapshot (route and live stream)
 with the credentials it holds blank: the proxies (global, per account and
 for kick-alerts.com), the Discord and webhook notification addresses, the
-webhook notification's `Authorization`, the Telegram bot token and chat, and
+webhook notification's `Authorization`, the Telegram bot token and chat, the
+ntfy server, topic and token, and
 a pending kick-alerts.com sign-in code. A token that may change the settings
 may read them.
 
@@ -129,8 +130,8 @@ target, nor import tokens over existing accounts' settings
 (`apply_existing_settings`), and the proxy and notification test buttons (`/api/proxy/test`,
 `/api/notifications/test`) need `admin`. Otherwise a narrower token could
 point the miner at your local network from its own position. On a server with
-`MINER_PUBLIC_URL`, the notification webhook reaches the local network only
-with `notifications.webhook.allow_local` on; otherwise saving or testing it
+`MINER_PUBLIC_URL`, the notification webhook and the ntfy server reach the
+local network only with their own `allow_local` on; otherwise saving or testing it
 answers `WEBHOOK_LOCAL_ADDRESS`.
 
 An account's `settings.sync_account` (“Sync with Kick Alerts”) decides
@@ -640,8 +641,8 @@ time, Planned closing, Balance before, Balance after, Largest bet.
 - **Permission:** `settings:read`
 - **Body:** `NotificationPreviewRequestType`: the `format` to show (not saved), the `language`,
   `identity` (messages under each account's name), `samples` to fill them with
-- **Answers:** `200` `NotificationPreviewResponseType`: every notification as Discord and Telegram
-  would show it, and what is wrong with each event's own line
+- **Answers:** `200` `NotificationPreviewResponseType`: every notification as Discord, Telegram
+  and ntfy would show it, and what is wrong with each event's own line
 - **Errors:** none of its own
 
 ```json
@@ -652,7 +653,7 @@ time, Planned closing, Balance before, Balance after, Largest bet.
 
 - **Permission:** `admin`
 - **Body:** `NotificationTestRequestType`: the target to try, as the settings page holds it
-  (`DISCORD`, `TELEGRAM` or `WEBHOOK` with its fields), saved or not
+  (`DISCORD`, `TELEGRAM`, `NTFY` or `WEBHOOK` with its fields), saved or not
 - **Answers:** `200` `NotificationTestType`: the target, with the `problem` it met
 - **Errors:** `422 WEBHOOK_LOCAL_ADDRESS` (see [Permissions](#permissions))
 
@@ -1017,7 +1018,7 @@ auto-lock off or lengthen it (shortening it or turning it on needs only
 | `language` | `string` | `settings:write` | The interface language: a language code, or `AUTO` for the browser's |
 | `default_proxy` | `string` | `admin` | The proxy every account's Kick traffic goes through unless it has its own (`http://`, `https://`, `socks5://`, empty for none) |
 | `account_proxy` | `string` | `admin` | The proxy for every request to kick-alerts.com; while it is set but cannot be read or used, nothing goes to the site rather than going direct |
-| `notifications` | `NotificationSettingsType` | (below) | Discord, Telegram, webhook and system notifications |
+| `notifications` | `NotificationSettingsType` | (below) | Discord, Telegram, ntfy, webhook and system notifications |
 | `close_action` | `CloseAction` | desktop window | What closing the window does |
 | `start_minimized` | `boolean` | desktop window | Start hidden in the tray |
 | `keep_awake` | `KeepAwakeSettingsType` | desktop window | Keep the computer awake while an account farms |
@@ -1052,13 +1053,14 @@ auto-lock off or lengthen it (shortening it or turning it on needs only
 |---|---|---|---|
 | `discord` | `DiscordSettingsType` | (below) | Messages to a Discord webhook |
 | `telegram` | `TelegramSettingsType` | (below) | Messages from a Telegram bot |
+| `ntfy` | `NtfySettingsType` | (below) | Phone notifications through ntfy |
 | `webhook` | `WebhookSettingsType` | (below) | One JSON `POST` per notification to an address of yours |
 | `system` | `boolean` | `settings:write` | The desktop app's system notifications |
 | `system_update` | `boolean` | `settings:write` | A system notification for a new version, even with `system` off |
 | `browser` | `boolean` | `settings:write` | The web dashboard's browser notifications: every open dashboard shows the chosen events, where its browser allows it |
 | `events` | `NotificationEventsType` | `settings:write` | Which events notify |
 | `language` | `string` | `settings:write` | The messages' language: a language code, or `AUTO` for `language` above |
-| `format` | `NotificationFormatType` | `settings:write` | How Discord and Telegram messages look |
+| `format` | `NotificationFormatType` | `settings:write` | How Discord, Telegram and ntfy messages look |
 | `drop_ready` | `DropReadyNotice` | `settings:write` | With `events.drop_ready` on: a message for each Drop ready to claim (`EACH`), or one per campaign once nothing is left to watch in it (`CAMPAIGN`) |
 | `drop_milestones` | `DropMilestonesType` | `settings:write` | The Drop progress worth a message, with `events.drop_progress` on |
 | `muted_accounts` | `Array<string>` | `settings:write` | Ids of the accounts whose notifications are off |
@@ -1094,6 +1096,16 @@ One switch per event sent to kick-alerts.com while signed in (Kick Miner sends n
 | `enabled` | `boolean` | `settings:write` | Send to Telegram |
 | `bot_token` | `string` | `admin` | The bot's token |
 | `chat_id` | `string` | `admin` | The chat it writes to |
+
+#### `NtfySettingsType`
+
+| Field | Type | Permission | Meaning |
+|---|---|---|---|
+| `enabled` | `boolean` | `settings:write` | Send to ntfy |
+| `server` | `string` | `admin` | The server's address, without a path; empty for `https://ntfy.sh` |
+| `topic` | `string` | `admin` | The topic the phone subscribes to: up to 64 letters, digits, `-` and `_` |
+| `token` | `string` | `admin` | The access token, empty for none |
+| `allow_local` | `boolean` | `settings:write` | On a server with `MINER_PUBLIC_URL`, allow an address on the local network |
 
 #### `WebhookSettingsType`
 

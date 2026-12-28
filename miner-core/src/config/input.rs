@@ -7,7 +7,9 @@ use miner_kit::follow_sync::FollowSyncInterval;
 use miner_kit::notifications::{MilestoneStep, NotificationMode};
 use serde::{Deserialize, Deserializer};
 
-pub use miner_kit::notifications::{DiscordSettings, TelegramSettings, WebhookSettings};
+pub use miner_kit::notifications::{
+    DiscordSettings, NtfySettings, TelegramSettings, WebhookSettings,
+};
 
 // ! The stored settings stay lenient (`serde(default)`): a build reads what
 // another one wrote. The API takes the exact shape, so a misspelt or missing key
@@ -243,6 +245,14 @@ strict_input!(TelegramSettingsInput => TelegramSettings {
     chat_id: String,
 });
 
+strict_input!(NtfySettingsInput => NtfySettings {
+    enabled: bool,
+    server: String,
+    topic: String,
+    token: String,
+    allow_local: bool,
+});
+
 strict_input!(WebhookSettingsInput => WebhookSettings {
     enabled: bool,
     url: String,
@@ -295,6 +305,7 @@ strict_input!(SiteNotificationSettingsInput => SiteNotificationSettings {
 strict_input!(NotificationSettingsInput => NotificationSettings {
     discord: DiscordSettingsInput,
     telegram: TelegramSettingsInput,
+    ntfy: NtfySettingsInput,
     webhook: WebhookSettingsInput,
     system: bool,
     system_update: bool,

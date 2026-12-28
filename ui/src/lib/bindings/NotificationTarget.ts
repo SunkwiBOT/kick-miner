@@ -3,5 +3,6 @@
 export enum NotificationTarget {
   DISCORD = "DISCORD",
   TELEGRAM = "TELEGRAM",
+  NTFY = "NTFY",
   WEBHOOK = "WEBHOOK",
 }
