@@ -11,6 +11,7 @@ import { PredictionSkip } from "../bindings/PredictionSkip";
 import type { MinerEventType } from "../bindings/MinerEventType";
 import { PointsReason } from "../bindings/PointsReason";
 import { MINUTE_MS } from "../time/time.constants";
+import { demoWatchable } from "./demo-channel-breaks";
 import { demoJournalEvent, realChannelType } from "./demo-fixtures";
 import { realChannel } from "./demo-accounts";
 import { DAY_MS, type DemoAccountType, HOUR_MS, JOURNAL_CAP, demo, iso, now } from "./demo-state";
@@ -45,8 +46,11 @@ export const addJournalEvent = (
 
 // ! The channel the demo watches a campaign on: its Drops slot shows it, and every event told
 // about the campaign names it, as the core does once the slot moved on.
+export const campaignChannels = (account: DemoAccountType, campaign: CampaignType): ChannelType[] =>
+  campaign.live_channels.filter((channel) => demoWatchable(account, channel));
+
 export const campaignChannel = (account: DemoAccountType, campaign: CampaignType): ChannelType =>
-  campaign.live_channels[0] ??
+  campaignChannels(account, campaign).at(0) ??
   realChannelType(realChannel(account.login === demo.accounts[0]?.login ? "kaicenat" : "xqc"), {
     live: true,
     category: campaign.category,

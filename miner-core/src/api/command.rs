@@ -101,6 +101,11 @@ commands! {
             account_id: String,
             enabled: bool,
         },
+        // ! Leaves a watched channel for a while, another live one taking its place.
+        ChangeChannel {
+            account_id: String,
+            channel_id: String,
+        },
         // ! Betting stopped at its loss limit goes on, its count from nothing.
         ResumeBetting {
             account_id: String,
@@ -168,6 +173,14 @@ impl std::fmt::Debug for Command {
                 .debug_struct("SetAccountSettings")
                 .field("account_id", account_id)
                 .finish_non_exhaustive(),
+            Self::ChangeChannel {
+                account_id,
+                channel_id,
+            } => f
+                .debug_struct("ChangeChannel")
+                .field("account_id", account_id)
+                .field("channel_id", channel_id)
+                .finish(),
             Self::ResumeBetting { account_id, login } => f
                 .debug_struct("ResumeBetting")
                 .field("account_id", account_id)

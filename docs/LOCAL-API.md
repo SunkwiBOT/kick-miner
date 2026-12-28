@@ -771,6 +771,7 @@ the bindings.
 | `SET_ACCOUNT_MINING_ENABLED` | `account_id`, `enabled` (boolean) | `accounts:write` | Turn the account's farming on or off, nothing else of its settings |
 | `DISMISS_NOTICE` | `account_id`, `notice` (`NoticeKey`) | `accounts:write` | Close one of the dashboard's tips for that account for good: it joins its `dismissed_notices` |
 | `RESUME_BETTING` | `account_id`, `login` | `points:write` | Bet again on a channel its loss limit stopped: what it lost counts from 0 |
+| `CHANGE_CHANNEL` | `account_id`, `channel_id` | `accounts:write` | Leave a channel being watched for `limits.channel_break_minutes` (30): another one takes its place. Answers `409 NO_OTHER_CHANNEL` when none can (`slots[].replaceable` is `false`). Asked again for a channel already left, it changes nothing |
 | `RESTART_VIRTUAL_STRATEGY` | `account_id`, `login`, `strategy_id` | `accounts:write` | Bring a virtual strategy back to its starting balance and forget its virtual bets |
 | `CANCEL_ACCOUNT_SIGN_IN` | — | `settings:write` | Cancel the pending kick-alerts.com sign-in |
 | `SIGN_OUT_ACCOUNT` | — | `settings:write` | Sign out of kick-alerts.com, revoking the sign-in there too |
@@ -953,6 +954,10 @@ it, built from its `farm` settings (below):
   `ORDERED` for a campaign placed by hand, else the `FarmRowKind` of the row
   that took it. `followed_channel`, present and `true` only on the campaign farmed, says
   its channel was taken for being one the account follows (`drops.followed_first`).
+  `blocked` says why a queued campaign is not watched now (`QueueBlock`): among them
+  `NO_LIVE_CHANNEL`, and `EXCLUDED_CHANNELS` when its only live channels are excluded.
+- `slots[].replaceable`: `CHANGE_CHANNEL` can leave this channel, its place would
+  not stay empty: another one takes it, for a Drop or for channel points.
 - `left_out`: every other campaign the account could see, in the same order. `position` is
   where it would go in `queue`: the index of the campaign it would come before, the length of
   `queue` for one after them all. Each has its `reason`
@@ -962,7 +967,8 @@ it, built from its `farm` settings (below):
   off), `IGNORED` and `FILTERED`. `row` names the row that keeps out a `NOT_PINNED`,
   `NOT_LINKED` or `ROW_OFF` one (`FarmRowKind`). An excluded one names the list and the side
   that left it out in `excluded_by` (`ExcludedByType`: `list` = `IGNORED`,
-  `CATEGORY` or `WORD`; `side` = `DROPS` or `CHANNEL_POINTS`). A campaign
+  `CATEGORY`, `WORD` or `CHANNEL`, when every channel the campaign allows is
+  excluded; `side` = `DROPS` or `CHANNEL_POINTS`). A campaign
   whose publisher account is not linked, and not placed by hand, is
   `NOT_LINKED` while the `UNLINKED` row is off, and `NOT_PINNED` while that
   row takes only the pinned campaigns and it is not pinned, whatever other
@@ -974,7 +980,8 @@ it, built from its `farm` settings (below):
   alone), `EXCLUDED` when an exclusion's channel points side covers its
   stream, named in `streamers[].paused_by` (`ExcludedByType`): its category
   (`CATEGORY`), a whole word of its live title (`WORD`, the title is
-  `channel.title`) or a campaign it streams ignored there (`IGNORED`), and
+  `channel.title`), a campaign it streams ignored there (`IGNORED`) or the
+  channel itself, live or not (`CHANNEL`), and
   `OWN_CHANNEL` when it is the account's own channel, where Kick credits
   neither channel points nor Drops; `POINTS_OFF` when the channel has no
   channel points. The channel keeps its place and comes back once its stream
@@ -1290,15 +1297,16 @@ a row other than `LINKED` or `UNLINKED`, or a missing row kind is refused
 
 #### `ExclusionsType`
 
-What is never farmed. Each entry names its sides (`ExclusionSidesType`): at
-least one on, the same category, word (without case) or ignored id never
-twice, up to 1,000 entries per list.
+What is never farmed. Each entry but a channel names its sides
+(`ExclusionSidesType`): at least one on. The same category, word (without
+case), ignored id or channel never twice, up to 1,000 entries per list.
 
 | Field | Type | Permission | Meaning |
 |---|---|---|---|
 | `ignored` | `Array<IgnoredEntryType>` | `accounts:write` | Single campaigns and Drops |
 | `categories` | `Array<ExcludedCategoryType>` | `accounts:write` | Whole categories: their campaigns, and a channel streaming one for channel points |
 | `words` | `Array<ExcludedWordType>` | `accounts:write` | Words matched in a campaign's or Drop's name, and as a whole word in a live title for channel points |
+| `channels` | `Array<ExcludedChannelType>` | `accounts:write` | The channels never watched, for anything, even while they are in the channel list |
 
 #### `IgnoredEntryType`
 
@@ -1328,6 +1336,19 @@ ignored campaign stops that campaign on each side on.
 |---|---|---|---|
 | `word` | `string` | `accounts:write` | The word, not empty |
 | `sides` | `ExclusionSidesType` | `accounts:write` | Where it applies |
+
+#### `ExcludedChannelType`
+
+A channel left out on every side: Drops, channel points, followed channels, a
+channel watched for XP. It is kept by its address on Kick. Kick can stop knowing
+an address, when the channel is closed, suspended or renamed: the app then says
+the channel is gone, and an exclusion of the old address covers nothing.
+
+| Field | Type | Permission | Meaning |
+|---|---|---|---|
+| `id` | `string` | `accounts:write` | Its address on Kick (`slug`), read from `login` |
+| `login` | `string` | `accounts:write` | The same address |
+| `display_name` | `string` | `accounts:write` | Its name as shown, or an empty text |
 
 #### `ExclusionSidesType`
 

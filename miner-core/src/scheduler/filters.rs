@@ -121,6 +121,26 @@ pub(super) fn exclusion(settings: &AccountSettings, campaign: &Campaign) -> Opti
     }
 }
 
+// ! A campaign only some channels stream, every one of them excluded: nothing can be watched for it.
+pub(super) fn channels_excluded(
+    settings: &AccountSettings,
+    campaign: &Campaign,
+) -> Option<Refusal> {
+    let mut allowed = campaign.allowed_channels.iter().peekable();
+
+    allowed.peek()?;
+
+    allowed
+        .all(|login| settings.exclusions.excludes_channel(login))
+        .then(|| Refusal {
+            excluded_by: Some(ExcludedBy {
+                list: ExclusionList::Channel,
+                side: ExclusionSide::Drops,
+            }),
+            ..LeftOutReason::Filtered.into()
+        })
+}
+
 pub fn excluded(settings: &AccountSettings, campaign: &Campaign) -> bool {
     exclusion(settings, campaign).is_some()
 }
@@ -138,14 +158,18 @@ pub fn auto_claims(
     !ignored.contains(&drop.id) && !excluded(settings, campaign)
 }
 
-// ! The channel points side of a category or a word, on a stream: its
+// ! The channel points side of an exclusion, on a stream: the channel itself, its
 // category, else a whole word of its live title.
 pub(super) fn stream_excluded<'a>(
     settings: &'a AccountSettings,
-    channel: &Channel,
+    channel: &'a Channel,
 ) -> Option<(ExclusionList, &'a str)> {
     let exclusions = &settings.exclusions;
     let side = ExclusionSide::ChannelPoints;
+
+    if exclusions.excludes_channel(&channel.id) {
+        return Some((ExclusionList::Channel, channel.login.as_str()));
+    }
 
     if let Some(category) = &channel.category {
         if let Some(entry) = exclusions

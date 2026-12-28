@@ -23,6 +23,7 @@ pub(super) fn status_of(code: ErrorCode) -> StatusCode {
         | ErrorCode::PasswordAlreadyChosen
         | ErrorCode::GameAccountNotLinked
         | ErrorCode::ProxyUnreadable
+        | ErrorCode::NoOtherChannel
         | ErrorCode::AccountSignedOut => StatusCode::CONFLICT,
         ErrorCode::InvalidProxy
         | ErrorCode::PasswordTooWeak

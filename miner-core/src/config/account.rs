@@ -1,6 +1,6 @@
 use super::*;
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashSet};
 
 use jiff::Timestamp;
 use miner_kit::balances::BalanceOrder;
@@ -517,6 +517,29 @@ impl AccountSettings {
             .first()
             .copied()
             .unwrap_or(SlotPurposeKind::Drop)
+    }
+
+    // ! An excluded channel of the list is farmed as one turned off. Gives the ones it turned off,
+    // for `turn_on` to give the user's own list back.
+    pub fn turn_off_excluded(&mut self) -> HashSet<String> {
+        let exclusions = &self.exclusions;
+
+        self.channel_points
+            .streamers
+            .iter_mut()
+            .filter(|streamer| streamer.enabled && exclusions.excludes_channel(&streamer.login))
+            .map(|streamer| {
+                streamer.enabled = false;
+
+                streamer.login.clone()
+            })
+            .collect()
+    }
+
+    pub fn turn_on(&mut self, logins: &HashSet<String>) {
+        for streamer in &mut self.channel_points.streamers {
+            streamer.enabled |= logins.contains(&streamer.login);
+        }
     }
 
     // ! The inverse of `AccountSettingsPatch::apply`: the field a patch

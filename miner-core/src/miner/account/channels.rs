@@ -126,7 +126,15 @@ impl<T: KickApi> AccountMiner<T> {
 
             self.last_queue
                 .iter()
-                .filter(|item| item.blocked == Some(scheduler::QueueBlock::NoLiveChannel))
+                .filter(|item| {
+                    matches!(
+                        item.blocked,
+                        Some(
+                            scheduler::QueueBlock::NoLiveChannel
+                                | scheduler::QueueBlock::ExcludedChannels
+                        )
+                    )
+                })
                 .filter(|item| !self.category_reads.contains_key(&item.campaign_id))
                 .find(|item| {
                     !catalog
@@ -189,6 +197,7 @@ impl<T: KickApi> AccountMiner<T> {
             && scheduler::streams_for(campaign, channel)
             && !channel.id.eq_ignore_ascii_case(&self.own_channel)
             && !self.unwatchable.contains_key(&channel.login)
+            && !self.kept_off(&channel.id)
             && !self
                 .cooled_channels
                 .contains_key(&(campaign.id.clone(), channel.id.clone()))
@@ -356,17 +365,6 @@ impl<T: KickApi> AccountMiner<T> {
             }
         }
 
-        // ! A channel just rotated off a campaign for crediting nothing, or left
-        // for having no live to watch, stays out until the cooldown passes.
-        for (campaign_id, list) in live.iter_mut() {
-            list.retain(|channel| {
-                !self.unwatchable.contains_key(&channel.login)
-                    && !self
-                        .cooled_channels
-                        .contains_key(&(campaign_id.clone(), channel.id.clone()))
-            });
-        }
-
         live
     }
 
@@ -433,7 +431,9 @@ impl<T: KickApi> AccountMiner<T> {
     }
 
     // ! In follow order, the listed streamers left out (they are read with the
-    // list already), until as many live channels as the account has slots.
+    // list already), until the account's slots could all be filled, then a few
+    // more: the ones that take over when a channel is left. A channel left is
+    // read too, not counted: it comes back once nothing else is live.
     async fn refresh_followed_live(&mut self, now: tokio::time::Instant) {
         let listed: HashSet<&str> = self
             .settings
@@ -446,17 +446,29 @@ impl<T: KickApi> AccountMiner<T> {
             .followed
             .iter()
             .filter(|login| {
-                !listed.contains(login.as_str()) && !self.unwatchable.contains_key(*login)
+                !listed.contains(login.as_str())
+                    && !self.unwatchable.contains_key(*login)
+                    && !self.settings.exclusions.excludes_channel(login)
             })
             .take(CHANNEL_READS_MAX)
             .cloned()
             .collect();
-        let wanted = self.settings.slots();
-        let mut live = Vec::new();
+        let places = self.settings.slots();
+        let mut spare_reads = SPARE_READS;
+        let mut live: Vec<Channel> = Vec::new();
 
         for login in candidates {
-            if live.len() >= wanted {
-                break;
+            let ready = live
+                .iter()
+                .filter(|channel| !self.kept_off(&channel.id))
+                .count();
+
+            if ready >= places {
+                if spare_reads == 0 {
+                    break;
+                }
+
+                spare_reads -= 1;
             }
 
             match self.client.channel(&login).await {
@@ -509,6 +521,7 @@ impl<T: KickApi> AccountMiner<T> {
         let allowed = |channel: &Channel| {
             !channel.id.eq_ignore_ascii_case(&self.own_channel)
                 && !self.unwatchable.contains_key(&channel.login)
+                && !self.kept_off(&channel.id)
                 && !scheduler::idle_refused(&self.settings, self.campaigns.values(), channel, now)
         };
 

@@ -28,6 +28,7 @@ export const CORE_LIMITS: CoreLimitsType = {
   bet_timing_percent_max: 99,
   bet_timing_percent_min: 1,
   bet_title_max_length: 100,
+  channel_break_minutes: 30,
   channels_lookup_max: 500,
   drop_milestones_max: 20,
   drop_ready_reminder_hours: 24,

@@ -46,6 +46,16 @@ can fill a slot that no channel of your list fills, once you turn it on. A chann
 category or a title word excluded on the channel points side is skipped for the next one (see
 [Drops](drops.md#exclusions)).
 
+## Leave a channel
+
+On an account's **Overview**, “Change” is beside each channel being watched. “Change channel” leaves
+it for 30 minutes: another one takes its place, for the same Drop when one streams it, else for
+another Drop or for channel points. The channel comes back sooner when nothing else is live, and the choice holds after a
+restart. It is greyed out, with the reason, when no other channel can take over. “Never watch this
+channel” adds it to **Excluded channels**, in the **Exclusions** tab of the Drops and Channel points
+pages: it is then never watched, for Drops, channel points or XP. In your channel list, it shows as
+excluded.
+
 ## Predictions
 
 “Bet on predictions”, in a channel's options, bets on that channel's predictions. Bets can lose

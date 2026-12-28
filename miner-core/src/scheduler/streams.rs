@@ -372,16 +372,28 @@ type StreamerKey = (usize, [usize; RULES], usize);
 // ! The live channels to watch for points, best first: the channels of the list compare rule by
 // rule down `rule_order`, a rule deciding only between the channels every rule above it ties, and
 // each is watched for the first rule that takes it. Followed channels come after every listed one.
-pub fn rank_streamers<'a>(
-    settings: &AccountSettings,
+pub fn rank_streamers<'a, 'c>(
+    input: &FarmInput<'_>,
+    campaigns: impl IntoIterator<Item = &'c Campaign> + Clone,
     streamers: &[StreamerState<'a>],
-    balances: Option<&KeptBalances>,
+    now: Timestamp,
 ) -> Vec<(&'a Channel, PointsReason)> {
+    let settings = input.settings;
     let order = &settings.channel_points.rule_order;
     let live_channel = |s: &StreamerState<'a>| s.channel.filter(|c| c.live && s.settings.enabled);
-    let others_live = streamers.iter().any(|s| {
-        matches!(s.tier, WatchTier::Listed | WatchTier::Lowered) && live_channel(s).is_some()
-    });
+    let alone = streamers
+        .iter()
+        .any(|s| s.tier == WatchTier::Alone && live_channel(s).is_some());
+    // ! One the account cannot watch leaves the place to a channel kept for when it is alone.
+    let others_live = alone
+        && streamers
+            .iter()
+            .filter(|s| matches!(s.tier, WatchTier::Listed | WatchTier::Lowered))
+            .filter_map(live_channel)
+            .any(|channel| {
+                !input.is_own(channel)
+                    && points_pause(settings, campaigns.clone(), channel, None, now).is_none()
+            });
     let mut live: Vec<(StreamerKey, (&'a Channel, PointsReason))> = streamers
         .iter()
         .enumerate()
@@ -398,7 +410,7 @@ pub fn rank_streamers<'a>(
                     let mut reason = None;
 
                     for (rank, rule) in ranks.iter_mut().zip(order) {
-                        let (at, takes) = rule_rank(*rule, settings, s, index, balances);
+                        let (at, takes) = rule_rank(*rule, settings, s, index, input.balances);
 
                         *rank = at;
                         reason = reason.or(takes);

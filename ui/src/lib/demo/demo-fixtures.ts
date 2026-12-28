@@ -203,7 +203,7 @@ export const defaultAccountSettings = ({
     },
     follows: { enabled: false },
   },
-  exclusions: { ignored: [], categories: [], words: [] },
+  exclusions: { ignored: [], categories: [], words: [], channels: [] },
   slots_mode: SlotsMode.ONE_POINTS_CHANNEL,
   single_priority: [SlotPurposeKind.DROP, SlotPurposeKind.POINTS],
   proxy,

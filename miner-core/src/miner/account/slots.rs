@@ -1,5 +1,7 @@
 use super::*;
 
+use crate::scheduler::QueueBlock;
+
 impl<T: KickApi> AccountMiner<T> {
     // ! Marked claimed by the catalogue, by Kick's own answer (it may list an ended campaign for a
     // while), or by the journal once neither does.
@@ -46,6 +48,15 @@ impl<T: KickApi> AccountMiner<T> {
         })
     }
 
+    // ! Everything a plan of this account reads.
+    fn farm_input<'a>(&'a self, balances: Option<&'a KeptBalances>) -> scheduler::FarmInput<'a> {
+        scheduler::FarmInput::new(&self.settings, self.context.spread_rank)
+            .with_balances(balances)
+            .with_own_channel(&self.own_channel)
+            .with_followed(self.followed_logins())
+            .with_claimed(self.claimed_rewards())
+    }
+
     pub(super) async fn apply_plan(&mut self, now: Timestamp) {
         if !self.effectively_mining() {
             return;
@@ -55,6 +66,7 @@ impl<T: KickApi> AccountMiner<T> {
         self.check_milestones(now);
         self.cooled_channels.retain(|_, until| *until > now);
         self.unwatchable.retain(|_, until| *until > now);
+        self.end_channel_breaks(now);
 
         let aside = setaside::active(&self.set_aside, now);
         let retried: Vec<(String, String)> = self
@@ -81,82 +93,14 @@ impl<T: KickApi> AccountMiner<T> {
         }
 
         let mut balances = std::mem::take(&mut self.balances);
-        let empty = PointsState::default();
-        let followed: Vec<(&Channel, StreamerSettings)> = if self.follows_fallback() {
-            self.followed_live
-                .iter()
-                .filter(|channel| !self.unwatchable.contains_key(&channel.login))
-                .map(|channel| (channel, StreamerSettings::new(&channel.login)))
-                .collect()
-        } else {
-            Vec::new()
-        };
-        let streamers: Vec<StreamerState> = self
-            .settings
-            .channel_points
-            .streamers
-            .iter()
-            .map(|settings| StreamerState {
-                settings,
-                tier: self.watch_tier(settings),
-                channel: self
-                    .channels_cache
-                    .get(&settings.login)
-                    .filter(|channel| !self.unwatchable.contains_key(&channel.login)),
-                points: self
-                    .streamer_points
-                    .get(&settings.login)
-                    .expect("seeded above"),
-                goal_pending: self.goal_pending(settings),
-            })
-            .chain(followed.iter().map(|(channel, settings)| StreamerState {
-                settings,
-                tier: WatchTier::Followed,
-                channel: Some(*channel),
-                points: &empty,
-                goal_pending: false,
-            }))
-            .collect();
+        let mut plan = self.plan_for(&aside, &live_by_campaign, &mut balances, now);
 
-        let current_owned = self.active_drop_campaign().and_then(|campaign_id| {
-            self.slots
-                .iter()
-                .find(|slot| matches!(&slot.purpose, SlotPurpose::Drop { campaign_id: id, .. } if *id == campaign_id))
-                .map(|slot| (campaign_id, slot.channel.id.clone()))
-        });
-        let current =
-            current_owned
-                .as_ref()
-                .map(|(campaign_id, channel_id)| scheduler::CurrentDrop {
-                    campaign_id,
-                    channel_id,
-                });
-
-        let planned = |balances: Option<&KeptBalances>| {
-            scheduler::plan(
-                &scheduler::FarmInput::new(&self.settings, self.context.spread_rank)
-                    .with_balances(balances)
-                    .with_own_channel(&self.own_channel)
-                    .with_followed(self.followed_logins())
-                    .with_claimed(self.claimed_rewards()),
-                self.campaigns.values(),
-                &aside,
-                &live_by_campaign,
-                &streamers,
-                current,
-                now,
-            )
-        };
-        let mut plan = if self.settings.channel_points.balance_priority {
-            balances.plan(
-                scheduler::live_balances(&streamers),
-                |kept| planned(Some(kept)),
-                |plan| self.fills_a_place(plan),
-            )
-        } else {
-            balances = KeptBalances::default();
-            planned(None)
-        };
+        // ! Plans only tried: the balances they are ranked by are not kept.
+        while self.end_needless_break(&plan, |miner| {
+            miner.plan_for(&aside, &live_by_campaign, &mut balances.clone(), now)
+        }) {
+            plan = self.plan_for(&aside, &live_by_campaign, &mut balances, now);
+        }
 
         self.balances = balances;
 
@@ -167,8 +111,8 @@ impl<T: KickApi> AccountMiner<T> {
         }
 
         self.tell_campaigns_unlinked(&plan.left_out);
-        self.last_queue = plan.queue;
-        self.last_left_out = plan.left_out;
+        self.last_queue = std::mem::take(&mut plan.queue);
+        self.last_left_out = std::mem::take(&mut plan.left_out);
         self.tell_points_paused(&plan.points_paused);
         self.tell_own_channel_skipped(plan.own_channel_skipped.take());
 
@@ -219,14 +163,15 @@ impl<T: KickApi> AccountMiner<T> {
 
         self.slots = keep;
 
-        for wanted in plan.slots {
+        for wanted in &plan.slots {
             let already = self
                 .slots
                 .iter()
                 .any(|slot| slot.channel.login == wanted.channel.login);
 
             if !already {
-                self.start_slot(wanted.channel, wanted.purpose).await;
+                self.start_slot(wanted.channel.clone(), wanted.purpose.clone())
+                    .await;
             }
         }
 
@@ -235,12 +180,116 @@ impl<T: KickApi> AccountMiner<T> {
                 self.start_slot(channel, SlotPurpose::Idle).await;
             }
         }
+
+        let leavable = self.leavable(&plan, now, |miner| {
+            miner.plan_for(&aside, &live_by_campaign, &mut miner.balances.clone(), now)
+        });
+
+        for slot in &mut self.slots {
+            slot.replaceable =
+                slot.purpose == SlotPurpose::Idle || leavable.contains(&slot.channel.id);
+        }
+    }
+
+    fn plan_for(
+        &self,
+        aside: &HashMap<String, Timestamp>,
+        live_by_campaign: &HashMap<String, Vec<Channel>>,
+        balances: &mut KeptBalances,
+        now: Timestamp,
+    ) -> scheduler::Plan {
+        let live = self.watchable_live(live_by_campaign);
+        let empty = PointsState::default();
+        let watchable = |channel: &Channel| {
+            !self.unwatchable.contains_key(&channel.login) && !self.kept_off(&channel.id)
+        };
+        let followed: Vec<(&Channel, StreamerSettings)> = if self.follows_fallback() {
+            self.followed_live
+                .iter()
+                .filter(|channel| watchable(channel))
+                .map(|channel| (channel, StreamerSettings::new(&channel.login)))
+                .collect()
+        } else {
+            Vec::new()
+        };
+        let streamers: Vec<StreamerState> = self
+            .settings
+            .channel_points
+            .streamers
+            .iter()
+            .map(|settings| StreamerState {
+                settings,
+                tier: self.watch_tier(settings),
+                channel: self
+                    .channels_cache
+                    .get(&settings.login)
+                    .filter(|channel| watchable(channel)),
+                points: self
+                    .streamer_points
+                    .get(&settings.login)
+                    .expect("seeded above"),
+                goal_pending: self.goal_pending(settings),
+            })
+            .chain(followed.iter().map(|(channel, settings)| StreamerState {
+                settings,
+                tier: WatchTier::Followed,
+                channel: Some(*channel),
+                points: &empty,
+                goal_pending: false,
+            }))
+            .collect();
+
+        let current_owned = self.active_drop_campaign().and_then(|campaign_id| {
+            self.slots
+                .iter()
+                .find(|slot| matches!(&slot.purpose, SlotPurpose::Drop { campaign_id: id, .. } if *id == campaign_id))
+                .map(|slot| (campaign_id, slot.channel.id.clone()))
+        });
+        let current =
+            current_owned
+                .as_ref()
+                .map(|(campaign_id, channel_id)| scheduler::CurrentDrop {
+                    campaign_id,
+                    channel_id,
+                });
+
+        let campaigns = self.campaigns.values();
+        let planned = |balances: Option<&KeptBalances>| {
+            scheduler::plan(
+                &self.farm_input(balances),
+                campaigns.clone(),
+                aside,
+                &live,
+                &streamers,
+                current,
+                now,
+            )
+        };
+        let mut plan = if self.settings.channel_points.balance_priority {
+            balances.plan(
+                scheduler::live_balances(&streamers),
+                |kept| planned(Some(kept)),
+                |plan| self.fills_a_place(plan),
+            )
+        } else {
+            *balances = KeptBalances::default();
+            planned(None)
+        };
+        for item in &mut plan.queue {
+            if item.blocked == Some(QueueBlock::NoLiveChannel)
+                && self.only_excluded_live(&item.campaign_id, live_by_campaign)
+            {
+                item.blocked = Some(QueueBlock::ExcludedChannels);
+            }
+        }
+
+        plan
     }
 
     // ! The idle stream is read on the channel reads' schedule, a failed read
     // keeping the last one: an unanswered question confirms nothing.
     async fn still_live(&mut self, slot: &ActiveSlot) -> bool {
-        if self.unwatchable.contains_key(&slot.channel.login) {
+        if self.unwatchable.contains_key(&slot.channel.login) || self.kept_off(&slot.channel.id) {
             return false;
         }
 
@@ -383,6 +432,7 @@ impl<T: KickApi> AccountMiner<T> {
             socket_failures: 0,
             no_live_since: None,
             unshared_seconds: 0,
+            replaceable: false,
         });
     }
 
@@ -395,6 +445,10 @@ impl<T: KickApi> AccountMiner<T> {
         wanted: &[scheduler::Slot],
         switch: Option<scheduler::ChannelSwitch>,
     ) -> Stop {
+        if let Some(reason) = self.left_by_choice(&slot.channel.id) {
+            return Stop::new(reason);
+        }
+
         if self.unwatchable.contains_key(&slot.channel.login) {
             return Stop::new(StopReason::NothingToWatch);
         }
@@ -878,10 +932,9 @@ impl<T: KickApi> AccountMiner<T> {
             list.iter().any(|other| {
                 other.id != channel.id
                     && other.live
+                    && !self.kept_off(&other.id)
                     && scheduler::streams_for(campaign, other)
-                    && !self
-                        .cooled_channels
-                        .contains_key(&(campaign_id.clone(), other.id.clone()))
+                    && !self.set_aside_for(&campaign_id, other)
             })
         });
 

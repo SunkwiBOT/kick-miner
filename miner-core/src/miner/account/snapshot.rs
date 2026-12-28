@@ -33,6 +33,10 @@ impl<T: KickApi> AccountMiner<T> {
     // against the shared catalogue copy, traded for not having to keep a
     // second "catalogue as last sent" snapshot around per account.
     pub(super) fn push_snapshot(&mut self) {
+        let mut settings = self.settings.clone();
+
+        settings.turn_on(&self.excluded_on);
+
         let mut slots: Vec<SlotView> = self.slots.iter().map(|slot| self.slot_view(slot)).collect();
         let mut streamers: Vec<StreamerView> = self
             .settings
@@ -54,6 +58,7 @@ impl<T: KickApi> AccountMiner<T> {
                     .points_paused
                     .iter()
                     .find(|paused| paused.login == streamer.login);
+                let excluded = self.settings.exclusions.excludes_channel(&streamer.login);
 
                 StreamerView {
                     login: streamer.login.clone(),
@@ -62,10 +67,19 @@ impl<T: KickApi> AccountMiner<T> {
                     watching,
                     paused: if streamer.login.eq_ignore_ascii_case(&self.own_channel) {
                         Some(PointsPause::OwnChannel)
+                    } else if excluded {
+                        Some(PointsPause::Excluded)
                     } else {
                         paused.map(|paused| paused.pause)
                     },
-                    paused_by: paused.and_then(|paused| paused.excluded_by),
+                    paused_by: if excluded {
+                        Some(ExcludedBy {
+                            list: ExclusionList::Channel,
+                            side: ExclusionSide::ChannelPoints,
+                        })
+                    } else {
+                        paused.and_then(|paused| paused.excluded_by)
+                    },
                     goal_pending: self.goal_pending(streamer),
                     bet_loss: self.bet_loss(streamer),
                     virtual_results: self
@@ -122,7 +136,7 @@ impl<T: KickApi> AccountMiner<T> {
             chosen_avatar: None,
             source: self.source,
             avatar_url: self.avatar_url.clone(),
-            settings: self.settings.clone(),
+            settings,
             status: self.status,
             problem,
             failing_read,
@@ -192,6 +206,7 @@ impl<T: KickApi> AccountMiner<T> {
             since: slot.since,
             drop,
             points,
+            replaceable: slot.replaceable,
             channel_id: slot.channel_id,
         }
     }

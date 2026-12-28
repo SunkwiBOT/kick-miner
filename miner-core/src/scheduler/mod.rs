@@ -3,12 +3,14 @@ mod queue;
 mod rank;
 mod spread;
 mod streams;
+mod takeover;
 
 pub use filters::*;
 pub use queue::*;
 pub use rank::*;
 pub use spread::spread_start_index;
 pub use streams::*;
+pub use takeover::*;
 
 use std::collections::HashMap;
 
@@ -119,7 +121,7 @@ pub fn plan<'a>(
         && settings.farms_points()
         && settings.single_priority_first() == SlotPurposeKind::Points;
     let points_available = points_first
-        && rank_streamers(settings, streamers, input.balances)
+        && rank_streamers(input, campaigns.clone(), streamers, now)
             .into_iter()
             // ! Followed channels are fillers only, tried once nothing on the account's own
             // list is farmable: they never take the single channel from Drops.
@@ -149,8 +151,6 @@ pub fn plan<'a>(
                 .is_some()
             && pick_channel(input, campaign, live, None).is_some()
     };
-
-    let natural: Vec<(&Campaign, Standing)> = ranked.iter().map(|(c, _, s)| (*c, *s)).collect();
 
     // ! The campaign being mined keeps the slot over the ones of equal
     // standing ranked above it: an automatic order changing, or another
@@ -284,29 +284,6 @@ pub fn plan<'a>(
         plan.queue.push(item);
     }
 
-    let mined = plan.slots.iter().find_map(|slot| match &slot.purpose {
-        SlotPurpose::Drop { campaign_id, .. } => Some(campaign_id.as_str()),
-        SlotPurpose::Points { .. } | SlotPurpose::Idle => None,
-    });
-
-    // ! Only a campaign of a higher standing is told: those of equal standing wait their turn by design.
-    if let Some(mined) = mined.and_then(|id| natural.iter().find(|(c, _)| c.id == id)) {
-        plan.passed_over = natural
-            .iter()
-            .filter(|(c, standing)| standing < &mined.1 && live_by_campaign.contains_key(&c.id))
-            .map(|(c, _)| PassedOver {
-                campaign_id: c.id.clone(),
-                block: if aside.contains_key(&c.id) {
-                    QueueBlock::SetAside
-                } else if minable(c) {
-                    QueueBlock::OneCampaignAtATime
-                } else {
-                    QueueBlock::NoLiveChannel
-                },
-            })
-            .collect();
-    }
-
     if settings.farms_points() {
         let mined = plan.slots.iter().find_map(|slot| match &slot.purpose {
             SlotPurpose::Drop { campaign_id, .. } => {
@@ -343,7 +320,7 @@ pub fn plan<'a>(
                 }),
         );
 
-        for (channel, reason) in rank_streamers(settings, streamers, input.balances) {
+        for (channel, reason) in rank_streamers(input, campaigns.clone(), streamers, now) {
             if input.is_own(channel) {
                 continue;
             }

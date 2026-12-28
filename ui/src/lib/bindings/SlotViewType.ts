@@ -12,4 +12,5 @@ export type SlotViewType = {
   since: string;
   drop?: DropProgressViewType;
   points?: PointsStateType;
+  replaceable: boolean;
 };

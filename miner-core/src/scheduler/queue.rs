@@ -49,6 +49,8 @@ pub struct ExcludedBy {
 #[ts(repr(enum = name))]
 pub enum QueueBlock {
     NoLiveChannel,
+    // ! Every live channel that streams it is one of the account's excluded channels.
+    ExcludedChannels,
     OneCampaignAtATime,
     SetAside,
     // ! `SlotsMode::SingleChannel` with channel points tried first: a live, unpaused points
@@ -141,22 +143,11 @@ pub struct QueueItem {
     pub single_channel_finish_in: Option<u32>,
 }
 
-// ! A campaign ranked above the one given the Drops slot, and what keeps it
-// from being mined. A campaign whose channels were never read is not listed:
-// nothing is known of it yet.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct PassedOver {
-    pub campaign_id: String,
-    pub block: QueueBlock,
-}
-
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub struct Plan {
     pub slots: Vec<Slot>,
     pub queue: Vec<QueueItem>,
     pub left_out: Vec<LeftOutCampaign>,
-    #[serde(default)]
-    pub passed_over: Vec<PassedOver>,
     #[serde(default)]
     pub points_paused: Vec<PausedStreamer>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

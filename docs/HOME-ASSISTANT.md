@@ -102,7 +102,7 @@ One device for the miner, and one device per account under it.
 | Watched channel | The channel the account watches (its picture is the channel's avatar); `channels` lists every channel it watches, with its category, viewers and what it is farmed for |
 | Category | The category of the stream the account watches |
 | Points | The account's channel points, all channels added up |
-| Points on *channel* | One per channel picked in the options, with what this session earned; `paused_for_exclusion` is on while the channel is left unwatched because an exclusion covers its stream |
+| Points on *channel* | One per channel picked in the options, with what this session earned; `paused_for_exclusion` is on while the channel is left unwatched because an exclusion covers it or its stream |
 | Drop campaign, Drop | The campaign and the Drop the account is watching for, with the campaign's id, category and picture |
 | Drop progress, Drop time left | How far the Drop is, in % (with its minutes) and in minutes left |
 | Next campaign | The next campaign in the account's queue, with why and how many minutes it needs |

@@ -4,4 +4,5 @@ export enum ExclusionList {
   IGNORED = "IGNORED",
   CATEGORY = "CATEGORY",
   WORD = "WORD",
+  CHANNEL = "CHANNEL",
 }

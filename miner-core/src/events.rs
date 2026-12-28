@@ -262,6 +262,10 @@ pub enum StopReason {
     NoLiveChannel,
     PointsDropsSession,
     PointsExcluded,
+    // ! The channel is one of the excluded ones.
+    ExcludedChannel,
+    // ! The user asked for another channel.
+    ChannelChanged,
     PlanChanged,
     Paused,
     SignInRequired,
@@ -292,6 +296,8 @@ impl StopReason {
             Self::PointsExcluded => {
                 "watching it would farm a campaign this account keeps out".to_owned()
             }
+            Self::ExcludedChannel => "it is one of the excluded channels".to_owned(),
+            Self::ChannelChanged => "another channel was asked for".to_owned(),
             Self::PlanChanged => "plan changed".to_owned(),
             Self::Paused => "paused".to_owned(),
             Self::SignInRequired => "sign-in required".to_owned(),
@@ -314,6 +320,8 @@ impl StopReason {
             Self::NoLiveChannel => "ev_stop_no_live_channel",
             Self::PointsDropsSession => "ev_stop_points_drops_session",
             Self::PointsExcluded => "ev_stop_points_excluded",
+            Self::ExcludedChannel => "ev_stop_excluded_channel",
+            Self::ChannelChanged => "ev_stop_channel_changed",
             Self::PlanChanged => "ev_stop_plan_changed",
             Self::Paused => "ev_stop_paused",
             Self::SignInRequired => "ev_stop_sign_in_required",

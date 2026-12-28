@@ -128,7 +128,9 @@ pub(super) fn rank_key(
         return Err(reason.into());
     }
 
-    if let Some(refusal) = exclusion(settings, campaign) {
+    if let Some(refusal) =
+        exclusion(settings, campaign).or_else(|| channels_excluded(settings, campaign))
+    {
         return Err(refusal);
     }
 

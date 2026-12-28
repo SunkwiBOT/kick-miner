@@ -1,5 +1,6 @@
 mod bets;
 mod betting;
+mod breaks;
 mod channels;
 mod chat;
 mod claims;
@@ -38,7 +39,7 @@ use crate::api::{
     ReachedMilestone, SlotView, StreamerView, WatchSocketHost, FOLLOWS_MAX,
 };
 use crate::catalog::Catalog;
-use crate::config::{AccountSettings, ExclusionList, StreamerSettings};
+use crate::config::{AccountSettings, ExclusionList, ExclusionSide, StreamerSettings};
 use crate::domain::{BoxArts, Campaign, Channel, PointsState};
 use crate::drops_api;
 use crate::error::{Error, ErrorCode, Result};
@@ -50,8 +51,8 @@ use crate::kick::settings::WatchIntervalCache;
 use crate::kick::viewer_socket::ViewerEvent;
 use crate::kick::KickClient;
 use crate::scheduler::{
-    self, LeftOutCampaign, PausedStreamer, PointsPause, QueueItem, SlotPurpose, StreamerState,
-    WatchTier,
+    self, ExcludedBy, LeftOutCampaign, PausedStreamer, PointsPause, QueueItem, SlotPurpose,
+    StreamerState, WatchTier,
 };
 use crate::store::{AccountRecord, AccountSource, Credential, Store};
 use miner_kit::account::site_events::{
@@ -60,6 +61,7 @@ use miner_kit::account::site_events::{
 
 use miner_kit::account::sheet::AccountSheet;
 use miner_kit::balances::KeptBalances;
+use miner_kit::channel_breaks::{self, ChannelBreaks};
 use miner_kit::clock::Sleep;
 use miner_kit::predictions::{BettingDesk, VirtualResult};
 use miner_kit::read_retry::{AccountRead, FailingRead};
@@ -88,9 +90,10 @@ const INVENTORY_MANUAL_GAP: jiff::SignedDuration = jiff::SignedDuration::from_mi
 const GAMIFICATION_INTERVAL: Duration = Duration::from_secs(5 * 60);
 const POINTS_INTERVAL: Duration = Duration::from_secs(5 * 60);
 const FOLLOWS_INTERVAL: Duration = Duration::from_secs(30 * 60);
-// ! How often the live followed channels are read: the reading stops once the
-// account's slots could all be filled.
+// ! How often the live followed channels are read: the reading stops
+// `SPARE_READS` channels after the account's slots could all be filled.
 const FOLLOWED_LIVE_INTERVAL: Duration = Duration::from_secs(5 * 60);
+const SPARE_READS: usize = 3;
 // ! How many channels one look for a live one reads at most, among the followed ones or those a
 // campaign allows: Kick has no batch read, so each is one request. Fewer for a campaign: every
 // campaign of every account looks at the same time while the catalogue is down, and the next look
@@ -138,6 +141,7 @@ pub enum AccountCommand {
     CatalogChanged,
     ClaimDrop(String, oneshot::Sender<Result<()>>),
     Session(oneshot::Sender<Result<()>>),
+    ChangeChannel(String, oneshot::Sender<Result<()>>),
     ResumeBetting(String, oneshot::Sender<Result<()>>),
     RestartVirtualStrategy {
         login: String,
@@ -182,6 +186,8 @@ pub(super) struct ActiveSlot {
     // ! Watch time credited by tracking frames but not yet shared: the
     // stats count whole minutes, a frame may be shorter.
     pub(super) unshared_seconds: u64,
+    // ! Another live channel would take its place.
+    pub(super) replaceable: bool,
 }
 
 impl ActiveSlot {
@@ -246,7 +252,10 @@ struct AccountMiner<T> {
     display_name: String,
     avatar_url: Option<String>,
     source: AccountSource,
+    // ! As farmed: an excluded channel of the list is off.
     settings: AccountSettings,
+    // ! The channels of the list turned on by the user, off in `settings` for being excluded.
+    excluded_on: HashSet<String>,
     context: AccountContext,
     client: T,
     status: AccountStatus,
@@ -289,6 +298,7 @@ struct AccountMiner<T> {
     cooled_channels: HashMap<(String, String), Timestamp>,
     // ! By login, channels left for having no live to watch: out of every purpose until then.
     unwatchable: HashMap<String, Timestamp>,
+    channel_breaks: ChannelBreaks,
     channels_cache: HashMap<String, Channel>,
     // ! By login: Kick's own chatroom id for the channel, read with it; the chat socket
     // subscribes by this id, never by the channel id itself.
@@ -488,6 +498,12 @@ impl<T: KickApi> AccountMiner<T> {
             &reward_hold::store_key(&record.id),
             "the Daily Reward's wait",
         );
+        let channel_breaks: ChannelBreaks = kept.read(
+            &channel_breaks::store_key(&record.id),
+            "the channels left for a while",
+        );
+        let mut settings = record.settings;
+        let excluded_on = settings.turn_off_excluded();
         let quiet_window = *context.quiet_window.borrow();
         let miner = Self {
             id: record.id,
@@ -495,7 +511,8 @@ impl<T: KickApi> AccountMiner<T> {
             display_name: record.display_name,
             avatar_url: record.avatar_url,
             source: record.source,
-            settings: record.settings,
+            settings,
+            excluded_on,
             sleeps_seen: context.sleeps.count(),
             context,
             client,
@@ -523,6 +540,7 @@ impl<T: KickApi> AccountMiner<T> {
             sleep_watch: miner_kit::clock::SleepWatch::default(),
             cooled_channels: HashMap::new(),
             unwatchable: HashMap::new(),
+            channel_breaks,
             channels_cache: HashMap::new(),
             chatroom_ids: HashMap::new(),
             channel_ids: HashMap::new(),
@@ -788,6 +806,12 @@ impl<T: KickApi> AccountMiner<T> {
             Wake::Command(AccountCommand::ClaimDrop(drop_id, reply)) => {
                 let _ = reply.send(self.claim_drop_id(&drop_id).await);
             }
+            Wake::Command(AccountCommand::ChangeChannel(channel_id, reply)) => {
+                let changed = self.change_channel(&channel_id).await;
+
+                self.push_snapshot();
+                let _ = reply.send(changed);
+            }
             Wake::Command(AccountCommand::ResumeBetting(login, reply)) => {
                 let resumed = self.resume_betting(&login);
 
@@ -828,7 +852,14 @@ impl<T: KickApi> AccountMiner<T> {
         }
     }
 
-    async fn apply_settings(&mut self, settings: AccountSettings) {
+    async fn apply_settings(&mut self, mut settings: AccountSettings) {
+        let excluded_on = settings.turn_off_excluded();
+        let followed_again = self
+            .settings
+            .exclusions
+            .channels
+            .iter()
+            .any(|channel| !settings.exclusions.excludes_channel(&channel.id));
         let was_mining = self.effectively_mining();
         let channels_changed = watched_logins(&self.settings) != watched_logins(&settings)
             || self.settings.farms_campaigns() != settings.farms_campaigns()
@@ -838,6 +869,12 @@ impl<T: KickApi> AccountMiner<T> {
         let reads_changed = self.settings.farms_campaigns() != settings.farms_campaigns();
 
         self.settings = settings;
+        self.excluded_on = excluded_on;
+
+        // ! A channel no longer excluded was not read with the followed ones.
+        if followed_again {
+            self.followed_live_at = None;
+        }
         self.remember_settings_box_arts();
         self.forget_changed_milestones();
         self.betting_settings_changed();

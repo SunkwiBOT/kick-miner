@@ -1,4 +1,4 @@
-import type { ExclusionSideViewType } from "../lib/accounts/exclusions.utils";
+import type { ExclusionSideViewType, SidedExclusionList } from "../lib/accounts/exclusions.utils";
 import { ExclusionList } from "../lib/bindings/ExclusionList";
 import { ExclusionSide } from "../lib/bindings/ExclusionSide";
 import type { ExclusionSidesType } from "../lib/bindings/ExclusionSidesType";
@@ -60,14 +60,17 @@ const SUBJECTS = {
     drops: () => t.exclusions_text_drop_d(),
     channel: () => t.exclusions_text_reward_points(),
   },
-} satisfies Record<ExclusionList.CATEGORY | ExclusionList.WORD | IgnoredKind, SubjectTextsType>;
+} satisfies Record<
+  Exclude<SidedExclusionList, ExclusionList.IGNORED> | IgnoredKind,
+  SubjectTextsType
+>;
 
 const sentence = (text: string): string =>
   `${text.charAt(0).toLocaleUpperCase(locale.current)}${text.slice(1)}`;
 
 // ! What an entry does with the sides it is on: one sentence for each combination of its sides.
 export const exclusionText = (
-  list: ExclusionList,
+  list: SidedExclusionList,
   kind: IgnoredKind | null,
   sides: ExclusionSidesType,
 ): string => {

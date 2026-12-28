@@ -244,6 +244,12 @@ impl Manager {
                 .ok_or_else(|| Error::InvalidStreamerLogin(streamer.login.clone()))?;
         }
 
+        for channel in &mut settings.exclusions.channels {
+            channel.login = crate::logins::normalize_login(&channel.login)
+                .ok_or_else(|| Error::InvalidStreamerLogin(channel.login.clone()))?;
+            channel.id.clone_from(&channel.login);
+        }
+
         let mut seen = std::collections::HashSet::new();
 
         settings
@@ -440,6 +446,20 @@ impl Manager {
 
     pub async fn refresh_account(&self, account_id: &str) -> Result<()> {
         self.send_command(account_id, AccountCommand::Refresh).await
+    }
+
+    pub async fn change_channel(&self, account_id: &str, channel_id: &str) -> Result<()> {
+        let (reply, answer) = oneshot::channel();
+
+        self.send_command(
+            account_id,
+            AccountCommand::ChangeChannel(channel_id.to_owned(), reply),
+        )
+        .await?;
+
+        answer
+            .await
+            .map_err(|_| Error::UnknownAccount(account_id.to_owned()))?
     }
 
     pub async fn resume_betting(&self, account_id: &str, login: &str) -> Result<()> {

@@ -36,7 +36,13 @@ import { campaignIgnored, excludedWords } from "../accounts/exclusions.utils";
 import { CAMPAIGN_PAGE_SIDES } from "../../platform/exclusions";
 import { demoNewStreamer, emptyAccountExtras, realChannelType } from "./demo-fixtures";
 import { realChannel } from "./demo-accounts";
-import { addJournalEvent, campaignChannel, campaignContext } from "./demo-journal";
+import { demoOnlyExcluded, demoWatchable } from "./demo-channel-breaks";
+import {
+  addJournalEvent,
+  campaignChannel,
+  campaignChannels,
+  campaignContext,
+} from "./demo-journal";
 import {
   CORE_LIMITS,
   type DemoAccountType,
@@ -51,7 +57,7 @@ import { SITE } from "../partners.constants";
 import { farmsCampaigns, farmsPoints } from "../accounts/farm-switches";
 
 // ! The exclusion of the account's that leaves a campaign of the catalogue out, looked for in the
-// core's order: the campaign ignored, its game, a word of its names.
+// core's order: the campaign ignored, its game, a word of its names, then its channels.
 const exclusionsOf = (
   account: DemoAccountType,
 ): ((campaign: CampaignType) => ExclusionList | null) => {
@@ -71,9 +77,11 @@ const exclusionsOf = (
       name.toLowerCase(),
     );
 
-    return words.some((word) => names.some((name) => name.includes(word)))
-      ? ExclusionList.WORD
-      : null;
+    if (words.some((word) => names.some((name) => name.includes(word)))) {
+      return ExclusionList.WORD;
+    }
+
+    return demoOnlyExcluded(account, campaign.allowed_channels) ? ExclusionList.CHANNEL : null;
   };
 };
 
@@ -174,7 +182,12 @@ const queueFor = (account: DemoAccountType): QueueItemType[] => {
             ? undefined
             : campaign.live_channels.length === 0
               ? QueueBlock.NO_LIVE_CHANNEL
-              : QueueBlock.ONE_CAMPAIGN_AT_A_TIME,
+              : demoOnlyExcluded(
+                    account,
+                    campaign.live_channels.map(({ login }) => login),
+                  )
+                ? QueueBlock.EXCLUDED_CHANNELS
+                : QueueBlock.ONE_CAMPAIGN_AT_A_TIME,
       };
     });
 };
@@ -205,6 +218,7 @@ const dropSlot = (account: DemoAccountType): SlotViewType | null => {
       required_minutes: current.drop.required_minutes,
       image_url: current.drop.benefits[0]?.image_url,
     },
+    replaceable: campaignChannels(account, current.campaign).length > 1,
   };
 };
 
@@ -215,6 +229,11 @@ const goalPending = (account: DemoAccountType, login: string, balance: number): 
       streamer.login === login &&
       streamer.milestones.some((milestone) => balance < milestone.value),
   );
+
+const pointsLogins = (account: DemoAccountType): string[] =>
+  account.settings.channel_points.streamers
+    .map(({ login }) => login)
+    .filter((login) => demoWatchable(account, { id: realChannel(login).id, login }));
 
 const pointsSlotView = (account: DemoAccountType, slot: PointsSlotType): SlotViewType => {
   const real = realChannel(slot.login);
@@ -244,6 +263,7 @@ const pointsSlotView = (account: DemoAccountType, slot: PointsSlotType): SlotVie
     miner: MinerKind.POINTS,
     since: iso(now() - 20 * 60_000),
     points,
+    replaceable: pointsLogins(account).length > slotsModeCapacity(account),
   };
 };
 
@@ -263,9 +283,9 @@ const slotsFor = (account: DemoAccountType): SlotViewType[] => {
     return [];
   }
 
-  return account.settings.channel_points.streamers
+  return pointsLogins(account)
     .slice(0, slotsModeCapacity(account))
-    .map((streamer) => pointsSlotView(account, { login: streamer.login }));
+    .map((login) => pointsSlotView(account, { login }));
 };
 
 const streamersFor = (account: DemoAccountType): StreamerViewType[] => {
@@ -276,9 +296,7 @@ const streamersFor = (account: DemoAccountType): StreamerViewType[] => {
   // ! Like the core: while a campaign is mined, the streamers the free channels would take are paused.
   const paused = new Set(
     slots.some((slot) => slot.purpose.kind === "DROP")
-      ? account.settings.channel_points.streamers
-          .slice(0, Math.max(0, slotsModeCapacity(account) - slots.length))
-          .map((streamer) => streamer.login)
+      ? pointsLogins(account).slice(0, Math.max(0, slotsModeCapacity(account) - slots.length))
       : [],
   );
 

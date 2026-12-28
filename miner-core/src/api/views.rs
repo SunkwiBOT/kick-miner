@@ -85,6 +85,9 @@ pub struct SlotView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub points: Option<PointsState>,
+    // ! Another live channel would take over were this one left (`CHANGE_CHANNEL`).
+    #[serde(default)]
+    pub replaceable: bool,
     // ! Kick's numeric channel id, the one the kick-alerts.com stats and
     // live status key on; `channel.id` holds the slug.
     #[serde(skip)]
@@ -490,6 +493,7 @@ pub struct CoreLimits {
     pub passphrase_min_chars: u32,
     pub requests_bucket_minutes: u32,
     pub max_watched_channels: u32,
+    pub channel_break_minutes: u32,
     // ! The most lines a bug report holds, per source: the logs, the requests.
     pub report_lines_max: u32,
     #[ts(as = "Vec<crate::config::ProxyScheme>")]
@@ -547,6 +551,7 @@ impl CoreLimits {
         passphrase_min_chars: crate::miner::manager::PASSPHRASE_MIN_CHARS as u32,
         requests_bucket_minutes: crate::requests::BUCKET_MINUTES as u32,
         max_watched_channels: crate::config::MAX_WATCHED_CHANNELS as u32,
+        channel_break_minutes: miner_kit::channel_breaks::CHANNEL_BREAK_MINUTES,
         report_lines_max: miner_kit::requests::REPORT_MAX as u32,
         proxy_schemes: crate::config::ProxyScheme::ALL,
         interface_scales: miner_kit::interface_scale::INTERFACE_SCALES,

@@ -9,6 +9,7 @@ export type CoreLimitsType = {
   passphrase_min_chars: number;
   requests_bucket_minutes: number;
   max_watched_channels: number;
+  channel_break_minutes: number;
   report_lines_max: number;
   proxy_schemes: Array<ProxyScheme>;
   interface_scales: Array<number>;

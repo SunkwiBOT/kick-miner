@@ -5,6 +5,7 @@ Every release of Kick Miner, newest first, with the same notes as its GitHub rel
 ## Unreleased
 
 ### Features
+- Leave the channel an account watches with “Change”, on its overview: for 30 minutes, or for good with “Never watch this channel”.
 - An account's overview shows its Kick streak and what is left to do today. After a missed day, the Daily Reward waits a little, while a recharge can still save the streak.
 - “What to farm, in order” has a “Badges” row for the badges an account does not have yet. It is off on the accounts already added.
 - A “Summary of the day”: one message at the hour you choose, with what your accounts earned and what needs you, as a picture or as text.
@@ -21,7 +22,10 @@ Every release of Kick Miner, newest first, with the same notes as its GitHub rel
 
 ### Fixes
 - When two campaigns give the same reward, each keeps its own claim. A reward claimed by hand stays to claim until Kick delivers it.
+- A channel that shows nothing to watch, has no channel points or no longer exists on Kick leaves its place to the next one. A channel kept for when no other is live is watched again when the others cannot be.
 - Buttons and names are no longer cut on phones, and the top bar stays on one line on a laptop.
+
+If you wrote your own script for the local API: `SET_ACCOUNT_SETTINGS` and `SET_GLOBAL_SETTINGS` have new required fields (`rescue_ending`, `followed_first`, `balance_priority`, `balance_order`, `exclusions.channels`, `keep_awake`, `notifications.ntfy`, `notifications.summary`), and the sign-in through Miner Connect is gone: `POST /api/login-flow/kick-login/arm`, `POST /kick-login`, `DISARM_KICK_LOGIN`, `kick_login` in the snapshot and the `KICK_LOGIN_…` errors. Nobody else has anything to do.
 
 ## v1.2.0
 

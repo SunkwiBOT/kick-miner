@@ -64,7 +64,8 @@ the first six campaigns to come the same way, with the skipped ones among them.
 Ignore a campaign or a Drop, exclude a category or a word, each on the sides you choose, Drops and
 channel points, and skip the campaigns that cannot finish in time. A campaign left out says which
 exclusion holds it. On the channel points side, a channel streaming an excluded category, or whose
-live title holds an excluded word, is skipped for the next one.
+live title holds an excluded word, is skipped for the next one. A channel in **Excluded channels** is
+never watched, for anything (see [Leave a channel](channel-points.md#leave-a-channel)).
 
 <a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/exclusions.avif"><img src="../media/en/exclusions.avif" alt="A category and a word excluded"></a>
 

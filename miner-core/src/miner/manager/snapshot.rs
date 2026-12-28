@@ -268,6 +268,10 @@ impl Manager {
             Command::SetAccountAvatar { account_id, seed } => {
                 self.set_account_avatar(&account_id, seed.as_deref())?
             }
+            Command::ChangeChannel {
+                account_id,
+                channel_id,
+            } => self.change_channel(&account_id, &channel_id).await?,
             Command::ResumeBetting { account_id, login } => {
                 self.resume_betting(&account_id, &login).await?
             }

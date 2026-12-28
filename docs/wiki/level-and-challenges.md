@@ -21,7 +21,7 @@ Journal says when the reward is held and when it is claimed. With no recharge le
 once.
 
 With no Drop and no channel points to farm, an account watches a live channel for XP, never one
-streaming a campaign it excludes. “Watch a channel for XP”, in the account settings and in the steps
+streaming a campaign it excludes nor one of its excluded channels. “Watch a channel for XP”, in the account settings and in the steps
 of adding an account, turns that off: no channel is then watched for XP alone, and the account's Home
 card and overview say so.
 

@@ -1,5 +1,6 @@
 import { chosenAvatar } from "../accounts/chosen-avatar";
 import { demoRestartStrategy, demoResumeBetting } from "./demo-betting";
+import { demoChangeChannel } from "./demo-channel-breaks";
 import { followPinnedOnly } from "../accounts/farm.utils";
 import { PLATFORM_FARM_ROWS } from "../../platform/farm";
 import { readDemoFollows, savedDemoFollows } from "./demo-follow-sync";
@@ -139,6 +140,10 @@ export const handleCommand = (command: CommandType): void => {
       demo.welcomeDone = true;
       break;
     }
+
+    case "CHANGE_CHANNEL":
+      demoChangeChannel(command.account_id, command.channel_id);
+      break;
 
     case "RESUME_BETTING":
       demoResumeBetting(command.account_id, command.login);
