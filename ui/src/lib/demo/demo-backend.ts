@@ -4,6 +4,7 @@
 // real app.
 import { DEMO_FOLLOWED_CHANNELS } from "./demo-follow-sync";
 import { LocalApiPermission } from "../bindings/LocalApiPermission";
+import { PasswordOrigin } from "../bindings/PasswordOrigin";
 import { AccountStatus } from "../bindings/AccountStatus";
 import type { AuthStatusType } from "../bindings/AuthStatusType";
 import type { ChannelType } from "../bindings/ChannelType";
@@ -65,6 +66,7 @@ import { loadLiveData, tick } from "./demo-ticks";
 import {
   scenarioCatalogue,
   scenarioConnected,
+  scenarioPassword,
   scenarioStartupProblem,
   startScenario,
 } from "./demo-scenarios";
@@ -679,14 +681,20 @@ export const demoTransport = async (
   }
 };
 
+// ! The first visit is over: the demo goes on as usual.
+export const demoChoosePassword = (): void => {
+  demo.scenario = null;
+};
+
 export const demoAuthStatus = (): AuthStatusType => ({
-  authorized: true,
+  authorized: scenarioPassword() !== PasswordOrigin.TO_CHOOSE,
   public: false,
   via_header: false,
   header_user: null,
   header_name: null,
   ingress_trust: false,
   permissions: [LocalApiPermission.ADMIN],
+  password: { origin: scenarioPassword(), min_chars: 12, file: "choose-password", resets: false },
 });
 
 seedHistory();

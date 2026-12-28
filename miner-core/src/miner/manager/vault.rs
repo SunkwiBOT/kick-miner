@@ -3,6 +3,19 @@
 use super::*;
 
 impl Manager {
+    // ! The dashboard's password was kept in the data folder: once, for good.
+    pub fn note_password_kept(&self) -> Result<()> {
+        self.store.note_password_kept()
+    }
+
+    pub fn in_use(&self) -> Result<bool> {
+        self.store.in_use()
+    }
+
+    pub fn account_count(&self) -> Result<usize> {
+        Ok(self.store.accounts()?.len())
+    }
+
     pub async fn vault_status(&self) -> VaultStatus {
         VaultStatus {
             mode: self.store.vault_mode().unwrap_or(VaultMode::KeyFile),

@@ -53,13 +53,15 @@ pub fn route_callers(route: ApiRoute) -> Callers {
     match route {
         ApiRoute::Health
         | ApiRoute::Auth
+        | ApiRoute::ChoosePassword
         | ApiRoute::Activity
         | ApiRoute::App
         | ApiRoute::Events => Callers::Holding(Permission::Admin),
         // ! The app's own: a stolen token, `admin` included, could otherwise
         // mint itself a successor, revoke the owner's, or send every event
         // to an address of its own.
-        ApiRoute::LocalApiSwitch
+        ApiRoute::ChangePassword
+        | ApiRoute::LocalApiSwitch
         | ApiRoute::LocalApiTokens
         | ApiRoute::LocalApiTokenRevoke
         | ApiRoute::LocalApiWebhooks

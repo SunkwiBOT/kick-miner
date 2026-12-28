@@ -10,7 +10,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use axum::extract::{Request, State};
-use axum::http::{header, HeaderMap, HeaderName, HeaderValue, StatusCode, Uri};
+use axum::http::{header, HeaderMap, HeaderName, HeaderValue, Method, StatusCode, Uri};
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
@@ -167,6 +167,10 @@ pub fn router(state: Shared) -> Router {
     let tokens_only = state.tokens_only;
     let protected = Router::new()
         .route(ApiRoute::Activity.path(), post(gate::activity))
+        .route(
+            ApiRoute::ChangePassword.path(),
+            post(gate::change_password::<AppState>),
+        )
         .route(ApiRoute::App.path(), get(app_info))
         .route(ApiRoute::Snapshot.path(), get(snapshot))
         .route(ApiRoute::Command.path(), post(command))
@@ -242,6 +246,10 @@ pub fn router(state: Shared) -> Router {
                 .post(gate::login::<AppState>)
                 .delete(gate::logout::<AppState>),
         )
+        .route(
+            ApiRoute::ChoosePassword.path(),
+            post(gate::choose_password::<AppState>),
+        )
         .merge(protected)
         // ! Inside the admission check; a route's own layers do not wrap its fallback.
         .method_not_allowed_fallback(gate::method_not_allowed::<AppState>)
@@ -250,8 +258,8 @@ pub fn router(state: Shared) -> Router {
             HeaderValue::from_static(API_CACHE_CONTROL),
         ))
         // ! The desktop's local API port serves no page: nothing there signs in through one.
-        .fallback(move |uri: Uri| async move {
-            if tokens_only {
+        .fallback(move |method: Method, uri: Uri| async move {
+            if tokens_only || !matches!(method, Method::GET | Method::HEAD) {
                 Failure::from(ErrorCode::NotFound).into_response()
             } else {
                 static_file(uri).await

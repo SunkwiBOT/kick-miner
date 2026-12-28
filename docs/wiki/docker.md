@@ -14,9 +14,8 @@ services:
     pull_policy: always   # take the newest image at every start
     restart: unless-stopped
     ports: ["8080:8080"]   # behind an HTTPS reverse proxy: remove, or "127.0.0.1:8080:8080"
-    environment:
-      MINER_PASSWORD: "change-me"   # required, 12 characters or more
-      # MINER_PUBLIC_URL: "https://miner.example.com"   # only behind an HTTPS reverse proxy
+    # environment:
+    #   MINER_PUBLIC_URL: "https://miner.example.com"   # only behind an HTTPS reverse proxy
     volumes:
       - miner-data:/data
 
@@ -28,14 +27,63 @@ volumes:
 docker compose up -d
 ```
 
-Open <http://localhost:8080> (or the machine's address on your network) and enter the
-password.
+Open <http://localhost:8080> (or the machine's address on your network) at once and choose
+the password.
+
+## <a name="the-password"></a>The password
+
+The first time, the dashboard asks for a password of your own, 12 characters or more, typed
+twice. **The first person who opens the page chooses it**, so open it at once, before
+exposing the server to the Internet. Until then nothing else answers, the API included; a
+second visitor reads that the password is already chosen.
+
+It is kept hashed (Argon2id) in the file `dashboard-password` of the data folder, which only the
+server's user can read. **App settings › Security & proxy** changes it: it asks for the
+present one, and every other device has to sign in again. The local API tokens stay as they are.
+
+The page opens by itself on a data folder nobody has used yet, and on no other. When a folder
+already in use has neither `MINER_PASSWORD` nor its `dashboard-password` (a variable forgotten, a
+file deleted or left out of a restored backup), the server refuses to start: the first visitor would
+get what the folder holds. Set the variable again, or choose a new password as below.
+
+### <a name="choose-again"></a>Choose a new password
+
+**Forgotten or lost, one gesture:** create an empty file named `choose-password` in the data
+folder, start the server again without `MINER_PASSWORD`, then open the page and choose at once. The
+new password replaces the former one, and **every local API token is revoked**: create new ones for
+your scripts and Home Assistant. Your accounts and settings are not touched. The server deletes the
+file once the password is chosen. With Docker (`docker volume ls` lists the volume's name):
+
+```bash
+docker compose down
+docker run --rm -v <volume>:/data busybox touch /data/choose-password
+docker compose up -d
+```
+
+### <a name="not-you"></a>Someone else chose it
+
+A new password is not enough: whoever was in could leave a token, a webhook or a proxy behind.
+
+- **New server:** stop it, delete its **whole data folder** (`docker compose down -v` deletes the
+  volume), start it again and choose the password at once.
+- **Server with accounts in it:** [choose a new password](#choose-again), which revokes every local
+  API token. Then check the webhooks, the proxies, the notifications and the Kick Alerts sign-in in
+  **App settings**. If in doubt, sign your accounts out of every device on Kick, then sign them in
+  again here.
+
+### Set it on the server instead
+
+To choose it before the first start, set `MINER_PASSWORD` (or `MINER_PASSWORD_FILE`):
+nothing is asked then. Set later, it wins over the password chosen on the page, and
+**App settings** says so; without it, the chosen one applies again. Just after a start, a flood of
+wrong passwords can make a chosen one wait and try again; the variable's always signs in at once.
+Behind single sign-on (`MINER_AUTH_HEADER`) and in Home Assistant, the variable stays required.
 
 ## Variables
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `MINER_PASSWORD` | none | Dashboard password, required: the server refuses to start without it. 12 characters or more (a shorter one shows a warning at start). The example value `change-me` is refused. |
+| `MINER_PASSWORD` | none | Dashboard password. Without it, the first person who opens the dashboard [chooses it](#the-password), on a new data folder. 12 characters or more (a shorter one shows a warning at start). Required with `MINER_AUTH_HEADER`. A value that starts with `change-me`, as the examples used to, is refused. |
 | `MINER_PASSWORD_FILE` | none | Reads `MINER_PASSWORD` from a file, such as a Docker secret. One or the other, not both. |
 | `MINER_PUBLIC_URL` | none | Only behind an HTTPS reverse proxy (Caddy, nginx, Traefik, Cloudflare Tunnel…): the dashboard's `https://` address, without a path, like `https://miner.example.com`. The proxy must forward `X-Forwarded-Proto`, `X-Forwarded-For` and websockets, which common proxies do by default, and the container's port must not be reachable directly. The dashboard then refuses anything that does not come through the proxy over HTTPS, and locks out an address for 30 seconds after 5 wrong passwords. The proxy must run on the same machine or its local network: a connection from a public address is refused. The notification webhook then reaches an address of the local network (Home Assistant, n8n…) only with “Allow local network addresses”, under the webhook in App settings › Notifications, on. |
 | `MINER_TRUSTED_HOPS` | `1` | With `MINER_PUBLIC_URL` only: how many proxies add an entry to `X-Forwarded-For`, from 1 to 10. `2` with two proxies one behind the other, like Cloudflare in front of Traefik. |
@@ -51,8 +99,8 @@ password.
 | `HOST` / `PORT` | `0.0.0.0` / `8080` | Listen address: an IP address and a port from 1 to 65535. |
 | `RUST_LOG` | `info,hyper=warn,reqwest=warn` | Log level. |
 
-The server reads and checks the variables once, at start. An invalid value, a missing
-password or an example one stops the server instead of a silent fallback: what was refused,
+The server reads and checks the variables once, at start. An invalid value or an
+example password stops the server instead of a silent fallback: what was refused,
 what to set and where are the first lines of its log (`docker compose logs miner`, the
 container's log on a NAS, the **Log** tab of the Home Assistant app,
 `journalctl -u kick-miner` without Docker), written again at each restart its container

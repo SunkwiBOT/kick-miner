@@ -3,7 +3,29 @@ use miner_kit::server::gate::{
     authorize, ClientAddress, Gate, RouteRule, TokenGrant, TokenRefusal, Verdict,
 };
 
+use miner_kit::server::password::ChoiceStore;
+
 use super::*;
+
+impl ChoiceStore for AppState {
+    fn revoke_tokens(&self) -> Result<(), String> {
+        let revoked = self
+            .manager
+            .revoke_every_local_api_token()
+            .map_err(|error| error.to_string())?;
+
+        tracing::warn!("a new dashboard password: {revoked} local API token(s) revoked");
+
+        Ok(())
+    }
+
+    fn password_kept(&self) {
+        // ! Noted again at the next start.
+        if let Err(error) = self.manager.note_password_kept() {
+            tracing::warn!(%error, "could not note that a dashboard password was chosen");
+        }
+    }
+}
 
 impl Gate for AppState {
     type Code = ErrorCode;
@@ -16,6 +38,14 @@ impl Gate for AppState {
     const NOT_FOUND: ErrorCode = ErrorCode::NotFound;
     const VAULT_LOCKED: ErrorCode = ErrorCode::VaultLocked;
     const APP_ONLY: ErrorCode = ErrorCode::AppOnly;
+    const PASSWORD_NOT_CHOSEN: ErrorCode = ErrorCode::PasswordNotChosen;
+    const PASSWORD_ALREADY_CHOSEN: ErrorCode = ErrorCode::PasswordAlreadyChosen;
+    const PASSWORD_TOO_WEAK: ErrorCode = ErrorCode::PasswordTooWeak;
+    const NOT_SUPPORTED: ErrorCode = ErrorCode::NotSupported;
+    const STORAGE_ERROR: ErrorCode = ErrorCode::StorageError;
+
+    const AUTH_PATH: &'static str = ApiRoute::Auth.path();
+    const CHOOSE_PASSWORD_PATH: &'static str = ApiRoute::ChoosePassword.path();
 
     fn status(code: ErrorCode) -> StatusCode {
         status_of(code)
@@ -168,6 +198,7 @@ pub(super) async fn auth_status(
                     .collect(),
                 Verdict::Refused | Verdict::Denied(_) | Verdict::LockedOut(_) => Vec::new(),
             },
+            password: state.access.password().status(),
         },
     }))
 }

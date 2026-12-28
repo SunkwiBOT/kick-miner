@@ -2,16 +2,16 @@ use std::path::{Path, PathBuf};
 
 use miner_core::api::{
     AccountSignInResponse, ApiRoute, AppInfoResponse, AuthResponse, AutostartResponse,
-    CatalogResponse, ChannelQuery, ChannelResponse, ChannelsLookupRequest, ChannelsLookupResponse,
-    CheckPastedTokenRequest, CheckPastedTokenResponse, Command, CommandName, CoreLimits,
-    CreateLocalApiTokenRequest, CreateLocalApiTokenResponse, CreateWebhookRequest,
-    CreateWebhookResponse, DashboardLoginRequest, DataHost, DesktopEvent, FollowsQuery,
-    FollowsResponse, ForwardedHeader, HistoryCurveQuery, HistoryCurveResponse, HistoryExportQuery,
-    HistoryExportResponse, HistoryPredictionsQuery, HistoryQuery, HistoryResponse,
-    HistoryStatsQuery, HistoryStatsResponse, ImportTokenOutcomeKind, ImportTokensRequest,
-    ImportTokensResponse, JournalPredictionsPage, KickPage, LocalApiServerStatus,
-    LocalApiSwitchRequest, LocalApiTokenIdRequest, LocalApiTokensResponse, LogFileQuery,
-    LogFilesResponse, LogsQuery, LogsResponse, NotificationPreviewEntry,
+    CatalogResponse, ChangePasswordRequest, ChannelQuery, ChannelResponse, ChannelsLookupRequest,
+    ChannelsLookupResponse, CheckPastedTokenRequest, CheckPastedTokenResponse, Command,
+    CommandName, CoreLimits, CreateLocalApiTokenRequest, CreateLocalApiTokenResponse,
+    CreateWebhookRequest, CreateWebhookResponse, DashboardLoginRequest, DataHost, DesktopEvent,
+    FollowsQuery, FollowsResponse, ForwardedHeader, HistoryCurveQuery, HistoryCurveResponse,
+    HistoryExportQuery, HistoryExportResponse, HistoryPredictionsQuery, HistoryQuery,
+    HistoryResponse, HistoryStatsQuery, HistoryStatsResponse, ImportTokenOutcomeKind,
+    ImportTokensRequest, ImportTokensResponse, JournalPredictionsPage, KickPage,
+    LocalApiServerStatus, LocalApiSwitchRequest, LocalApiTokenIdRequest, LocalApiTokensResponse,
+    LogFileQuery, LogFilesResponse, LogsQuery, LogsResponse, NotificationPreviewEntry,
     NotificationPreviewRequest, NotificationPreviewResponse, NotificationTest,
     NotificationTestRequest, PredictionExportQuery, PredictionExportResponse, ProxyTestRequest,
     ProxyTestResponse, RegenerateWebhookSecretResponse, RemoteAccessProblem, RemoteAccessStatus,
@@ -192,6 +192,7 @@ fn main() {
     export::<SearchResponse>(&cfg);
     export::<ProxyTestRequest>(&cfg);
     export::<DashboardLoginRequest>(&cfg);
+    export::<ChangePasswordRequest>(&cfg);
     export::<ServerMessage>(&cfg);
     export::<ServerMessageKind>(&cfg);
     export::<SocketClose>(&cfg);

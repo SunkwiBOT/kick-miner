@@ -87,6 +87,11 @@ async fn main() -> anyhow::Result<()> {
     )
     .with_context(|| format!("cannot open the data in {}", env.data_dir.display()))?;
 
+    if let Err(error) = env.settle_password(&manager) {
+        eprintln!("{}", miner_server::env::refusal_report(&error));
+        std::process::exit(1);
+    }
+
     manager.set_public_dashboard(env.access.is_public());
 
     // ! Before any account starts: a busy port would end the process with every account just signed in to Kick, at each restart of the container.

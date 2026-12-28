@@ -6,10 +6,14 @@ use axum::http::HeaderName;
 use ipnet::IpNet;
 use miner_core::account;
 use miner_core::api::{InstallKind, Installation};
+use miner_core::Manager;
 use url::Url;
 
 use miner_kit::server::access::{Access, HTTPS, PASSWORD_MIN_CHARS};
 use miner_kit::server::framing::FrameAncestors;
+use miner_kit::server::password::{
+    is_example, ChosenPassword, DashboardPassword, PasswordOrigin, PASSWORD_EXAMPLE,
+};
 use miner_kit::server::supervisor::SupervisorAccess;
 
 const DEFAULT_DATA_DIR: &str = "data";
@@ -17,8 +21,6 @@ const DEFAULT_HOST: &str = "0.0.0.0";
 const DEFAULT_PORT: u16 = 8080;
 const FILE_SUFFIX: &str = "_FILE";
 const PASSWORD: &str = "MINER_PASSWORD";
-// ! The value docker-compose.yml shows: anyone who read it knows it.
-const PASSWORD_EXAMPLE: &str = "change-me";
 const PUBLIC_URL: &str = "MINER_PUBLIC_URL";
 const VAULT_PASSPHRASE: &str = "MINER_VAULT_PASSPHRASE";
 const TRUSTED_HOPS: &str = "MINER_TRUSTED_HOPS";
@@ -88,6 +90,25 @@ pub fn refusal_report(error: &anyhow::Error) -> String {
 }
 
 impl ServerEnv {
+    // ! Once the data folder is open and before anything listens: whether a server without a
+    // password may ask its first visitor for one.
+    pub fn settle_password(&self, manager: &Manager) -> anyhow::Result<()> {
+        let password = self.access.password();
+
+        password.settle(&self.data_dir, manager.in_use()?)?;
+
+        if matches!(
+            password.origin(),
+            PasswordOrigin::Chosen | PasswordOrigin::GivenOverChosen
+        ) {
+            manager.note_password_kept()?;
+        }
+
+        password.log_state(manager.account_count()?);
+
+        Ok(())
+    }
+
     pub fn from_env() -> anyhow::Result<Self> {
         Self::from_lookup(
             |name| std::env::var(name).ok(),
@@ -187,17 +208,26 @@ impl ServerEnv {
             );
         }
 
-        let Some(password) = password else {
-            bail!("{PASSWORD} is required (or {PASSWORD}{FILE_SUFFIX}): the dashboard never runs without a password; set your own, {PASSWORD_MIN_CHARS} characters or more");
-        };
+        let (installation, home_assistant_hostname, installation_warning) =
+            installation(set(CONTAINER).as_deref(), set(HOSTNAME).as_deref());
 
-        // ! Every placeholder of the docs starts with the example, and the
-        // reverse-proxy ones are long enough to pass the length warning.
-        if password.trim().starts_with(PASSWORD_EXAMPLE) {
-            bail!(
+        warnings.extend(installation_warning);
+
+        // ! Behind a reverse proxy's sign-in or in Home Assistant, the password stays set at start.
+        let chosen_by_the_first_visitor =
+            auth_header.is_none() && installation.kind != InstallKind::HomeAssistant;
+
+        let password = match password {
+            // ! Refuses every placeholder of the docs, not only the exact example.
+            Some(password) if is_example(&password) => bail!(
                 "{PASSWORD} starts with \"{PASSWORD_EXAMPLE}\", the placeholder of the examples, which anyone who read them knows: set {PASSWORD} (or {PASSWORD}{FILE_SUFFIX}) to your own password, {PASSWORD_MIN_CHARS} characters or more, not an example"
-            );
-        }
+            ),
+            Some(password) => DashboardPassword::given_to_server(password, &data_dir),
+            None if chosen_by_the_first_visitor => {
+                DashboardPassword::Chosen(ChosenPassword::open(&data_dir)?)
+            }
+            None => bail!("{PASSWORD} is required (or {PASSWORD}{FILE_SUFFIX}): the dashboard never runs without a password; set your own, {PASSWORD_MIN_CHARS} characters or more"),
+        };
 
         // ! Read as a value, not merely set: the Home Assistant app passes every
         // boolean option through as this exact variable regardless of its state
@@ -221,11 +251,6 @@ impl ServerEnv {
 
         let supervisor_discovery = !set(SUPERVISOR_DISCOVERY)
             .is_some_and(|value| matches!(value.trim(), "0" | "false" | "False" | "FALSE"));
-
-        let (installation, home_assistant_hostname, installation_warning) =
-            installation(set(CONTAINER).as_deref(), set(HOSTNAME).as_deref());
-
-        warnings.extend(installation_warning);
 
         // ! Never configurable outside the app itself: ingress trust skips
         // the password for the Supervisor's fixed peer address, which must
@@ -316,7 +341,10 @@ impl ServerEnv {
     }
 
     pub fn short_password(&self) -> bool {
-        self.access.password().chars().count() < PASSWORD_MIN_CHARS
+        self.access
+            .password()
+            .given()
+            .is_some_and(|password| password.chars().count() < PASSWORD_MIN_CHARS)
     }
 }
 

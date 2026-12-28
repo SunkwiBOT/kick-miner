@@ -306,6 +306,20 @@ impl std::fmt::Debug for DashboardLoginRequest {
 
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(deny_unknown_fields)]
+#[ts(rename = "ChangePasswordRequestType")]
+pub struct ChangePasswordRequest {
+    pub current: String,
+    pub next: String,
+}
+
+impl std::fmt::Debug for ChangePasswordRequest {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("ChangePasswordRequest { .. }")
+    }
+}
+
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
 #[ts(rename = "CheckPastedTokenRequestType")]
 pub struct CheckPastedTokenRequest {
     pub token: String,

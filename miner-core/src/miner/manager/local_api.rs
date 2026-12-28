@@ -50,6 +50,16 @@ impl Manager {
         })
     }
 
+    pub fn revoke_every_local_api_token(&self) -> Result<usize> {
+        let tokens = self.local_api_tokens.list(&self.store)?;
+
+        for token in &tokens {
+            self.revoke_local_api_token(&token.id)?;
+        }
+
+        Ok(tokens.len())
+    }
+
     pub fn revoke_local_api_token(&self, id: &str) -> Result<LocalApiTokenView> {
         let revoked = self
             .local_api_tokens

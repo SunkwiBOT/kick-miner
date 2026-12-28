@@ -5,6 +5,7 @@ Every release of Kick Miner, newest first, with the same notes as its GitHub rel
 ## Unreleased
 
 ### Features
+- On a server, you choose the dashboard's password in your browser, the first time you open it. `MINER_PASSWORD` still works.
 - Two new ways to choose a channel: one you follow first for a Drop, and the rule “Channel points balance” in the “Watch order”.
 - A picture for each account, drawn at random, beside its nickname.
 

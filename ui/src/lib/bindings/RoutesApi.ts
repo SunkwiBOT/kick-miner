@@ -3,6 +3,8 @@
 export enum RoutesApi {
   HEALTH = "/api/health",
   AUTH = "/api/auth",
+  AUTH_CHOOSE_PASSWORD = "/api/auth/choose-password",
+  AUTH_CHANGE_PASSWORD = "/api/auth/change-password",
   ACTIVITY = "/api/activity",
   APP = "/api/app",
   SNAPSHOT = "/api/snapshot",

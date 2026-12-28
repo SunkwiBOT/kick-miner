@@ -6,6 +6,7 @@ import { AccountRead } from "../bindings/AccountRead";
 import { AccountStatus } from "../bindings/AccountStatus";
 import type { CatalogViewType } from "../bindings/CatalogViewType";
 import { ErrorApiMessage } from "../bindings/ErrorApiMessage";
+import { PasswordOrigin } from "../bindings/PasswordOrigin";
 import type { StartupProblemType } from "../bindings/StartupProblemType";
 import type { Page } from "../state/state.constants";
 import { MINUTE_MS } from "../time/time.constants";
@@ -86,6 +87,7 @@ const SCENARIOS: Record<DemoScenario, ScenarioType> = {
     demo.vaultUnlocked = false;
   }),
   [DemoScenario.STARTUP_PROBLEM]: shown(DemoScenario.STARTUP_PROBLEM),
+  [DemoScenario.FIRST_PASSWORD]: shown(DemoScenario.FIRST_PASSWORD),
 };
 
 const isScenario = (name: string | null): name is DemoScenario =>
@@ -132,3 +134,6 @@ export const scenarioStartupProblem = (): StartupProblemType | null =>
         version: __APP_VERSION__,
       }
     : null;
+
+export const scenarioPassword = (): PasswordOrigin =>
+  demo.scenario === DemoScenario.FIRST_PASSWORD ? PasswordOrigin.TO_CHOOSE : PasswordOrigin.CHOSEN;

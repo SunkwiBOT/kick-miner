@@ -33,6 +33,7 @@ const VAULT_CHECK: &[u8] = b"kick-miner vault check";
 
 const DATABASE_FILE: &str = "miner.db";
 const GLOBAL_SETTINGS_KEY: &str = "global";
+const PASSWORD_KEPT_KEY: &str = "dashboard_password_kept";
 const VAULT_MODE_KEY: &str = "vault_mode";
 const VAULT_SALT_KEY: &str = "vault_salt";
 const VAULT_CHECK_KEY: &str = "vault_check";
@@ -557,6 +558,23 @@ impl Store {
             [],
             |row| row.get(0),
         )?)
+    }
+
+    pub fn note_password_kept(&self) -> Result<()> {
+        self.set_setting(PASSWORD_KEPT_KEY, "1")
+    }
+
+    // ! Anything a stranger would take, or could have left, and any sign that someone once had the
+    // dashboard. A server started and never opened holds none of it.
+    pub fn in_use(&self) -> Result<bool> {
+        Ok(self.has_sealed_rows()?
+            || self.lock().query_row(
+                "SELECT EXISTS(SELECT 1 FROM account)
+                     OR EXISTS(SELECT 1 FROM local_api_token)
+                     OR EXISTS(SELECT 1 FROM setting WHERE key IN (?1, ?2))",
+                [GLOBAL_SETTINGS_KEY, PASSWORD_KEPT_KEY],
+                |row| row.get(0),
+            )?)
     }
 
     pub fn unlock_with_passphrase(&self, passphrase: &str) -> Result<Vault> {
