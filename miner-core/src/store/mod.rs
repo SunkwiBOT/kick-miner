@@ -8,7 +8,9 @@ mod site_account;
 
 pub(crate) use accounts::chosen_avatar;
 pub use accounts::{AccountRecord, AccountSource, Credential};
-pub use history::{HistoryCurveFilter, HistoryExportFilter, HistoryFilter, HistoryStatsFilter};
+pub use history::{
+    DayFigures, HistoryCurveFilter, HistoryExportFilter, HistoryFilter, HistoryStatsFilter,
+};
 
 use std::fmt;
 use std::path::{Path, PathBuf};
@@ -343,6 +345,7 @@ impl Store {
         connection.execute_batch(SCHEMA)?;
         connection.execute_batch(miner_kit::predictions::store::SCHEMA)?;
         connection.execute_batch(miner_kit::predictions::journal::SCHEMA)?;
+        connection.execute_batch(miner_kit::watches::SCHEMA)?;
         add_account_columns(&connection)?;
 
         let settings_key = SettingsKey::load_or_create(dir).map_err(|error| {

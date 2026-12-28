@@ -204,6 +204,37 @@ fn targets(settings: &NotificationSettings) -> Targets {
     }
 }
 
+// ! What a day's summary says, for the desktop app and the open dashboards.
+pub struct DaySummary {
+    pub day: jiff::civil::Date,
+    pub notice: Notice,
+    // ! « System notifications » and « Browser notifications ».
+    pub system: bool,
+    pub browser: bool,
+}
+
+impl DaySummary {
+    // ! Tagged by its day: every open dashboard shows it under the same tag.
+    pub fn browser_notice(&self) -> kit::BrowserNotice {
+        kit::BrowserNotice::of(&BRAND, &self.notice, format!("summary-{}", self.day))
+    }
+}
+
+pub(crate) async fn open_images(
+    data_dir: &std::path::Path,
+    requests: RequestLog,
+    install_kind: InstallKind,
+) -> Result<kit::ImageCache<RequestKind>> {
+    Ok(kit::ImageCache::open(
+        data_dir,
+        &crate::app(install_kind),
+        &BRAND,
+        requests,
+        KINDS.picture,
+    )
+    .await?)
+}
+
 // ! The language a message is written in, and how it writes a moment.
 #[derive(Clone)]
 struct Voice {
@@ -348,6 +379,15 @@ impl Notifier {
             .collect()
     }
 
+    // ! About no account: never held back by an account's own switch.
+    pub fn notify_day(&self, notice: Notice) {
+        self.sender.notify(notice);
+    }
+
+    pub fn preview_day(&self, notice: &Notice) -> kit::NotificationPreview {
+        self.sender.preview(notice, true)
+    }
+
     pub fn validate_adhoc(&self, request: &NotificationTestRequest) -> Result<()> {
         Ok(self.sender.validate(request)?)
     }
@@ -369,10 +409,18 @@ impl Notifier {
     }
 
     pub async fn test_adhoc(&self, request: NotificationTestRequest) -> NotificationTest {
+        self.test_with(request, sample_in(self.language())).await
+    }
+
+    pub async fn test_with(
+        &self,
+        request: NotificationTestRequest,
+        notice: Notice,
+    ) -> NotificationTest {
         let target = request.target();
         let problem = self
             .sender
-            .test(request, sample_in(self.language()))
+            .test(request, notice)
             .await
             .err()
             .map(|error| Error::from(error).code());

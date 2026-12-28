@@ -25,12 +25,14 @@ use miner_core::api::{
     HistoryExportResponse, HistoryPredictionsQuery, HistoryQuery, HistoryResponse,
     HistoryStatsQuery, HistoryStatsResponse, ImportTokensRequest, ImportTokensResponse,
     JournalPredictionsPage, LocalApiSwitchRequest, LocalApiTokenIdRequest, LocalApiTokensResponse,
-    LogFileQuery, LogFilesResponse, LogsQuery, LogsResponse, NotificationPreviewRequest,
-    NotificationPreviewResponse, NotificationTest, NotificationTestRequest, PredictionExportQuery,
-    PredictionExportResponse, ProxyTestRequest, ProxyTestResponse, RegenerateWebhookSecretResponse,
-    RequestsQuery, RequestsResponse, SearchQuery, SearchResponse, ServerMessage, SettingsCaller,
-    SnapshotResponse, UpdateCheck, UpdateCheckResponse, UpdateWebhookRequest,
-    WebhookDeliveriesResponse, WebhookDelivery, WebhookIdRequest, WebhooksResponse,
+    LogFileQuery, LogFilesResponse, LogsQuery, LogsResponse, NotificationPreview,
+    NotificationPreviewRequest, NotificationPreviewResponse, NotificationTest,
+    NotificationTestRequest, PredictionExportQuery, PredictionExportResponse, ProxyTestRequest,
+    ProxyTestResponse, RegenerateWebhookSecretResponse, RequestsQuery, RequestsResponse,
+    SearchQuery, SearchResponse, ServerMessage, SettingsCaller, SnapshotResponse,
+    SummaryPreviewRequest, SummaryTestRequest, UpdateCheck, UpdateCheckResponse,
+    UpdateWebhookRequest, WebhookDeliveriesResponse, WebhookDelivery, WebhookIdRequest,
+    WebhooksResponse,
 };
 use miner_core::error::{ApiError, ErrorCode};
 use miner_core::Manager;
@@ -187,6 +189,14 @@ pub fn router(state: Shared) -> Router {
         .route(
             ApiRoute::NotificationsPreview.path(),
             post(preview_notifications),
+        )
+        .route(
+            ApiRoute::NotificationsSummaryPreview.path(),
+            post(preview_summary),
+        )
+        .route(
+            ApiRoute::NotificationsSummaryTest.path(),
+            post(test_summary),
         )
         .route(ApiRoute::ProxyTest.path(), post(test_proxy))
         .route(ApiRoute::History.path(), get(history))
@@ -474,6 +484,20 @@ async fn preview_notifications(
     Json(NotificationPreviewResponse {
         previews: state.manager.preview_notifications(&request),
     })
+}
+
+async fn preview_summary(
+    State(state): State<Shared>,
+    Body(request): Body<SummaryPreviewRequest>,
+) -> Result<Json<NotificationPreview>, Failure> {
+    Ok(Json(state.manager.preview_summary(&request).await?))
+}
+
+async fn test_summary(
+    State(state): State<Shared>,
+    Body(request): Body<SummaryTestRequest>,
+) -> Result<Json<NotificationTest>, Failure> {
+    Ok(Json(state.manager.test_summary(request).await?))
 }
 
 async fn test_proxy(

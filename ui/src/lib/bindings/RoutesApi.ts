@@ -20,6 +20,8 @@ export enum RoutesApi {
   FOLLOWS = "/api/follows",
   NOTIFICATIONS_TEST = "/api/notifications/test",
   NOTIFICATIONS_PREVIEW = "/api/notifications/preview",
+  NOTIFICATIONS_SUMMARY_PREVIEW = "/api/notifications/summary/preview",
+  NOTIFICATIONS_SUMMARY_TEST = "/api/notifications/summary/test",
   PROXY_TEST = "/api/proxy/test",
   HISTORY = "/api/history",
   HISTORY_EXPORT = "/api/history/export",

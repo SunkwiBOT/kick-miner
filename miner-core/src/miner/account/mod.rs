@@ -58,6 +58,7 @@ use miner_kit::account::site_events::{
 
 use miner_kit::account::sheet::AccountSheet;
 use miner_kit::balances::KeptBalances;
+use miner_kit::clock::Sleep;
 use miner_kit::predictions::{BettingDesk, VirtualResult};
 use miner_kit::read_retry::{AccountRead, FailingRead};
 use miner_kit::ready_drops::ReadyDrops;
@@ -206,6 +207,7 @@ pub struct AccountContext {
     pub site_account: Arc<crate::account::SiteAccount>,
     // ! The device's clock against Kick's: one for every account.
     pub clock: &'static miner_kit::clock::Clock,
+    pub sleeps: Arc<miner_kit::clock::Sleeps>,
     // ! The bets of every account of the app: one for all of them.
     pub own_bets: Arc<miner_kit::predictions::OwnBets>,
     pub logs: miner_kit::logs::LogBuffer,
@@ -277,6 +279,8 @@ struct AccountMiner<T> {
     // compares it against `CHANNEL_STALL_MINUTES`.
     drop_credit_at: Timestamp,
     sleep_watch: miner_kit::clock::SleepWatch,
+    // ! How many of `context.sleeps` were left out of its watches.
+    sleeps_seen: usize,
     // ! A channel rotated off a Drop for crediting nothing: kept out of that
     // campaign's live list until the cooldown passes.
     cooled_channels: HashMap<(String, String), Timestamp>,
@@ -482,6 +486,7 @@ impl<T: KickApi> AccountMiner<T> {
             avatar_url: record.avatar_url,
             source: record.source,
             settings: record.settings,
+            sleeps_seen: context.sleeps.count(),
             context,
             client,
             status: AccountStatus::Starting,
@@ -736,10 +741,14 @@ impl<T: KickApi> AccountMiner<T> {
             }
         }
 
+        self.resync_clock(Timestamp::now());
         self.stop_all_slots(StopReason::Stopped).await;
     }
 
     async fn wake(&mut self, wake: Wake) {
+        // ! Before anything else: a pause asked right after a sleep would end the watch there.
+        self.resync_clock(Timestamp::now());
+
         match wake {
             Wake::Bets => {
                 self.place_due_bets().await;
@@ -878,6 +887,13 @@ impl<T: KickApi> AccountMiner<T> {
     // not run in between (the machine slept, or the loop was held up): the
     // stall clock restarts fresh instead of counting that gap as a stall.
     fn resync_clock(&mut self, wall: Timestamp) {
+        self.context.sleeps.look();
+
+        for sleep in self.context.sleeps.after(self.sleeps_seen) {
+            self.sleeps_seen += 1;
+            self.split_watches(sleep);
+        }
+
         let Some(gap) = self.sleep_watch.woke(wall) else {
             return;
         };
@@ -889,6 +905,34 @@ impl<T: KickApi> AccountMiner<T> {
         );
 
         self.drop_credit_at = wall;
+    }
+
+    // ! The time asleep is not time watched: each watch ends where it began, and starts again.
+    fn split_watches(&mut self, sleep: Sleep) {
+        let watched: Vec<(Channel, SlotPurpose)> = self
+            .slots
+            .iter()
+            .filter(|slot| slot.since < sleep.from)
+            .map(|slot| (slot.channel.clone(), slot.purpose.clone()))
+            .collect();
+
+        for (channel, purpose) in watched {
+            let mut stopped = self
+                .emit(
+                    EventKind::WatchStopped,
+                    format!("Stopped watching {} (asleep)", channel.display_name),
+                )
+                .context(EventContext {
+                    miner: Some(miner_of(&purpose)),
+                    ..EventContext::channel(&channel.login)
+                });
+            stopped.at = sleep.from;
+            self.publish(stopped);
+
+            let mut started = self.watch_started_event(&channel, &purpose);
+            started.at = sleep.to;
+            self.publish(started);
+        }
     }
 
     // ! Kick's own clock, from the answers' `Date` header: the device has one
@@ -916,7 +960,6 @@ impl<T: KickApi> AccountMiner<T> {
 
     async fn tick(&mut self) {
         self.passes = self.passes.wrapping_add(1);
-        self.resync_clock(Timestamp::now());
         self.report_clock_skew();
         self.close_forgotten_bets(Timestamp::now());
 

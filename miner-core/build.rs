@@ -5,9 +5,26 @@ use std::{env, fs};
 
 use serde_json::Value;
 
-const PREFIXES: [&str; 5] = ["ev_", "event_kind_", "notify_", "time_in_", "error_"];
+const PREFIXES: [&str; 6] = [
+    "ev_",
+    "event_kind_",
+    "notify_",
+    "time_in_",
+    "error_",
+    "summary_",
+];
 // ! Read by the desktop shell through the core, whose build does not see its sources.
 const SHELL_PREFIX: &str = "tray_";
+
+// ! The dashboard's own words the day's summary takes.
+const SHARED: [&str; 6] = [
+    "common_accounts_count",
+    "common_label",
+    "stats_tile_drops",
+    "stats_tile_points",
+    "status_error",
+    "status_login_required",
+];
 
 fn main() {
     // ! Read when the script runs, never baked in when it compiles: a script
@@ -19,7 +36,7 @@ fn main() {
     let sources = [root.join("src"), root.join("../node_modules/miner-kit/src")];
     println!("cargo:rerun-if-changed={}", folder.display());
 
-    let mut named = BTreeSet::new();
+    let mut named: BTreeSet<String> = SHARED.map(str::to_owned).into();
 
     for dir in &sources {
         println!("cargo:rerun-if-changed={}", dir.display());

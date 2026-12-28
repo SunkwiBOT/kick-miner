@@ -17,8 +17,9 @@ use miner_core::api::{
     ProxyTestResponse, RegenerateWebhookSecretResponse, RemoteAccessProblem, RemoteAccessStatus,
     RequestsQuery, RequestsResponse, RevokedLocalApiTokenResponse, SearchQuery, SearchResponse,
     ServerMessage, ServerMessageKind, SnapshotResponse, SocketClose, StartRemoteAccessRequest,
-    StartupProblemResponse, UpdateCheckResponse, UpdateWebhookRequest, WatchSocketHost,
-    WebhookDeliveriesResponse, WebhookIdRequest, WebhooksResponse,
+    StartupProblemResponse, SummaryPreviewRequest, SummaryTestRequest, UpdateCheckResponse,
+    UpdateWebhookRequest, WatchSocketHost, WebhookDeliveriesResponse, WebhookIdRequest,
+    WebhooksResponse,
 };
 use miner_core::error::{ApiError, ErrorCode};
 use miner_core::scheduler::SlotPurposeKind;
@@ -170,6 +171,8 @@ fn main() {
     export::<NotificationTest>(&cfg);
     export::<NotificationTestRequest>(&cfg);
     export::<NotificationPreviewRequest>(&cfg);
+    export::<SummaryPreviewRequest>(&cfg);
+    export::<SummaryTestRequest>(&cfg);
     export::<NotificationPreviewEntry>(&cfg);
     export::<HistoryExportQuery>(&cfg);
     export::<HistoryExportResponse>(&cfg);

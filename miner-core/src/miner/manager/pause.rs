@@ -7,6 +7,19 @@ impl Manager {
         settings.quiet_window.active_at(Timestamp::now())
     }
 
+    // ! It waits for nothing else, so that its own silence is a sleep, on every system.
+    pub(super) async fn sleep_loop(self: Arc<Self>) {
+        let mut tick = tokio::time::interval(SLEEP_TICK);
+        tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+
+        loop {
+            tokio::select! {
+                _ = self.cancel.cancelled() => break,
+                _ = tick.tick() => self.sleeps.look(),
+            }
+        }
+    }
+
     pub(super) async fn pause_loop(self: Arc<Self>) {
         let mut tick = tokio::time::interval(PAUSE_TICK);
         tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);

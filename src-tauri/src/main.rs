@@ -22,11 +22,11 @@ use miner_core::api::{
     FollowsResponse, HistoryCurveQuery, HistoryCurveResponse, HistoryPredictionsQuery,
     HistoryQuery, HistoryResponse, HistoryStatsQuery, HistoryStatsResponse, ImportTokensResponse,
     Installation, JournalPredictionsPage, LocalApiReach, LocalApiServerStatus, LogsQuery,
-    LogsResponse, NotificationPreviewRequest, NotificationPreviewResponse, NotificationTest,
-    NotificationTestRequest, PredictionExportQuery, PredictionExportResponse, ProxyTestResponse,
-    ProxyTestTarget, RegenerateWebhookSecretResponse, RequestsQuery, RequestsResponse,
-    SearchResponse, SnapshotResponse, StartupProblem, StartupProblemResponse, UpdateWebhookRequest,
-    WebhooksResponse,
+    LogsResponse, NotificationPreview, NotificationPreviewRequest, NotificationPreviewResponse,
+    NotificationTest, NotificationTestRequest, PredictionExportQuery, PredictionExportResponse,
+    ProxyTestResponse, ProxyTestTarget, RegenerateWebhookSecretResponse, RequestsQuery,
+    RequestsResponse, SearchResponse, SnapshotResponse, StartupProblem, StartupProblemResponse,
+    SummaryPreviewRequest, SummaryTestRequest, UpdateWebhookRequest, WebhooksResponse,
 };
 use miner_core::config::{AccountSettingsPatch, CloseAction, LocalApiSettings};
 use miner_core::error::{ApiError, ErrorCode};
@@ -169,6 +169,8 @@ fn main() {
             follows,
             test_notification,
             preview_notifications,
+            preview_summary,
+            test_summary,
             test_proxy,
             history,
             predictions_export,

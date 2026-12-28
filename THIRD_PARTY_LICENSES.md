@@ -11,6 +11,19 @@ built into the desktop app and the Docker image, and ships the fonts, the icons 
 - Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter).
 - Licence: SIL Open Font License 1.1, [text below](#sil-open-font-license-11).
 
+## The fonts of the day's summary
+
+- The picture of the day's summary is drawn with fonts built into the app, from
+  [miner-kit](https://github.com/SunkwiBOT/miner-kit)'s `src/summary/fonts`, each cut down to the
+  characters it needs and to one or two weights.
+- Inter, as above.
+- Noto Sans Arabic, Copyright 2022 The Noto Project Authors
+  (https://github.com/notofonts/arabic), and Noto Sans Thai, Copyright 2022 The Noto Project Authors
+  (https://github.com/notofonts/thai).
+- Noto Sans CJK SC and JP, Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font
+  Name "Source".
+- Licence: SIL Open Font License 1.1, [text below](#sil-open-font-license-11).
+
 ## text-security (font)
 
 - The `text-security-disc` font (WOFF2), from the npm package `text-security`: the dots
@@ -21,7 +34,7 @@ built into the desktop app and the Docker image, and ships the fonts, the icons 
 ## Lucide (icons)
 
 - Icons from the npm package `@lucide/svelte`, and Lucide icon paths copied into
-  [miner-kit](https://github.com/SunkwiBOT/miner-kit)'s `ui/src/components/ui/Icon.svelte`.
+  [miner-kit](https://github.com/SunkwiBOT/miner-kit)'s `ui/src/components/ui/Icon.svelte` and `src/summary/draw.rs`.
 - Copyright (c) 2026 Lucide Icons and Contributors. Licence: ISC,
   [text below](#isc-license-lucide).
 - The Lucide icons derived from Feather are also Copyright (c) 2013-present Cole Bemis,

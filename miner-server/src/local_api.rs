@@ -72,7 +72,9 @@ pub fn route_callers(route: ApiRoute) -> Callers {
         | ApiRoute::LocalApiWebhookDeliveries
         // ! A whole log file, to the dashboard alone: the local API reads the logs as pages.
         | ApiRoute::LogFiles
-        | ApiRoute::LogFile => Callers::App,
+        | ApiRoute::LogFile
+        // ! It answers what every account did in the last hours, whatever the token was given.
+        | ApiRoute::NotificationsSummaryPreview => Callers::App,
         ApiRoute::LocalApiTokenRevokeSelf => Callers::Anyone,
         ApiRoute::Snapshot => Callers::Holding(Permission::AccountsRead),
         // ! Every command needs at least this; `command_permission` then asks
@@ -92,7 +94,7 @@ pub fn route_callers(route: ApiRoute) -> Callers {
         }
         // ! They reach any address the caller gives, from the miner's own
         // network position: an admin's call, like saving one.
-        ApiRoute::NotificationsTest | ApiRoute::ProxyTest => Callers::Holding(Permission::Admin),
+        ApiRoute::NotificationsTest | ApiRoute::NotificationsSummaryTest | ApiRoute::ProxyTest => Callers::Holding(Permission::Admin),
         ApiRoute::History | ApiRoute::HistoryExport | ApiRoute::HistoryPredictions => {
             Callers::Holding(Permission::LogsRead)
         }

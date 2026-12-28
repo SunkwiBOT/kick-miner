@@ -14,6 +14,7 @@ pub use miner_kit::notifications::{
     WebhookSettings,
 };
 pub use miner_kit::ready_drops::DropReadyNotice;
+pub use miner_kit::summary::{SummaryFormat, SummarySettings, SummaryStyle};
 
 impl GlobalSettings {
     // ! For a reader allowed to see the settings but not to change them (a
@@ -105,6 +106,10 @@ impl GlobalSettings {
 
         if !self.notifications.drop_milestones.valid() {
             return invalid("notifications.drop_milestones");
+        }
+
+        if !self.notifications.summary.valid() {
+            return invalid("notifications.summary");
         }
 
         let time_zone = self.time_zone.chars().count() <= TIME_ZONE_MAX_CHARS
@@ -245,8 +250,21 @@ pub struct NotificationSettings {
     pub drop_ready: DropReadyNotice,
     // ! The Drop progress worth a message, when `events.drop_progress` is on.
     pub drop_milestones: DropMilestones,
+    // ! One message a day, on every target above that is on.
+    pub summary: SummarySettings,
     // ! The accounts whose notifications are off, by id: a new account is notified.
     pub muted_accounts: Vec<String>,
+}
+
+impl NotificationSettings {
+    pub fn reaches_someone(&self) -> bool {
+        self.discord.enabled
+            || self.telegram.enabled
+            || self.ntfy.enabled
+            || self.webhook.enabled
+            || self.system
+            || self.browser
+    }
 }
 
 impl Default for NotificationSettings {
@@ -265,6 +283,7 @@ impl Default for NotificationSettings {
             format: NotificationFormat::default(),
             drop_ready: DropReadyNotice::default(),
             drop_milestones: DropMilestones::default(),
+            summary: SummarySettings::default(),
             muted_accounts: Vec::new(),
         }
     }

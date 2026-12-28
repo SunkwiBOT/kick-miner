@@ -29,6 +29,8 @@ import type { WebhookIdRequestType } from "../bindings/WebhookIdRequestType";
 import type { PointsByDayType } from "../bindings/PointsByDayType";
 import type { NotificationTestRequestType } from "../bindings/NotificationTestRequestType";
 import type { NotificationTestType } from "../bindings/NotificationTestType";
+import type { SummaryPreviewRequestType } from "../bindings/SummaryPreviewRequestType";
+import type { SummaryTestRequestType } from "../bindings/SummaryTestRequestType";
 import { NotificationTarget } from "../bindings/NotificationTarget";
 import type { NotificationPreviewRequestType } from "../bindings/NotificationPreviewRequestType";
 import { TauriCommand } from "../api/api.constants";
@@ -59,8 +61,8 @@ import { DEMO_REAL_CHANNELS, demoNewStreamer, realChannelType } from "./demo-fix
 import { REAL_BALANCE, newAccount, realChannel } from "./demo-accounts";
 import { handleCommand, randomKey } from "./demo-commands";
 import { seedHistory, watchMinutesByStreamer } from "./demo-journal";
+import { demoPreviews, demoSummary } from "./demo-previews";
 import { demoAvatar } from "./demo-avatar";
-import { demoPreviews } from "./demo-previews";
 import { buildSnapshot, emit, firstUnclaimedDrop, push } from "./demo-snapshot";
 import { type ListenersType, demo, iso, now } from "./demo-state";
 import { loadLiveData, tick } from "./demo-ticks";
@@ -314,6 +316,15 @@ export const demoTransport = async (
 
     case TauriCommand.PREVIEW_NOTIFICATIONS:
       return { previews: await demoPreviews(request.data as NotificationPreviewRequestType) };
+
+    case TauriCommand.PREVIEW_SUMMARY:
+      return await demoSummary(request.data as SummaryPreviewRequestType);
+
+    case TauriCommand.TEST_SUMMARY:
+      return {
+        target: NotificationTarget[(request.data as SummaryTestRequestType).target.target],
+        problem: undefined,
+      } satisfies NotificationTestType;
 
     case TauriCommand.TEST_PROXY: {
       return { latency_ms: 42 };

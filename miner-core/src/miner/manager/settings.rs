@@ -324,6 +324,10 @@ impl Manager {
             None
         };
 
+        self.reschedule_summary(
+            &current.notifications.summary,
+            &settings.notifications.summary,
+        )?;
         self.store.save_global_settings(&settings)?;
         self.notifier.update(&settings);
         self.drop_ready

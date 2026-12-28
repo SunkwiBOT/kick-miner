@@ -4,6 +4,7 @@ use jiff::Timestamp;
 use rusqlite::{params, OptionalExtension};
 
 use miner_kit::sql::AccountIds;
+use miner_kit::watches::{self, RunStart};
 
 use super::{foreign_data, json_error, Store};
 use crate::error::{Error, Result};
@@ -11,6 +12,8 @@ use crate::events::{EventCategory, EventContext, EventKind, MinerEvent};
 
 // ! Only the conditions a page sets, so SQLite picks an index for them: a
 // condition written `(?1 IS NULL OR ...)` makes it read the table row by row.
+const WATCHES_CLOSED_KEY: &str = "watches_closed";
+
 fn page_conditions(account_ids: Option<&AccountIds>, before: bool, table: &str) -> String {
     let mut conditions = Vec::new();
 
@@ -151,6 +154,19 @@ struct HistoryRow {
 }
 
 impl HistoryRow {
+    fn read(row: &rusqlite::Row) -> rusqlite::Result<Self> {
+        Ok(Self {
+            id: row.get(0)?,
+            account_id: row.get(1)?,
+            at: row.get(2)?,
+            kind: row.get(3)?,
+            title: row.get(4)?,
+            detail: row.get(5)?,
+            context: row.get(6)?,
+            account_login: row.get(7)?,
+        })
+    }
+
     fn event(self) -> Result<MinerEvent> {
         let kind = EventKind::from_name(&self.kind)
             .ok_or_else(|| unreadable("its kind", "unknown name"))?;
@@ -178,6 +194,57 @@ impl HistoryRow {
 
         Ok(event)
     }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct DayFigures {
+    pub points: i64,
+    pub minutes: i64,
+    pub bets_won: u32,
+    pub bets_lost: u32,
+    pub drops: u32,
+}
+
+const DAY_KINDS: [EventKind; 3] = [
+    EventKind::PointsEarned,
+    EventKind::PredictionResult,
+    EventKind::DropClaimed,
+];
+
+// ! Kinds are fixed names, never user input: they are written into the SQL.
+fn day_sql(
+    columns: &str,
+    kinds: &[EventKind],
+    account_ids: Option<&AccountIds>,
+    end: &str,
+) -> String {
+    let kinds: Vec<String> = kinds
+        .iter()
+        .map(|kind| format!("'{}'", kind.as_str()))
+        .collect();
+    let accounts = account_ids.map_or_else(String::new, |param| {
+        format!(" AND {}", param.condition("h."))
+    });
+
+    format!(
+        "SELECT {columns}
+         FROM history h
+         WHERE h.kind IN ({}) AND h.at >= :since AND h.at < :until{accounts}
+         {end}",
+        kinds.join(", ")
+    )
+}
+
+fn readable(rows: Vec<HistoryRow>) -> Vec<MinerEvent> {
+    rows.into_iter()
+        .filter_map(|row| {
+            let id = row.id;
+
+            row.event()
+                .inspect_err(|error| tracing::warn!(id, "history entry skipped: {error}"))
+                .ok()
+        })
+        .collect()
 }
 
 // ! One line that does not read costs only itself: it is skipped with this
@@ -274,18 +341,7 @@ impl Store {
         }
 
         let mut rows: Vec<HistoryRow> = statement
-            .query_map(named.as_slice(), |row| {
-                Ok(HistoryRow {
-                    id: row.get(0)?,
-                    account_id: row.get(1)?,
-                    at: row.get(2)?,
-                    kind: row.get(3)?,
-                    title: row.get(4)?,
-                    detail: row.get(5)?,
-                    context: row.get(6)?,
-                    account_login: row.get(7)?,
-                })
-            })?
+            .query_map(named.as_slice(), HistoryRow::read)?
             .collect::<rusqlite::Result<_>>()?;
 
         // ! The page and its cursor follow the stored rows, so a skipped row
@@ -297,16 +353,7 @@ impl Store {
             None
         };
 
-        let events = rows
-            .into_iter()
-            .filter_map(|row| {
-                let id = row.id;
-
-                row.event()
-                    .inspect_err(|error| tracing::warn!(id, "history entry skipped: {error}"))
-                    .ok()
-            })
-            .collect();
+        let events = readable(rows);
 
         Ok((events, next))
     }
@@ -345,30 +392,10 @@ impl Store {
         }
 
         let rows: Vec<HistoryRow> = statement
-            .query_map(named.as_slice(), |row| {
-                Ok(HistoryRow {
-                    id: row.get(0)?,
-                    account_id: row.get(1)?,
-                    at: row.get(2)?,
-                    kind: row.get(3)?,
-                    title: row.get(4)?,
-                    detail: row.get(5)?,
-                    context: row.get(6)?,
-                    account_login: row.get(7)?,
-                })
-            })?
+            .query_map(named.as_slice(), HistoryRow::read)?
             .collect::<rusqlite::Result<_>>()?;
 
-        Ok(rows
-            .into_iter()
-            .filter_map(|row| {
-                let id = row.id;
-
-                row.event()
-                    .inspect_err(|error| tracing::warn!(id, "history entry skipped: {error}"))
-                    .ok()
-            })
-            .collect())
+        Ok(readable(rows))
     }
     // ! Unlimited, unlike `claimed_drops`: the category breakdown and the
     // truncation flag must reflect every matching claim, not just the page
@@ -640,14 +667,16 @@ impl Store {
     // `WatchStopped` timestamps give a real duration, something no single
     // event carries. A start while one is open is the same watch going on
     // with another purpose, not a new one. A session still running (no stop
-    // at all) contributes nothing, rather than estimating one; a session that
-    // straddles `since` (started earlier, stopped inside the window) counts
-    // only its part inside `[since, until)`. The milliseconds are summed
-    // before they become minutes.
-    pub fn watch_minutes_by_streamer(
+    // at all) contributes nothing, rather than estimating one, unless the
+    // caller knows it is still `running`: it then counts up to `until`; a
+    // session that straddles `since` (started earlier, stopped inside the
+    // window) counts only its part inside `[since, until)`, and so does one
+    // that a later stop ends.
+    fn watched_millis(
         &self,
         filter: &HistoryStatsFilter,
-    ) -> Result<Vec<(String, i64)>> {
+        running: &[(String, String)],
+    ) -> Result<HashMap<String, i64>> {
         let connection = self.lock();
         let account_param = filter.account_ids.map(AccountIds::new);
         let mut conditions = vec![
@@ -661,13 +690,21 @@ impl Store {
             conditions.push(param.condition("h."));
         }
 
+        let of_account = account_param.as_ref().map_or_else(String::new, |param| {
+            format!(" AND {}", param.condition("h."))
+        });
+
         // ! Only the window's own rows, read through the `at` index: the
         // journal before `since` is asked once per channel whose first row is
         // a stop, for the one transition just before it.
         let sql = format!(
             "SELECT h.account_id, json_extract(h.context, '$.channel'), h.kind, h.at, h.id
              FROM history h WHERE {}
-             ORDER BY h.account_id, json_extract(h.context, '$.channel'), h.id ASC",
+             UNION ALL
+             SELECT h.account_id, json_extract(h.context, '$.channel'), 'WATCH_STOPPED', e.at, e.id
+             FROM watch_end e JOIN history h ON h.id = e.id
+             WHERE e.at >= :since AND e.at < :until{of_account}
+             ORDER BY 1, 2, 5, 3",
             conditions.join(" AND ")
         );
         let mut statement = connection
@@ -675,11 +712,28 @@ impl Store {
             .map_err(|error| foreign_data("the history table", error))?;
         let mut before = connection
             .prepare(
-                "SELECT kind, at FROM history
-                 WHERE account_id = ?1 AND id < ?2 AND at < ?3
+                "SELECT CASE WHEN EXISTS (SELECT 1 FROM watch_end e
+                                          WHERE e.id = history.id AND e.at < ?3)
+                             THEN 'WATCH_STOPPED' ELSE kind END, at FROM history
+                 WHERE account_id = ?1 AND id <= ?2 AND at < ?3
                    AND kind IN ('WATCH_STARTED', 'WATCH_STOPPED')
                    AND json_extract(context, '$.channel') = ?4
                  ORDER BY id DESC LIMIT 1",
+            )
+            .map_err(|error| foreign_data("the history table", error))?;
+        // ! Through `at`: a window that ends now has nothing after it to look at.
+        let mut after = connection
+            .prepare(
+                "SELECT kind FROM (
+                     SELECT id, kind FROM history INDEXED BY history_at
+                     WHERE account_id = ?1 AND at >= ?2
+                       AND kind IN ('WATCH_STARTED', 'WATCH_STOPPED')
+                       AND json_extract(context, '$.channel') = ?3
+                     UNION ALL
+                     SELECT e.id, 'WATCH_STOPPED' FROM watch_end e JOIN history h ON h.id = e.id
+                     WHERE h.account_id = ?1 AND e.at >= ?2
+                       AND json_extract(h.context, '$.channel') = ?3)
+                 ORDER BY id LIMIT 1",
             )
             .map_err(|error| foreign_data("the history table", error))?;
         let since = filter.since.as_millisecond();
@@ -695,6 +749,28 @@ impl Store {
         let mut watched: HashMap<String, i64> = HashMap::new();
         let mut pair: Option<(String, String)> = None;
         let mut open: Option<i64> = None;
+        let mut cut: Vec<((String, String), i64)> = Vec::new();
+        let mut unseen: Vec<&(String, String)> = running.iter().collect();
+        let mut run_on = |watched: &mut HashMap<String, i64>,
+                          pair: Option<(String, String)>,
+                          open: Option<i64>| {
+            let Some(pair) = pair else {
+                return;
+            };
+            let known = unseen.len();
+
+            unseen.retain(|running| **running != pair);
+
+            let Some(started_at) = open else {
+                return;
+            };
+
+            if unseen.len() < known {
+                *watched.entry(pair.1).or_insert(0) += until - started_at.max(since);
+            } else {
+                cut.push((pair, started_at));
+            }
+        };
 
         while let Some(row) = rows.next()? {
             let (account_id, login, kind, at, id): (String, String, String, i64, i64) = (
@@ -710,7 +786,7 @@ impl Store {
                 .as_ref()
                 .is_none_or(|(a, l)| *a != account_id || *l != login)
             {
-                open = None;
+                run_on(&mut watched, pair.take(), open.take());
 
                 if !started {
                     let last: Option<(String, i64)> = before
@@ -738,7 +814,59 @@ impl Store {
             }
         }
 
-        let mut minutes: Vec<(String, i64)> = watched
+        run_on(&mut watched, pair.take(), open.take());
+
+        for ((account_id, login), started_at) in cut {
+            let next: Option<String> = after
+                .query_row(params![account_id, until, login], |row| row.get(0))
+                .optional()?;
+
+            if next.is_some_and(|kind| kind == "WATCH_STOPPED") {
+                *watched.entry(login).or_insert(0) += until - started_at.max(since);
+            }
+        }
+
+        // ! Running since before the window, without a row in it.
+        for (account_id, login) in unseen {
+            let last: Option<(String, i64)> = before
+                .query_row(
+                    rusqlite::params![account_id, i64::MAX, since, login],
+                    |row| Ok((row.get(0)?, row.get(1)?)),
+                )
+                .optional()?;
+
+            if last.is_some_and(|(kind, _)| kind == "WATCH_STARTED") {
+                *watched.entry(login.clone()).or_insert(0) += until - since;
+            }
+        }
+
+        Ok(watched)
+    }
+
+    pub fn run_start(&self) -> Result<RunStart> {
+        Ok(RunStart::read(&self.lock())?)
+    }
+
+    // ! Long on a large journal the first time: never on an async thread.
+    pub fn close_left_open(&self, run: &RunStart) -> Result<usize> {
+        let after = self
+            .get_setting(WATCHES_CLOSED_KEY)?
+            .and_then(|line| line.parse().ok())
+            .unwrap_or(0);
+        let closed = watches::close_left_open(self, run, after)?;
+
+        self.set_setting(WATCHES_CLOSED_KEY, &run.line().to_string())?;
+
+        Ok(closed)
+    }
+
+    // ! The milliseconds are summed before they become minutes.
+    pub fn watch_minutes_by_streamer(
+        &self,
+        filter: &HistoryStatsFilter,
+    ) -> Result<Vec<(String, i64)>> {
+        let mut minutes: Vec<(String, i64)> = self
+            .watched_millis(filter, &[])?
             .into_iter()
             .map(|(login, millis)| (login, millis / 60_000))
             .collect();
@@ -825,6 +953,93 @@ impl Store {
         Ok(statement.query_row(named.as_slice(), |row| row.get(0))?)
     }
 
+    // ! What a day comes to. `running` names the channels being watched now, by account.
+    pub fn day_figures(
+        &self,
+        filter: &HistoryStatsFilter,
+        running: &[(String, String)],
+    ) -> Result<DayFigures> {
+        let watched: i64 = self.watched_millis(filter, running)?.values().sum();
+        let connection = self.lock();
+        let account_param = filter.account_ids.map(AccountIds::new);
+        let mut statement = connection
+            .prepare(&day_sql(
+                "h.kind,
+                 COUNT(*),
+                 SUM(COALESCE(json_extract(h.context, '$.earned'), 0)),
+                 SUM(json_extract(h.context, '$.bet_result') = 'WIN'),
+                 SUM(json_extract(h.context, '$.bet_result') = 'LOSE')",
+                &DAY_KINDS,
+                account_param.as_ref(),
+                "GROUP BY h.kind",
+            ))
+            .map_err(|error| foreign_data("the history table", error))?;
+        let since = filter.since.as_millisecond();
+        let until = filter.until.as_millisecond();
+        let mut named: Vec<(&str, &dyn rusqlite::ToSql)> =
+            vec![(":since", &since), (":until", &until)];
+
+        if let Some(param) = &account_param {
+            param.bind(&mut named);
+        }
+
+        let mut figures = DayFigures {
+            minutes: watched / 60_000,
+            ..DayFigures::default()
+        };
+        let mut rows = statement.query(named.as_slice())?;
+
+        while let Some(row) = rows.next()? {
+            let kind: String = row.get(0)?;
+
+            match EventKind::from_name(&kind) {
+                Some(EventKind::PointsEarned) => figures.points = row.get(2)?,
+                Some(EventKind::PredictionResult) => {
+                    figures.bets_won = row.get::<_, Option<u32>>(3)?.unwrap_or(0);
+                    figures.bets_lost = row.get::<_, Option<u32>>(4)?.unwrap_or(0);
+                }
+                Some(EventKind::DropClaimed) => figures.drops = row.get(1)?,
+                _ => {}
+            }
+        }
+
+        Ok(figures)
+    }
+
+    // ! The latest first.
+    pub fn day_events(
+        &self,
+        filter: &HistoryStatsFilter,
+        kinds: &[EventKind],
+        limit: usize,
+    ) -> Result<Vec<MinerEvent>> {
+        let connection = self.lock();
+        let account_param = filter.account_ids.map(AccountIds::new);
+        let mut statement = connection
+            .prepare(&day_sql(
+                "h.id, h.account_id, h.at, h.kind, h.title, h.detail, h.context, ''",
+                kinds,
+                account_param.as_ref(),
+                "ORDER BY h.id DESC LIMIT :limit",
+            ))
+            .map_err(|error| foreign_data("the history table", error))?;
+        let since = filter.since.as_millisecond();
+        let until = filter.until.as_millisecond();
+        let limit = limit as i64;
+        let mut named: Vec<(&str, &dyn rusqlite::ToSql)> =
+            vec![(":since", &since), (":until", &until), (":limit", &limit)];
+
+        if let Some(param) = &account_param {
+            param.bind(&mut named);
+        }
+
+        let rows: Vec<HistoryRow> = statement
+            .query_map(named.as_slice(), HistoryRow::read)?
+            .collect::<rusqlite::Result<_>>()?;
+
+        Ok(readable(rows))
+    }
+
     // ! One account, one streamer: every balance-affecting or annotated kind
     // the curve plots, in order, reusing `MinerEvent` parsing as-is.
     pub fn balance_curve(&self, filter: &HistoryCurveFilter) -> Result<Vec<MinerEvent>> {
@@ -851,30 +1066,10 @@ impl Store {
         ];
 
         let rows: Vec<HistoryRow> = statement
-            .query_map(named.as_slice(), |row| {
-                Ok(HistoryRow {
-                    id: row.get(0)?,
-                    account_id: row.get(1)?,
-                    at: row.get(2)?,
-                    kind: row.get(3)?,
-                    title: row.get(4)?,
-                    detail: row.get(5)?,
-                    context: row.get(6)?,
-                    account_login: row.get(7)?,
-                })
-            })?
+            .query_map(named.as_slice(), HistoryRow::read)?
             .collect::<rusqlite::Result<_>>()?;
 
-        Ok(rows
-            .into_iter()
-            .filter_map(|row| {
-                let id = row.id;
-
-                row.event()
-                    .inspect_err(|error| tracing::warn!(id, "history entry skipped: {error}"))
-                    .ok()
-            })
-            .collect())
+        Ok(readable(rows))
     }
 
     pub fn prune_history(&self, cutoff: Timestamp) -> Result<usize> {

@@ -352,6 +352,7 @@ impl From<notifications::Error> for Error {
         match error {
             notifications::Error::Failed(message) => Self::Notification(message),
             notifications::Error::Network(kind) => Self::Network(kind.to_owned()),
+            notifications::Error::Unreachable => Self::Network("connection failed".to_owned()),
             notifications::Error::LocalAddress => Self::WebhookLocalAddress,
         }
     }

@@ -90,6 +90,7 @@ pub(super) async fn forward_events(
     let mut held = false;
     let mut sent_unlocked: Option<bool> = None;
     let mut tray_view: Option<TrayView> = None;
+    let mut summaries = manager.subscribe_summaries();
     let mut told = miner_core::notifications::told_lately();
     let mut debounce = tokio::time::interval(std::time::Duration::from_millis(
         miner_core::api::SNAPSHOT_PUSH_DEBOUNCE_MS,
@@ -159,6 +160,11 @@ pub(super) async fn forward_events(
                     } else {
                         held = true;
                     }
+                }
+            }
+            Ok(summary) = summaries.recv() => {
+                if summary.system {
+                    desktop.notify(summary.notice.clone());
                 }
             }
             event = receiver.recv() => match event {

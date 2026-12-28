@@ -22,6 +22,8 @@ import { FarmRowKind } from "../bindings/FarmRowKind";
 import { FarmSort } from "../bindings/FarmSort";
 import type { GlobalSettingsType } from "../bindings/GlobalSettingsType";
 import { MilestoneStep } from "../bindings/MilestoneStep";
+import { SummaryFormat } from "../bindings/SummaryFormat";
+import { SummaryStyle } from "../bindings/SummaryStyle";
 import { NotificationMode } from "../bindings/NotificationMode";
 import { HistoryRetention } from "../bindings/HistoryRetention";
 import { PointsRule } from "../bindings/PointsRule";
@@ -263,6 +265,13 @@ export const defaultGlobalSettings = (now = Date.now()): GlobalSettingsType => (
     format: { mode: NotificationMode.NORMAL, show_image: false, templates: {} },
     drop_ready: DropReadyNotice.EACH,
     drop_milestones: { step: MilestoneStep.EVERY25, custom: [50, 90, 100] },
+    summary: {
+      enabled: true,
+      minutes: 21 * 60,
+      time_zone: "UTC",
+      format: SummaryFormat.PICTURE,
+      style: SummaryStyle.APP,
+    },
     muted_accounts: [],
   },
   close_action: CloseAction.ASK,

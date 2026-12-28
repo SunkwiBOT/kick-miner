@@ -291,6 +291,14 @@ strict_input!(DropMilestonesInput => DropMilestones {
     custom: Vec<u8>,
 });
 
+strict_input!(SummarySettingsInput => SummarySettings {
+    enabled: bool,
+    minutes: u16,
+    time_zone: String,
+    format: SummaryFormat,
+    style: SummaryStyle,
+});
+
 strict_input!(SiteNotificationSettingsInput => SiteNotificationSettings {
     badge_obtained: bool,
     campaign_finished: bool,
@@ -316,6 +324,7 @@ strict_input!(NotificationSettingsInput => NotificationSettings {
     format: NotificationFormatInput,
     drop_ready: DropReadyNotice,
     drop_milestones: DropMilestonesInput,
+    summary: SummarySettingsInput,
     muted_accounts: Vec<String>,
 });
 

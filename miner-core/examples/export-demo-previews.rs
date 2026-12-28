@@ -4,7 +4,8 @@
 // samples the demo's settings page sends (one per demo account, in their order, so the preview
 // turns through them as it does through the user's own accounts) and each account's latest event
 // of a kind in the demo Journal, as the miner tells them. The files hold no moment nor version of
-// their own: the demo puts its own in (`VERSION_MARKER`, an empty `timestamp`).
+// their own: the demo puts its own in (`VERSION_MARKER`, an empty `timestamp`). The day's summary
+// is there too, of a made-up day about the demo's own names, its picture whole.
 // Usage, from the app's root: `npm run demo:previews` (`node_modules/miner-kit/ui/demo-previews.mjs`
 // writes the data file it reads).
 use std::collections::BTreeMap;
@@ -15,8 +16,11 @@ use miner_core::config::GlobalSettings;
 use miner_core::events::MinerEvent;
 use miner_core::i18n;
 use miner_core::notifications::{preview_kinds, Notifier, Recent};
+use miner_core::requests::RequestKind;
+use miner_core::summary;
 use miner_kit::notifications::format::{NotificationFormat, NotificationMode};
 use miner_kit::notifications::NotificationSample;
+use miner_kit::summary::{Day, SummaryFormat, SummaryStyle};
 use serde::Deserialize;
 
 const MODES: [NotificationMode; 3] = [
@@ -33,6 +37,43 @@ fn variant_key(mode: NotificationMode, show_image: bool, identity: bool) -> Stri
         "{}|{show_image}|{identity}",
         mode.as_str().expect("mode as text")
     )
+}
+
+const SUMMARIES: [(SummaryFormat, SummaryStyle); 3] = [
+    (SummaryFormat::Picture, SummaryStyle::App),
+    (SummaryFormat::Picture, SummaryStyle::Strip),
+    (SummaryFormat::Text, SummaryStyle::App),
+];
+
+// ! The same: a text has no style.
+fn summary_key(format: SummaryFormat, style: SummaryStyle) -> String {
+    let text = |value: serde_json::Value| value.as_str().expect("a name").to_owned();
+    let format_name = text(serde_json::to_value(format).expect("format serialized"));
+
+    match format {
+        SummaryFormat::Picture => format!(
+            "SUMMARY|{format_name}|{}",
+            text(serde_json::to_value(style).expect("style serialized"))
+        ),
+        SummaryFormat::Text => format!("SUMMARY|{format_name}"),
+    }
+}
+
+// ! One day whatever the date of the export: a picture holds its own.
+fn demo_day(language: &str, samples: &[NotificationSample]) -> Day {
+    let mut day = summary::sample(language, jiff::civil::date(2026, 12, 9));
+
+    for (attention, sample) in day.attention.iter_mut().zip(samples) {
+        let name = if attention.of.channel {
+            &sample.channel_name
+        } else {
+            &sample.account_name
+        };
+
+        attention.of.name = name.clone().expect("a demo sample is named");
+    }
+
+    day
 }
 
 #[derive(Deserialize)]
@@ -132,6 +173,8 @@ fn main() {
     )
     .expect("notifier built");
 
+    let runtime = tokio::runtime::Runtime::new().expect("runtime");
+
     std::fs::create_dir_all(&out).expect("output directory");
 
     for entry in std::fs::read_dir(&out).expect("readable output directory") {
@@ -190,6 +233,28 @@ fn main() {
                     variants.insert(variant_key(mode, show_image, identity), entries);
                 }
             }
+        }
+
+        for (format, style) in SUMMARIES {
+            let notice = runtime.block_on(miner_kit::summary::notice::<RequestKind>(
+                &summary::LOOK,
+                None,
+                demo_day(resolved, &samples),
+                format,
+                style,
+                resolved,
+            ));
+
+            variants.insert(
+                summary_key(format, style),
+                vec![NotificationPreviewEntry {
+                    event: "daily_summary".to_owned(),
+                    variables: Vec::new(),
+                    default_template: String::new(),
+                    previews: vec![notifier.preview_day(&notice)],
+                    problem: None,
+                }],
+            );
         }
 
         let mut value = serde_json::to_value(&variants).expect("previews serialized");

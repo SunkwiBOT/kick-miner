@@ -5,6 +5,7 @@ Every release of Kick Miner, newest first, with the same notes as its GitHub rel
 ## Unreleased
 
 ### Features
+- A “Summary of the day”: one message at the hour you choose, with what your accounts earned and what needs you, as a picture or as text.
 - Notifications on your phone through ntfy, an app that needs no account.
 - The desktop app keeps the computer awake while an account farms. The screen can still turn off.
 - On a server, you choose the dashboard's password in your browser, the first time you open it. `MINER_PASSWORD` still works.

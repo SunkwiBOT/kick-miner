@@ -16,6 +16,7 @@ pub mod notifications;
 pub mod requests;
 pub mod scheduler;
 pub mod store;
+pub mod summary;
 pub mod updates;
 
 pub use error::{Error, Result};

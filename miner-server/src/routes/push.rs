@@ -1,7 +1,7 @@
 use super::*;
 
 use miner_core::events::MinerEvent;
-use miner_core::notifications;
+use miner_core::notifications::{self, DaySummary};
 use miner_kit::notifications::{BrowserNotice, Recent};
 use miner_kit::server::push::{self, PushSource, Pushed};
 use tokio::sync::broadcast::{self, error::RecvError};
@@ -22,6 +22,7 @@ pub(super) async fn events(
     let source = LiveMessages {
         manager: state.manager.clone(),
         events: state.manager.subscribe(),
+        summaries: state.manager.subscribe_summaries(),
         held: None,
         notice: None,
         told: notifications::told_lately(),
@@ -34,6 +35,7 @@ pub(super) async fn events(
 struct LiveMessages {
     manager: Arc<Manager>,
     events: broadcast::Receiver<MinerEvent>,
+    summaries: broadcast::Receiver<Arc<DaySummary>>,
     // ! An event received but not pushed yet: kept across a cancelled call.
     held: Option<MinerEvent>,
     // ! The browser notification of the event just pushed, pushed next.
@@ -75,7 +77,19 @@ impl PushSource for LiveMessages {
         } else if let Some(event) = self.held.take() {
             self.event(event).await
         } else {
-            match self.events.recv().await {
+            let received = tokio::select! {
+                event = self.events.recv() => event,
+                Ok(summary) = self.summaries.recv() => {
+                    // ! Pushed by the next call, as an event's own.
+                    if summary.browser {
+                        self.notice = Some(summary.browser_notice());
+                    }
+
+                    return Pushed::Skipped;
+                }
+            };
+
+            match received {
                 Ok(event) => self.event(event).await,
                 Err(RecvError::Lagged(_)) => Pushed::Stale,
                 Err(RecvError::Closed) => Pushed::Closed,

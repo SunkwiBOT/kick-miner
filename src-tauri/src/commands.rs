@@ -138,6 +138,26 @@ pub(super) async fn preview_notifications(
 }
 
 #[tauri::command]
+pub(super) async fn preview_summary(
+    state: tauri::State<'_, AppState>,
+    request: SummaryPreviewRequest,
+) -> Answer<NotificationPreview> {
+    unlocked(&state).await?;
+
+    Ok(state.manager.preview_summary(&request).await?)
+}
+
+#[tauri::command]
+pub(super) async fn test_summary(
+    state: tauri::State<'_, AppState>,
+    request: SummaryTestRequest,
+) -> Answer<NotificationTest> {
+    unlocked(&state).await?;
+
+    Ok(state.manager.test_summary(request).await?)
+}
+
+#[tauri::command]
 pub(super) async fn test_proxy(
     state: tauri::State<'_, AppState>,
     url: String,

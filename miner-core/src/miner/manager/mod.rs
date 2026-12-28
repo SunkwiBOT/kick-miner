@@ -10,6 +10,7 @@ mod pause;
 mod pins;
 mod settings;
 mod snapshot;
+mod summary;
 mod vault;
 
 use std::collections::{HashMap, HashSet, VecDeque};
@@ -35,7 +36,7 @@ use crate::api::{
     HistoryResponse, HistoryStatsQuery, HistoryStatsResponse, ImportTokenOutcome,
     ImportTokensFlowStatus, ImportTokensFlowView, InstallKind, Installation,
     JournalPredictionsPage, KickMarker, LocalApiPermission, LocalApiPreset, LocalApiTokenExpiry,
-    LocalApiTokenView, LogsQuery, LogsResponse, NotificationPreviewEntry,
+    LocalApiTokenView, LogsQuery, LogsResponse, NotificationPreview, NotificationPreviewEntry,
     NotificationPreviewRequest, NotificationTarget, NotificationTest, NotificationTestRequest,
     PointsByDay, PredictionExportQuery, PredictionExportResponse, ProxyTestResponse,
     ProxyTestTarget, RegenerateWebhookSecretResponse, RequestsQuery, RequestsResponse,
@@ -83,6 +84,7 @@ const RECENT_EVENTS: usize = 100;
 // outbound requests, short enough to feel instant on the first try.
 const TEST_ACTION_GAP: Duration = Duration::from_secs(5);
 const PAUSE_TICK: Duration = Duration::from_secs(30);
+const SLEEP_TICK: Duration = Duration::from_secs(30);
 
 fn recent_kinds() -> Vec<EventKind> {
     EventKind::ALL
@@ -321,6 +323,9 @@ pub struct Manager {
     pub store: Store,
     // ! Held for the manager's life: one process per data folder.
     _data_lock: miner_kit::fs::DataDirLock,
+    // ! A watch open before it is one the last run never ended.
+    run_start: miner_kit::watches::RunStart,
+    sleeps: Arc<miner_kit::clock::Sleeps>,
     vault: SharedVault,
     site_account: Arc<SiteAccount>,
     // ! Swapped when the default proxy changes: read through `http()` at each use.
@@ -379,6 +384,10 @@ pub struct Manager {
     proxy_test_at: std::sync::Mutex<Option<tokio::time::Instant>>,
     // ! One gate per target: testing Discord does not block Telegram.
     notification_test_at: std::sync::Mutex<HashMap<NotificationTarget, tokio::time::Instant>>,
+    // ! The day's summary once sent, for the desktop app and the open dashboards.
+    summaries: broadcast::Sender<Arc<crate::notifications::DaySummary>>,
+    summary_images:
+        tokio::sync::OnceCell<miner_kit::notifications::ImageCache<crate::requests::RequestKind>>,
     // ! See `single_flight`.
     check_token_busy: std::sync::Mutex<bool>,
     // ! The local API's own tokens, hashed with a key separate from the
@@ -428,6 +437,7 @@ impl Manager {
         complete_account_game_entries(&store, &catalog.campaigns);
         let box_arts = BoxArts::default();
         box_arts.remember_categories(catalog.campaigns.iter().flat_map(Campaign::played));
+        let run_start = store.run_start()?;
         let recent = read_recent(&store)?;
         let follow_syncs = follow_sync::FollowSyncs::open(&store)?;
         let (events, _) = broadcast::channel(512);
@@ -462,6 +472,8 @@ impl Manager {
             notifier: Notifier::new(&settings, requests.clone(), installation.kind)?,
             store,
             _data_lock: data_lock,
+            run_start,
+            sleeps: Arc::default(),
             vault,
             http: std::sync::RwLock::new(http.map(Arc::new)),
 
@@ -479,6 +491,8 @@ impl Manager {
             carried_stats: std::sync::Mutex::new(HashMap::new()),
             events,
             webhook_changes: broadcast::channel(WEBHOOK_CHANGES_CAPACITY).0,
+            summaries: broadcast::channel(1).0,
+            summary_images: tokio::sync::OnceCell::new(),
             import: Mutex::new(None),
             changed,
             logs,
@@ -535,6 +549,12 @@ impl Manager {
 
         let this = self.clone();
         tokio::spawn(async move { this.pause_loop().await });
+
+        let this = self.clone();
+        tokio::spawn(async move { this.sleep_loop().await });
+
+        let this = self.clone();
+        tokio::spawn(async move { this.summary_loop().await });
 
         if read_locked(&self.vault).is_some() {
             self.activate_site_account().await;

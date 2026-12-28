@@ -107,6 +107,7 @@ impl Manager {
             drop_ready: self.drop_ready.subscribe(),
             site_account: self.site_account.clone(),
             clock: miner_kit::clock::shared(),
+            sleeps: self.sleeps.clone(),
             own_bets: miner_kit::predictions::own_bets::shared(),
             logs: self.logs.clone(),
         };

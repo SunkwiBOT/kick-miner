@@ -6,6 +6,7 @@ import type { NotificationEventsType } from "./NotificationEventsType";
 import type { NotificationFormatType } from "./NotificationFormatType";
 import type { NtfySettingsType } from "./NtfySettingsType";
 import type { SiteNotificationSettingsType } from "./SiteNotificationSettingsType";
+import type { SummarySettingsType } from "./SummarySettingsType";
 import type { TelegramSettingsType } from "./TelegramSettingsType";
 import type { WebhookSettingsType } from "./WebhookSettingsType";
 
@@ -23,5 +24,6 @@ export type NotificationSettingsType = {
   format: NotificationFormatType;
   drop_ready: DropReadyNotice;
   drop_milestones: DropMilestonesType;
+  summary: SummarySettingsType;
   muted_accounts: Array<string>;
 };
