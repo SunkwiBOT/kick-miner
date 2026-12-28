@@ -8,6 +8,9 @@ Every release of Kick Miner, newest first, with the same notes as its GitHub rel
 - “Add an account” now takes the token that Account Token copies, the new name of our browser extension Miner Connect. The accounts already added are not affected.
 - Kick Miner is now under the AGPL-3.0 licence. The version number at the bottom of the menu opens the source of the version you run.
 
+### Fixes
+- Buttons and names are no longer cut on phones, and the top bar stays on one line on a laptop.
+
 ## v1.2.0
 
 ### Features
