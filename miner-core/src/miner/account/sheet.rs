@@ -207,6 +207,7 @@ fn queue_reason(reason: QueueReason) -> SlotReason {
         // ! The site knows no pin: the user's own pick either way.
         QueueReason::Ordered | QueueReason::Pinned => SlotReason::Ordered,
         QueueReason::PriorityCategories => SlotReason::PriorityCategories,
+        QueueReason::Badges => SlotReason::Badges,
         QueueReason::InGameItems => SlotReason::InGameItems,
         QueueReason::Emotes => SlotReason::Emotes,
         QueueReason::Linked => SlotReason::Linked,

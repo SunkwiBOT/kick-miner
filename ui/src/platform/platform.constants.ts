@@ -49,8 +49,9 @@ export const NAMED_TOOLS: readonly NamedToolType[] = [
 ];
 export const SITE_PARTNER = PartnerId.KICK_ALERTS;
 
-export const KICK_CATEGORY_URL = "https://kick.com/category";
-export const KICK_SEARCH_URL = "https://kick.com/search";
+export const KICK_URL = "https://kick.com";
+export const KICK_CATEGORY_URL = `${KICK_URL}/category`;
+export const KICK_SEARCH_URL = `${KICK_URL}/search`;
 
 // ! Kick has no tiers: a subscriber gets 20 points every 5 minutes instead of 10.
 export const SUB_POINTS_MULTIPLIERS: SubPointsMultipliersType = { min: 2, max: 2 };

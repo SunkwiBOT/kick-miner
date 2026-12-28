@@ -74,6 +74,9 @@ type DemoAccountOptionsType = {
   priorityCategoryCount?: number;
   level?: number;
   streakDays?: number;
+  // ! Today already counts for the streak.
+  streakToday?: boolean;
+  recharges?: number;
   journalRich?: boolean;
   // ! Channels it bets on; none by default.
   betsOn?: readonly string[];
@@ -131,6 +134,8 @@ export const newAccount = (
     xpToNextLevel: 500,
     totalXp: (options.level ?? 1) * 1_200,
     streakDays: options.streakDays ?? 0,
+    streakToday: options.streakToday ?? false,
+    recharges: options.recharges ?? 0,
     challenges: [
       demoChallenge("demo-challenge-watch", "Watch 60 minutes today", 60, 0, true),
       demoChallenge("demo-challenge-weekly", "Watch 10 hours this week", 600, 0, false),
@@ -187,6 +192,8 @@ demo.accounts = [
     campaigns: false,
     level: 21,
     streakDays: 32,
+    streakToday: true,
+    recharges: 1,
     journalRich: true,
   }),
   newAccount(AccountStatus.LOGIN_REQUIRED, { level: 1 }),

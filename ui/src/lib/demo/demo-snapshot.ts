@@ -21,6 +21,8 @@ import { QueueReason } from "../bindings/QueueReason";
 import type { QueueItemType } from "../bindings/QueueItemType";
 import type { SlotViewType } from "../bindings/SlotViewType";
 import type { SnapshotType } from "../bindings/SnapshotType";
+import type { StreakViewType } from "../bindings/StreakViewType";
+import { StreakDayState } from "../bindings/StreakDayState";
 import type { StreamerViewType } from "../bindings/StreamerViewType";
 import type { TimedDropType } from "../bindings/TimedDropType";
 import { VaultMode } from "../bindings/VaultMode";
@@ -28,6 +30,7 @@ import { ExclusionList } from "../bindings/ExclusionList";
 import { ExclusionSide } from "../bindings/ExclusionSide";
 import type { LeftOutCampaignType } from "../bindings/LeftOutCampaignType";
 import { LeftOutReason } from "../bindings/LeftOutReason";
+import { HOUR_MS } from "../time/time.constants";
 import { gameExcludedIn } from "../accounts/game-exclusion.utils";
 import { campaignIgnored, excludedWords } from "../accounts/exclusions.utils";
 import { CAMPAIGN_PAGE_SIDES } from "../../platform/exclusions";
@@ -302,12 +305,48 @@ const streamersFor = (account: DemoAccountType): StreamerViewType[] => {
   });
 };
 
+const STREAK_WEEK_DAYS = 7;
+const STREAK_WARNING_HOURS = 3;
+
+// ! Like the core's `streak_view`: Kick's day ends at midnight UTC, its week starts every 7 days.
+const demoStreak = (account: DemoAccountType): StreakViewType | undefined => {
+  if (account.streakDays === 0) {
+    return undefined;
+  }
+
+  const dayEndsAt = new Date(now()).setUTCHours(24, 0, 0, 0);
+  const today = account.streakDays + (account.streakToday ? 0 : 1);
+  const first = today - ((today - 1) % STREAK_WEEK_DAYS);
+  const daily = account.challenges.find((challenge) => challenge.is_daily);
+  const stateOf = (day: number): StreakDayState => {
+    if (day <= account.streakDays) {
+      return StreakDayState.KEPT;
+    }
+
+    return day === today ? StreakDayState.TODAY : StreakDayState.COMING;
+  };
+
+  return {
+    days: account.streakDays,
+    week: Array.from({ length: STREAK_WEEK_DAYS }, (_, index) => ({
+      number: first + index,
+      state: stateOf(first + index),
+    })),
+    recharges: account.recharges,
+    today_done: account.streakToday,
+    ...(!account.streakToday && daily && { minutes_left: daily.threshold - daily.progress }),
+    warn_at: iso(dayEndsAt - STREAK_WARNING_HOURS * HOUR_MS),
+    day_ends_at: iso(dayEndsAt),
+  };
+};
+
 const gamificationFor = (account: DemoAccountType): GamificationViewType => ({
   level: account.level,
   progress_xp: account.progressXp,
   xp_to_next_level: account.xpToNextLevel - account.progressXp,
   total_xp: account.totalXp,
   streak_days: account.streakDays,
+  streak: demoStreak(account),
   challenges: account.challenges,
 });
 

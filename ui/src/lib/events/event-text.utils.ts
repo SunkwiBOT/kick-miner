@@ -446,6 +446,19 @@ export const eventText = (
           });
         }
 
+        if (
+          (context.notice === Notice.STREAK_AT_STAKE || context.notice === Notice.REWARD_HELD) &&
+          context.count !== undefined &&
+          context.ends_at
+        ) {
+          const days = strong(number(context.count));
+          const time = strong(relativeTime(context.ends_at, new Date(event.at).getTime()));
+
+          return context.notice === Notice.STREAK_AT_STAKE
+            ? t.ev_streak_at_stake({ days, endTime: time })
+            : t.ev_streak_reward_held({ days, claimTime: time });
+        }
+
         if (channel && context.notice === Notice.CHANNEL_GONE) {
           return t.ev_channel_gone({ channel });
         }

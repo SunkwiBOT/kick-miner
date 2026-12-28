@@ -21,6 +21,8 @@ const TOLD_KEY: &str = "daily_summary";
 const PREVIEWED: jiff::SignedDuration = jiff::SignedDuration::from_hours(24);
 // ! Drops waiting in a day, far more than are ever told.
 const WAITING_READ_MAX: usize = 500;
+// ! Kick counts a streak's days in UTC. Before its last hours, « not done yet » is no risk.
+const STREAK_RISK_WINDOW: jiff::SignedDuration = jiff::SignedDuration::from_hours(6);
 
 impl Manager {
     pub fn subscribe_summaries(&self) -> broadcast::Receiver<Arc<DaySummary>> {
@@ -337,6 +339,13 @@ fn attention(accounts: &[AccountSnapshot], journal: &Waiting, now: Timestamp) ->
         );
     }
 
+    attention.extend(
+        accounts
+            .iter()
+            .filter(|account| streak_at_risk(account, now))
+            .map(|account| told(summary::STREAK_AT_RISK, account)),
+    );
+
     attention
 }
 
@@ -448,4 +457,16 @@ fn still_waits(account: &AccountSnapshot, event: &MinerEvent) -> Option<bool> {
     let linked = to_link && linked == Some(true);
 
     Some(waiting && !linked)
+}
+
+// ! A paused account's streak is no longer read, nor one whose day ended since.
+fn streak_at_risk(account: &AccountSnapshot, now: Timestamp) -> bool {
+    account.status != AccountStatus::Paused
+        && account.gamification.streak.as_ref().is_some_and(|streak| {
+            let left = streak.day_ends_at.duration_since(now);
+
+            left.is_positive()
+                && (streak.missed_days.is_some()
+                    || (!streak.today_done && left < STREAK_RISK_WINDOW))
+        })
 }

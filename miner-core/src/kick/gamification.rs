@@ -3,8 +3,9 @@ use reqwest::Method;
 use serde_json::Value;
 
 use super::http::KickHttp;
-use super::types::{decode_html_entities, parse_time, text, unwrap_data};
+use super::types::{decode_html_entities, parse_time, saturated, text, unwrap_data, values};
 use super::WEB_ORIGIN;
+use crate::domain::{StreakDay, StreakDayState};
 use crate::error::{Error, Result};
 use crate::requests::RequestKind;
 
@@ -50,16 +51,26 @@ fn parse_level(body: &Value) -> Result<UserLevel> {
     })
 }
 
-// ! The endpoint is `/gamification/streak`,
-// with no `/users/{id}/` segment. The real shape has no `length_days`:
-// `data.current_streak` is what the Daily Reward claim actually flips.
-#[derive(Debug, Clone, PartialEq, Eq)]
+// ! The week kick.com's own streak card asks for and judges the streak by.
+const STREAK_WINDOW_DAYS: u32 = 7;
+
+// ! The endpoint is `/gamification/streak`, with no `/users/{id}/` segment.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Streak {
+    // ! 0 once lost, as kick.com shows it.
     pub current_streak: u32,
+    // ! The week kick.com's card shows, its days to come included; empty without a streak.
+    pub week: Vec<StreakDay>,
+    pub recharges: u32,
+    // ! The missed days a recharge can still give back.
+    pub missed_days: Option<u32>,
+    // ! `None` when Kick did not say, or said it in a word not known here.
+    pub today_done: Option<bool>,
 }
 
 pub async fn streak(http: &KickHttp, token: &str, account_id: Option<&str>) -> Result<Streak> {
-    let address = format!("{WEB_ORIGIN}/api/v1/gamification/streak");
+    let address =
+        format!("{WEB_ORIGIN}/api/v1/gamification/streak?window_size={STREAK_WINDOW_DAYS}");
     let body = http
         .send(
             Method::GET,
@@ -77,10 +88,90 @@ pub async fn streak(http: &KickHttp, token: &str, account_id: Option<&str>) -> R
 
 fn parse_streak(body: &Value) -> Streak {
     let data = unwrap_data(body);
+    let window = &data["window"];
+    let recharge = &data["recharge"];
+    let recharges = count(&recharge["balance"]);
+    let days: Vec<StreakDay> = values(&window["previous_cells"])
+        .chain(values(&window["cells"]))
+        .filter_map(parse_day)
+        .collect();
+    let today = days
+        .iter()
+        .position(|day| day.state == StreakDayState::Today);
+    // ! Kick keeps the old count in `current_streak` until the next Daily Reward: like its own site,
+    // a missed day right before the pending one ends the streak, unless a recharge can still save it.
+    let missed = today
+        .and_then(|today| days[..today].last())
+        .is_some_and(|before| before.state == StreakDayState::Missed);
+    let rechargeable = recharges > 0
+        && recharge
+            .get("unavailable_reason")
+            .is_some_and(Value::is_null);
+    let current_streak = if missed && !rechargeable {
+        0
+    } else {
+        count(&data["current_streak"])
+    };
 
     Streak {
-        current_streak: data["current_streak"].as_u64().unwrap_or(0) as u32,
+        current_streak,
+        week: if current_streak == 0 {
+            Vec::new()
+        } else {
+            week(window)
+        },
+        recharges,
+        missed_days: (missed && rechargeable).then(|| {
+            let gap = &recharge["gap"];
+
+            count(&gap["end"]).saturating_sub(count(&gap["start"])) + 1
+        }),
+        today_done: values(&window["previous_cells"])
+            .chain(values(&window["cells"]))
+            .filter_map(|cell| cell["status"].as_str())
+            .filter(|status| *status != "future")
+            .last()
+            .and_then(|status| match status {
+                "claimed" => Some(true),
+                "pending" => Some(false),
+                _ => None,
+            }),
     }
+}
+
+fn count(value: &Value) -> u32 {
+    value.as_u64().map_or(0, saturated)
+}
+
+fn parse_day(cell: &Value) -> Option<StreakDay> {
+    Some(StreakDay {
+        number: count(&cell["streak_number"]),
+        state: match cell["status"].as_str()? {
+            "claimed" => StreakDayState::Kept,
+            "recharged" => StreakDayState::Recharged,
+            "missing" => StreakDayState::Missed,
+            "pending" => StreakDayState::Today,
+            "future" => StreakDayState::Coming,
+            _ => return None,
+        },
+    })
+}
+
+// ! Kick sends the days up to today: its card fills the week with the ones to come.
+fn week(window: &Value) -> Vec<StreakDay> {
+    let mut days: Vec<StreakDay> = values(&window["cells"]).filter_map(parse_day).collect();
+
+    while let Some(last) = days
+        .last()
+        .filter(|_| days.len() < STREAK_WINDOW_DAYS as usize)
+    {
+        days.push(StreakDay {
+            number: last.number + 1,
+            state: StreakDayState::Coming,
+        });
+    }
+
+    days
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -96,6 +187,8 @@ pub struct Challenge {
     // ! `progress` and `threshold` count watched minutes: `condition.type` is
     // `watch_time_minutes`. Any other type counts something else, shown bare.
     pub in_minutes: bool,
+    // ! Claiming it is what counts the day for the streak: the Daily Reward.
+    pub keeps_streak: bool,
 }
 
 impl Challenge {
@@ -134,10 +227,15 @@ pub async fn challenges(
 }
 
 fn parse_challenge(record: &Value) -> Option<Challenge> {
+    let recurrence = text(&record["recurrence"]).unwrap_or_default();
+
     Some(Challenge {
         id: text(&record["id"])?,
         name: decode_html_entities(&text(&record["name"]).unwrap_or_default()).into_owned(),
-        recurrence: text(&record["recurrence"]).unwrap_or_default(),
+        keeps_streak: record["contributes_to_streak"]
+            .as_bool()
+            .unwrap_or(recurrence == "daily"),
+        recurrence,
         progress: record["condition"]["progress"].as_u64().unwrap_or(0),
         threshold: record["condition"]["threshold"].as_u64().unwrap_or(0),
         claimed_at: parse_time(&record["claimed_at"]),

@@ -54,7 +54,7 @@ They work together: the app runs Kick Miner, and the integration brings its acco
 <td></td>
 </tr>
 <tr>
-<td><strong>What to farm, in order</strong><br>A farm list per account: priority categories, in-game items, emotes, linked and unlinked categories. Drag the rows, switch one off, keep only your pinned campaigns. “Unlinked categories” can take only your priority ones. A campaign's bar has a stretch per reward: point at one for its minutes and state.</td>
+<td><strong>What to farm, in order</strong><br>A farm list per account: priority categories, in-game items, emotes, linked and unlinked categories, badges. Drag the rows, switch one off, keep only your pinned campaigns. “Unlinked categories” can take only your priority ones. A campaign's bar has a stretch per reward: point at one for its minutes and state.</td>
 <td><a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/drops-order.avif"><img src="docs/media/en/drops-order.avif" width="320" alt="The farming order, then “What to farm, in order”"></a></td>
 </tr>
 <tr>

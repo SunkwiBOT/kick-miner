@@ -19,6 +19,7 @@
   import ProgressLine from "../ui/ProgressLine.svelte";
   import { dropLook, ProgressLayout, ProgressLook } from "../ui/ui.constants";
   import RichText from "../ui/RichText.svelte";
+  import StreakDays from "./StreakDays.svelte";
   import Thumb from "../ui/Thumb.svelte";
   import { PictureKind, ThumbSize } from "../ui/picture.constants";
   import { BadgeMeaning } from "../../lib/badge-meanings.constants";
@@ -28,9 +29,14 @@
   import { IconName } from "../../lib/icons.constants";
 
   // ! `watching`: the account watches a stream now, which its challenges counted in minutes follow.
-  type GamificationCardPropsType = { gamification: GamificationViewType; watching: boolean };
+  // `followed`: it is being read, neither paused nor signed out.
+  type GamificationCardPropsType = {
+    gamification: GamificationViewType;
+    watching: boolean;
+    followed: boolean;
+  };
 
-  let { gamification, watching }: GamificationCardPropsType = $props();
+  let { gamification, watching, followed }: GamificationCardPropsType = $props();
 
   const xpRequired = $derived(
     (gamification.progress_xp ?? 0) + (gamification.xp_to_next_level ?? 0),
@@ -107,6 +113,10 @@
       {/if}
     </span>
   </div>
+
+  {#if gamification.streak}
+    <StreakDays streak={gamification.streak} {followed} />
+  {/if}
 
   <div class="flex flex-col gap-2">
     <span class="text-hint font-semibold text-muted-foreground">{t.challenges_title()}</span>

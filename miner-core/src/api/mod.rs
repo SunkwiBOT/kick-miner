@@ -51,7 +51,7 @@ pub use views::{
     AccountStats, AccountStatus, AccountView, BinaryAsset, CampaignProgress, CatalogView,
     ChallengeView, CoreLimits, DropProgressView, DropState, GamificationView, ImportTokenOutcome,
     ImportTokenOutcomeKind, ImportTokensFlowStatus, ImportTokensFlowView, KickMarker,
-    PinnedRulesView, ReachedMilestone, SlotView, Snapshot, StreamerView, TokenCheck,
+    PinnedRulesView, ReachedMilestone, SlotView, Snapshot, StreakView, StreamerView, TokenCheck,
 };
 
 use serde::{Deserialize, Serialize};

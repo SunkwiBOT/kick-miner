@@ -20,6 +20,9 @@ pub struct FarmInput<'a> {
     pub own_channel: Option<&'a str>,
     // ! The logins of the channels the account follows, as last read.
     pub followed: HashSet<&'a str>,
+    // ! The rewards the account already claimed, in any campaign: Kick keeps one reward's id in each
+    // campaign that gives it.
+    pub claimed: HashSet<&'a str>,
     // ! The balances the points channels are compared by, with `balance_priority` on.
     pub balances: Option<&'a KeptBalances>,
 }
@@ -33,7 +36,15 @@ impl<'a> FarmInput<'a> {
             spread_rank,
             own_channel: None,
             followed: HashSet::new(),
+            claimed: HashSet::new(),
             balances: None,
+        }
+    }
+
+    pub fn with_claimed(self, claimed: impl Iterator<Item = &'a str>) -> Self {
+        Self {
+            claimed: claimed.collect(),
+            ..self
         }
     }
 

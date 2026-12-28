@@ -1,6 +1,23 @@
 use super::*;
 
 impl<T: KickApi> AccountMiner<T> {
+    // ! Marked claimed by the catalogue, by Kick's own answer (it may list an ended campaign for a
+    // while), or by the journal once neither does.
+    pub(super) fn claimed_rewards(&self) -> impl Iterator<Item = &str> {
+        self.campaigns
+            .values()
+            .flat_map(|campaign| &campaign.drops)
+            .filter(|drop| drop.claimed)
+            .map(|drop| drop.id.as_str())
+            .chain(
+                self.progress
+                    .values()
+                    .filter(|read| read.claimed)
+                    .map(|read| read.reward_id.as_str()),
+            )
+            .chain(self.drop_dates.keys().map(String::as_str))
+    }
+
     // ! A channel turned off in the list is not a followed one either.
     fn followed_logins(&self) -> impl Iterator<Item = &str> {
         let off: HashSet<&str> = self
@@ -120,7 +137,8 @@ impl<T: KickApi> AccountMiner<T> {
                 &scheduler::FarmInput::new(&self.settings, self.context.spread_rank)
                     .with_balances(balances)
                     .with_own_channel(&self.own_channel)
-                    .with_followed(self.followed_logins()),
+                    .with_followed(self.followed_logins())
+                    .with_claimed(self.claimed_rewards()),
                 self.campaigns.values(),
                 &aside,
                 &live_by_campaign,

@@ -36,9 +36,20 @@ strict_input!(FarmMastersInput => FarmMasters {
     drops: bool,
 });
 
+// ! As stored rows: those from before the « Badges » one (a settings file exported then) take it.
+#[derive(Deserialize)]
+#[serde(transparent)]
+struct FarmRowsInput(#[serde(deserialize_with = "super::farm::complete_rows")] Vec<FarmRow>);
+
+impl From<FarmRowsInput> for Vec<FarmRow> {
+    fn from(input: FarmRowsInput) -> Self {
+        input.0
+    }
+}
+
 strict_input!(FarmSettingsInput => FarmSettings {
     masters: FarmMastersInput,
-    rows: Vec<FarmRow>,
+    rows: FarmRowsInput,
     sort: FarmSort,
     campaign_order: Vec<String>,
     pinned_campaign_ids: Vec<String>,

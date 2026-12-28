@@ -15,6 +15,7 @@ pub enum QueueReason {
     // ! Pinned, while the row it belongs to is off.
     Pinned,
     PriorityCategories,
+    Badges,
     InGameItems,
     Emotes,
     Linked,
@@ -25,6 +26,7 @@ impl From<FarmRowKind> for QueueReason {
     fn from(kind: FarmRowKind) -> Self {
         match kind {
             FarmRowKind::PriorityCategories => Self::PriorityCategories,
+            FarmRowKind::Badges => Self::Badges,
             FarmRowKind::InGameItems => Self::InGameItems,
             FarmRowKind::Emotes => Self::Emotes,
             FarmRowKind::Linked => Self::Linked,

@@ -6,4 +6,5 @@ export enum FarmRowKind {
   EMOTES = "EMOTES",
   LINKED = "LINKED",
   UNLINKED = "UNLINKED",
+  BADGES = "BADGES",
 }

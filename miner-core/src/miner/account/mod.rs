@@ -10,6 +10,7 @@ mod points;
 mod progress;
 mod ready;
 mod registry;
+mod reward_hold;
 mod session;
 mod setaside;
 mod shared_stats;
@@ -20,6 +21,7 @@ mod unlinked;
 
 pub(crate) use gone::store_key as gone_channels_key;
 pub(crate) use ready::store_key as ready_drops_key;
+pub(crate) use reward_hold::store_key as reward_hold_key;
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
@@ -64,6 +66,7 @@ use miner_kit::read_retry::{AccountRead, FailingRead};
 use miner_kit::ready_drops::ReadyDrops;
 use miner_kit::sync::sleep_until_some;
 use registry::{ClaimRegistry, RefusalKind};
+use reward_hold::RewardHold;
 
 type ReadRetry = miner_kit::read_retry::ReadRetry<ErrorCode>;
 
@@ -318,6 +321,9 @@ struct AccountMiner<T> {
     points_refusals: HashMap<String, u8>,
     gamification: GamificationView,
     gamification_at: Option<tokio::time::Instant>,
+    // ! The end of the day whose uncounted streak was last told.
+    streak_warned: Option<Timestamp>,
+    reward_hold: RewardHold,
     // ! In follow order.
     followed: Vec<String>,
     // ! The balances the points channels are ranked by, as they were when a place was last filled.
@@ -478,6 +484,10 @@ impl<T: KickApi> AccountMiner<T> {
             &gone::store_key(&record.id),
             "the channels Kick no longer knows",
         );
+        let reward_hold: RewardHold = kept.read(
+            &reward_hold::store_key(&record.id),
+            "the Daily Reward's wait",
+        );
         let quiet_window = *context.quiet_window.borrow();
         let miner = Self {
             id: record.id,
@@ -530,6 +540,8 @@ impl<T: KickApi> AccountMiner<T> {
             points_refusals: HashMap::new(),
             gamification: GamificationView::default(),
             gamification_at: None,
+            streak_warned: None,
+            reward_hold,
             followed: Vec::new(),
             balances: KeptBalances::default(),
             followed_at: None,
@@ -1056,7 +1068,8 @@ impl<T: KickApi> AccountMiner<T> {
             return;
         }
 
-        self.refresh_gamification(now).await;
+        self.refresh_gamification(now, self.context.clock.corrected_now())
+            .await;
 
         if self.stopped_for_sign_in() {
             return;

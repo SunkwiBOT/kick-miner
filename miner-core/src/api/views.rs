@@ -14,7 +14,7 @@ use ts_rs::TS;
 use crate::config::{
     AccountSettings, AccountSettingsPatch, FarmRowKind, GlobalSettings, StreamerSettings,
 };
-use crate::domain::{Campaign, Channel, PointsState};
+use crate::domain::{Campaign, Channel, PointsState, StreakDay};
 use crate::error::ErrorCode;
 use crate::events::{MinerEvent, MinerKind};
 use crate::scheduler::{ExcludedBy, LeftOutCampaign, PointsPause, QueueItem, SlotPurpose};
@@ -295,6 +295,33 @@ pub struct ChallengeView {
     pub last_reward_image_url: Option<String>,
 }
 
+// ! The account's day streak as Kick has it. Kick's day ends at midnight UTC.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(rename = "StreakViewType")]
+pub struct StreakView {
+    pub days: u32,
+    pub week: Vec<StreakDay>,
+    pub recharges: u32,
+    // ! The missed days recharges can still give back, one each: spending them is the user's own, on
+    // Kick.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub missed_days: Option<u32>,
+    pub today_done: bool,
+    // ! What is left to watch for today's Daily Reward, 0 once it only has to be claimed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub minutes_left: Option<u32>,
+    // ! The Daily Reward is ready but waits until then: claimed first, it would end a streak a recharge
+    // can still save.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub reward_held_until: Option<Timestamp>,
+    // ! From then on, a day not counted yet is a warning.
+    pub warn_at: Timestamp,
+    pub day_ends_at: Timestamp,
+}
+
 // ! Account-wide level/XP and the daily challenges, polled every 5 min:
 // absent fields mean the first read has not landed yet.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default, TS)]
@@ -318,6 +345,10 @@ pub struct GamificationView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub streak_days: Option<u32>,
+    // ! Absent without a streak: none begun, or lost.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub streak: Option<StreakView>,
     #[serde(default)]
     pub challenges: Vec<ChallengeView>,
 }

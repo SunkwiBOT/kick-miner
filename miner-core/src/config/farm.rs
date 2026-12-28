@@ -1,6 +1,6 @@
 use super::*;
 
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 use ts_rs::TS;
 
 use crate::domain::BenefitKind;
@@ -17,16 +17,18 @@ pub enum FarmRowKind {
     Emotes,
     Linked,
     Unlinked,
+    Badges,
 }
 
 impl FarmRowKind {
     // ! A new account's rows, in their order (`FarmSettings::default`).
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
         Self::PriorityCategories,
         Self::InGameItems,
         Self::Emotes,
         Self::Linked,
         Self::Unlinked,
+        Self::Badges,
     ];
 
     // ! The rows whose « Only my pinned campaigns » option exists.
@@ -44,6 +46,7 @@ impl FarmRowKind {
     // in the list picks a campaign's followed Drop, enabled or not.
     pub const fn benefit(self) -> Option<BenefitKind> {
         match self {
+            Self::Badges => Some(BenefitKind::Badge),
             Self::InGameItems => Some(BenefitKind::InGameItem),
             Self::Emotes => Some(BenefitKind::Emote),
             Self::PriorityCategories | Self::Linked | Self::Unlinked => None,
@@ -127,6 +130,7 @@ impl Default for FarmMasters {
 #[ts(rename = "FarmSettingsType")]
 pub struct FarmSettings {
     pub masters: FarmMasters,
+    #[serde(deserialize_with = "complete_rows")]
     pub rows: Vec<FarmRow>,
     pub sort: FarmSort,
     // ! « Placed by hand »: campaign ids in the order the user dragged
@@ -136,6 +140,22 @@ pub struct FarmSettings {
     // ! The « Priority categories » row, in its order.
     pub priority_categories: Vec<CategoryEntry>,
     pub skip_unfinishable: bool,
+}
+
+// ! Rows from before the « Badges » one existed take it last and off: on, even last, it would take
+// the pinned campaigns no other row does.
+fn with_badges_row(mut rows: Vec<FarmRow>) -> Vec<FarmRow> {
+    if !rows.iter().any(|row| row.kind == FarmRowKind::Badges) {
+        rows.push(FarmRow::new(FarmRowKind::Badges, false));
+    }
+
+    rows
+}
+
+pub(super) fn complete_rows<'de, D: Deserializer<'de>>(
+    deserializer: D,
+) -> std::result::Result<Vec<FarmRow>, D::Error> {
+    Vec::deserialize(deserializer).map(with_badges_row)
 }
 
 pub fn default_farm_rows() -> Vec<FarmRow> {

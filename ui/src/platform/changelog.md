@@ -5,6 +5,8 @@ Every release of Kick Miner, newest first, with the same notes as its GitHub rel
 ## Unreleased
 
 ### Features
+- An account's overview shows its Kick streak and what is left to do today. After a missed day, the Daily Reward waits a little, while a recharge can still save the streak.
+- “What to farm, in order” has a “Badges” row for the badges an account does not have yet. It is off on the accounts already added.
 - A “Summary of the day”: one message at the hour you choose, with what your accounts earned and what needs you, as a picture or as text.
 - Notifications on your phone through ntfy, an app that needs no account.
 - The desktop app keeps the computer awake while an account farms. The screen can still turn off.

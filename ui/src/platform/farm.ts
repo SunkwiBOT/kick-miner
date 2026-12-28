@@ -56,8 +56,8 @@ export const PLATFORM_FARM_MASTERS: readonly FarmMasterViewType[] = [
   },
 ];
 
-// ! Kick has no badges, no Steam library and no subscriber-only Drops: its rows are the priority
-// categories, the reward kinds, then the linked and unlinked categories.
+// ! Kick has no Steam library and no subscriber-only Drops: its rows are the priority categories,
+// the in-game items and emotes, the linked and unlinked categories, then the badges.
 export const PLATFORM_FARM_ROWS: Record<FarmRowKind, FarmRowViewType> = {
   [FarmRowKind.PRIORITY_CATEGORIES]: {
     icon: IconName.STAR,
@@ -124,6 +124,15 @@ export const PLATFORM_FARM_ROWS: Record<FarmRowKind, FarmRowViewType> = {
           t.farm_unlinked_priority_only_hint({ row: strong(t.farm_row_priority_categories()) }),
       },
     },
+    setAsideByPins: false,
+    master: "drops",
+  },
+  [FarmRowKind.BADGES]: {
+    icon: IconName.AWARD,
+    label: () => t.farm_row_badges(),
+    hint: () => t.farm_row_badges_hint(),
+    beta: false,
+    pinned: null,
     setAsideByPins: false,
     master: "drops",
   },

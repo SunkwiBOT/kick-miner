@@ -1231,7 +1231,7 @@ only: Drops off).
 | `single_priority` | `Array<SlotPurposeKind>` | `accounts:write` | Only read while `slots_mode` is `SINGLE_CHANNEL`: the two sides, in the order the single channel tries them (each tried only while its switch lets it farm: `farm.masters` for `DROP`, `channel_points.enabled` for `POINTS`) |
 | `proxy` | `string` | `admin` | This account's own proxy, empty for `default_proxy` |
 | `watch_idle_for_xp` | `boolean` | `accounts:write` | “Watch a channel for XP”, on by default: with no Drop and no channel points to farm, watch a live channel so the level and the Daily Reward keep progressing. Off, no channel is watched for XP alone; Drops and channel points keep their own switches |
-| `auto_open_cases` | `boolean` | `accounts:write` | Open the Daily Reward and every eligible event case as soon as it is ready |
+| `auto_open_cases` | `boolean` | `accounts:write` | Open the Daily Reward and every eligible event case. While a recharge can still save a day streak, the Daily Reward waits three hours |
 | `sync_account` | `boolean` | `accounts:write` | “Sync with Kick Alerts” (above), on by default for new accounts |
 | `paused_until` | `string` | read only | The end of a timed pause (RFC 3339), absent when none: set by `PAUSE_ACCOUNT`, never by this command (leave it out) |
 | `dismissed_notices` | `Array<NoticeKey>` | read only | The dashboard's tips closed for this account (`FREE_PLACES`, `PREDICTION_HISTORY`, `CAMPAIGN_LINK`, `PINNED_RULES`), absent when none: added by `DISMISS_NOTICE`, never by this command (leave it out) |
@@ -1254,7 +1254,7 @@ unless an exclusion or its master keeps it out.
 | Field | Type | Permission | Meaning |
 |---|---|---|---|
 | `masters` | `FarmMastersType` | `accounts:write` | Farm Drops: off, every campaign is left out whatever the rows say |
-| `rows` | `Array<FarmRowType>` | `accounts:write` | Every `FarmRowKind` exactly once, in the order they take campaigns |
+| `rows` | `Array<FarmRowType>` | `accounts:write` | Every `FarmRowKind` exactly once, in the order they take campaigns. A list sent without `BADGES` takes it last and off |
 | `sort` | `FarmSort` | `accounts:write` | Within a row: ending soonest, or fewest minutes left |
 | `campaign_order` | `Array<string>` | `accounts:write` | Campaign ids placed by hand, farmed first in this order |
 | `pinned_campaign_ids` | `Array<string>` | `accounts:write` | The pinned campaigns, the only ones a row with `pinned_only` takes; each is farmed even while its own row is off, never against an exclusion |
@@ -1275,9 +1275,9 @@ a row other than `LINKED` or `UNLINKED`, or a missing row kind is refused
 
 | Field | Type | Permission | Meaning |
 |---|---|---|---|
-| `kind` | `FarmRowKind` | `accounts:write` | Which campaigns the row takes: those of a priority category, whose next Drop is an in-game item or an emote, of a category whose publisher account is linked, of one whose publisher account is not linked |
+| `kind` | `FarmRowKind` | `accounts:write` | Which campaigns the row takes: those of a priority category, with a badge the account has not claimed yet, whose next Drop is an in-game item or an emote, of a category whose publisher account is linked, of one whose publisher account is not linked |
 | `enabled` | `boolean` | `accounts:write` | Off, the row takes nothing: what it would take goes to the next enabled row that takes it |
-| `pinned_only` | `boolean` | `accounts:write` | `LINKED` and `UNLINKED` only: the row takes pinned campaigns only (`pinned_campaign_ids`), and so do `IN_GAME_ITEMS` and `EMOTES` for its campaigns. Turned on for `LINKED`, the same save switches `PRIORITY_CATEGORIES` off, whatever it sends for them: a later save may turn one back on. Turned off, it switches back on the ones it had switched off |
+| `pinned_only` | `boolean` | `accounts:write` | `LINKED` and `UNLINKED` only: the row takes pinned campaigns only (`pinned_campaign_ids`), and so do `BADGES`, `IN_GAME_ITEMS` and `EMOTES` for its campaigns. Turned on for `LINKED`, the same save switches `PRIORITY_CATEGORIES` off, whatever it sends for them: a later save may turn one back on. Turned off, it switches back on the ones it had switched off |
 | `priority_only` | `boolean` | `accounts:write` | Optional, `UNLINKED` only: on, the row lets through the campaigns of the priority categories alone, which the `PRIORITY_CATEGORIES` row takes while it is on, and takes none of its own. Kept while `enabled` is off, and not read with `pinned_only`. `true` for a new account; left out: `false` |
 
 #### `DropsSettingsType`
@@ -1481,7 +1481,7 @@ changed on one of these channels stays.
 | `SlotsMode` | `ONE_POINTS_CHANNEL`, `SINGLE_CHANNEL` |
 | `SlotPurposeKind` | `DROP`, `POINTS`, `IDLE` (`single_priority` only ever holds `DROP` and `POINTS`) |
 | `NoticeKey` | `FREE_PLACES`, `PREDICTION_HISTORY`, `CAMPAIGN_LINK`, `PINNED_RULES` |
-| `FarmRowKind` | `PRIORITY_CATEGORIES`, `IN_GAME_ITEMS`, `EMOTES`, `LINKED`, `UNLINKED` |
+| `FarmRowKind` | `PRIORITY_CATEGORIES`, `IN_GAME_ITEMS`, `EMOTES`, `LINKED`, `UNLINKED`, `BADGES` |
 | `FarmSort` | `ENDING_SOONEST`, `LOWEST_REMAINING` |
 | `IgnoredKind` | `CAMPAIGN`, `DROP` |
 | `PointsRule` | `GOAL`, `SUBSCRIBED`, `BALANCE`, `LIST_ORDER`, `MILESTONE_REACHED` |

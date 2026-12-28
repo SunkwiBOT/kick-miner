@@ -743,6 +743,22 @@ pub fn event_text(language: &str, event: &MinerEvent) -> String {
         },
         EventKind::Info => match context.notice {
             Some(Notice::SessionValidAgain) => say("ev_session_valid_again", &[]),
+            Some(notice @ (Notice::StreakAtStake | Notice::RewardHeld)) => {
+                match (context.count, context.ends_at) {
+                    (Some(days), Some(ends_at)) => {
+                        let days = count(i64::from(days));
+                        let time = relative_in(language, ends_at, event.at);
+                        let (key, name) = if notice == Notice::StreakAtStake {
+                            ("ev_streak_at_stake", "endTime")
+                        } else {
+                            ("ev_streak_reward_held", "claimTime")
+                        };
+
+                        say(key, &[("days", &days), (name, &time)])
+                    }
+                    _ => None,
+                }
+            }
             Some(Notice::ChannelGone) => {
                 channel.and_then(|channel| say("ev_channel_gone", &[("channel", channel)]))
             }

@@ -8,7 +8,7 @@ use miner_kit::watches::{self, RunStart};
 
 use super::{foreign_data, json_error, Store};
 use crate::error::{Error, Result};
-use crate::events::{EventCategory, EventContext, EventKind, MinerEvent};
+use crate::events::{EventCategory, EventContext, EventKind, MinerEvent, Notice};
 
 // ! Only the conditions a page sets, so SQLite picks an index for them: a
 // condition written `(?1 IS NULL OR ...)` makes it read the table row by row.
@@ -276,6 +276,28 @@ impl Store {
             "$.campaign_id",
             campaign_id,
         )
+    }
+
+    // ! Same for a notice about a moment, such as the end of a day.
+    pub fn told_notice(
+        &self,
+        account_id: &str,
+        notice: Notice,
+        ends_at: Timestamp,
+    ) -> Result<bool> {
+        let connection = self.lock();
+
+        Ok(connection.query_row(
+            "SELECT EXISTS(SELECT 1 FROM history WHERE account_id = ?1
+             AND json_extract(context, '$.notice') = json_extract(?2, '$')
+             AND json_extract(context, '$.ends_at') = ?3)",
+            params![
+                account_id,
+                serde_json::to_string(&notice)?,
+                ends_at.to_string()
+            ],
+            |row| row.get(0),
+        )?)
     }
 
     fn told(&self, account_id: &str, kind: EventKind, path: &str, id: &str) -> Result<bool> {

@@ -14,15 +14,15 @@
 
   let { account, unread }: AccountPanelPropsType = $props();
 
+  const followed = $derived(
+    account.status !== AccountStatus.LOGIN_REQUIRED &&
+      account.status !== AccountStatus.PAUSED &&
+      !userPaused(account.settings, ticker.now),
+  );
+
   // ! Said only while the account runs with nothing watched: paused or signed out, that is the reason.
   const xpOff = $derived(
-    unread ||
-      account.slots.length > 0 ||
-      account.status === AccountStatus.LOGIN_REQUIRED ||
-      account.status === AccountStatus.PAUSED ||
-      userPaused(account.settings, ticker.now)
-      ? null
-      : xpWatchOff(account),
+    unread || account.slots.length > 0 || !followed ? null : xpWatchOff(account),
   );
 </script>
 
@@ -43,6 +43,7 @@
     {/if}
     <GamificationCard
       gamification={account.gamification}
+      {followed}
       watching={accountEarning(account, ticker.now) && account.slots.length > 0}
     />
   {/if}

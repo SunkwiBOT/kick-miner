@@ -341,9 +341,19 @@ impl Campaign {
 
     // ! A watch now earns a reward of that kind: Kick counts it for every open reward at once.
     pub fn leads_to(&self, kind: BenefitKind, now: Timestamp, excluded: &[String]) -> bool {
+        self.rewards_led_to(kind, now, excluded).next().is_some()
+    }
+
+    pub fn rewards_led_to<'a>(
+        &'a self,
+        kind: BenefitKind,
+        now: Timestamp,
+        excluded: &'a [String],
+    ) -> impl Iterator<Item = &'a TimedDrop> {
         self.drops
             .iter()
-            .any(|d| d.open(now, excluded) && d.benefits.iter().any(|b| b.kind == Some(kind)))
+            .filter(move |d| d.open(now, excluded))
+            .filter(move |d| d.benefits.iter().any(|b| b.kind == Some(kind)))
     }
 
     pub fn played(&self) -> impl Iterator<Item = &Category> {
@@ -368,6 +378,26 @@ impl Campaign {
     pub fn accepts_channel(&self, login: &str) -> bool {
         self.allowed_channels.is_empty() || self.allowed_channels.iter().any(|slug| slug == login)
     }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+#[ts(repr(enum = name))]
+pub enum StreakDayState {
+    Kept,
+    // ! Missed, then given back by a recharge the user spent on Kick.
+    Recharged,
+    Missed,
+    // ! Today, not counted yet.
+    Today,
+    Coming,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(rename = "StreakDayType")]
+pub struct StreakDay {
+    pub number: u32,
+    pub state: StreakDayState,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]

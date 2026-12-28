@@ -48,6 +48,8 @@ export type DemoAccountType = {
   xpToNextLevel: number;
   totalXp: number;
   streakDays: number;
+  streakToday: boolean;
+  recharges: number;
   challenges: ChallengeViewType[];
   dropsClaimed: number;
   pointsEarned: number;

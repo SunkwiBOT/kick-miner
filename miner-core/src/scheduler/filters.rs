@@ -249,6 +249,11 @@ pub(super) fn row_fit(
         FarmRowKind::PriorityCategories => {
             priority_index(settings, campaign).map(|index| Ok(index as i64))
         }
+        // ! A badge is owned once: another campaign giving the same one leaves nothing to earn.
+        FarmRowKind::Badges => campaign
+            .rewards_led_to(BenefitKind::Badge, now, &input.ignored)
+            .any(|drop| !input.claimed.contains(drop.id.as_str()))
+            .then(reward),
         FarmRowKind::InGameItems => campaign
             .leads_to(BenefitKind::InGameItem, now, &input.ignored)
             .then(reward),

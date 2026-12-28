@@ -14,7 +14,7 @@ Every campaign shows its start and end dates, “From 12/16/26 to 12/23/26”, b
 ## What to farm, in order
 
 Each account's **Drops** page has its farm list, “What to farm, in order”: priority categories,
-in-game items, emotes, linked categories and unlinked categories. Drag the rows into your order,
+in-game items, emotes, linked categories, unlinked categories and badges. Drag the rows into your order,
 switch one off, or keep a row to your pinned campaigns: one not pinned then waits, even placed
 by hand, and says so, unless it is one of your priority categories. Campaigns placed by hand stay above every
 row; within a row, the soonest end or the fewest minutes left goes first. Every change saves at
@@ -30,8 +30,13 @@ only the pinned ones; switched off, it keeps the choice for later. An account ad
 version 1.2.0 keeps what it had. A Drop still not claimed is lost
 when its campaign ends if the publisher account is not linked by then.
 
-“In-game items” and “Emotes” take every campaign where one is still to earn, whatever rewards come
-before it.
+“Badges”, “In-game items” and “Emotes” take every campaign where one is still to earn, whatever
+rewards come before it. A badge the account already claimed no longer counts for “Badges”, even in
+another campaign: that campaign then goes to a lower row, if one takes it. The miner knows the
+badges it claimed, as long as its journal keeps them, and those Kick still lists as claimed.
+“Badges” starts last, since a badge can ask for hundreds of hours: drag it up to put badges first.
+An account added before this row existed has it last and off, so nothing changes until you turn it
+on.
 
 A campaign's progress is one bar, a stretch per reward as long as its minutes. Point at a stretch,
 tap it or reach it from the keyboard (Tab, then the arrows) for that reward: its picture, name and

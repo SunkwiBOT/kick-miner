@@ -336,6 +336,11 @@ pub enum Notice {
     ChannelGone,
     // ! The system refuses to stay awake while accounts farm.
     KeepAwakeRefused,
+    // ! `count`: the days of the streak that ends with the day (`ends_at`) unless today counts.
+    StreakAtStake,
+    // ! The Daily Reward is ready, but claiming it ends a streak a recharge can still save: `count`,
+    // the streak's days, `ends_at`, when it is claimed all the same.
+    RewardHeld,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default, TS)]
