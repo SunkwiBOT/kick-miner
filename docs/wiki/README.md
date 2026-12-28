@@ -9,6 +9,8 @@ detail, and running it on a server.
   where the data lives.
 - [Add an account](add-an-account.md): Account Token, Cookie-Editor, the setup of each new account,
   and applying, copying or exporting settings.
+- [Open the dashboard on your phone](phone.md): with Tailscale, a Cloudflare Quick Tunnel, or from a
+  server.
 
 ## Farm
 

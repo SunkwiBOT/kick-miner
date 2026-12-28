@@ -46,12 +46,12 @@ They work together: the app runs Kick Miner, and the integration brings its acco
 <table>
 <tr><th>Feature</th><th width="346">In action</th></tr>
 <tr>
-<td><strong>Many accounts, one app</strong><br>Each account farms Drops and channel points on up to 2 channels, Kick's limit. Its Overview shows what it watches now, what comes next and why. The Home page shows the campaign each account farms, its dates and its progress bar.</td>
+<td><strong>Many accounts, one app</strong><br>Each account farms Drops and channel points on up to 2 channels, Kick's limit. Its Overview shows what it watches now, what comes next and why. The Home page shows the campaign each account farms, its dates and its progress bar. “Change” leaves the watched channel, for a while or for good.</td>
 <td><a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/accounts-mining.avif"><img src="docs/media/en/accounts-mining.avif" width="320" alt="Every account farming, on the Home page"></a></td>
 </tr>
 <tr>
 <td><strong>Add an account with its token</strong><br>Account Token, our browser extension for <a href="https://chromewebstore.google.com/detail/ppndeohoekhljjjgbfiljineehcafmih">Chrome, every Chromium browser</a> and <a href="https://addons.mozilla.org/firefox/addon/miner-connect/">Firefox</a>, shows the token of the kick.com account you are signed in to: copy it, then paste it. Cookie-Editor copies it too. “Add an account” shows both ways step by step, and up to 50 tokens import at once.</td>
-<td></td>
+<td><a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/add-account.avif"><img src="docs/media/en/add-account.avif" width="320" alt="“Add an account”: Account Token's guide shows the token copied, then it is pasted and checked"></a></td>
 </tr>
 <tr>
 <td><strong>What to farm, in order</strong><br>A farm list per account: priority categories, in-game items, emotes, linked and unlinked categories, badges. Drag the rows, switch one off, keep only your pinned campaigns. “Unlinked categories” can take only your priority ones. A campaign's bar has a stretch per reward: point at one for its minutes and state.</td>
@@ -66,7 +66,7 @@ They work together: the app runs Kick Miner, and the integration brings its acco
 <td><a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/drops-inventory.avif"><img src="docs/media/en/drops-inventory.avif" width="320" alt="The Kick inventory and its sections"></a></td>
 </tr>
 <tr>
-<td><strong>Exclusions, side by side</strong><br>Ignore a campaign or a Drop, exclude a category or a word, for Drops or channel points apart; a campaign left out says why.</td>
+<td><strong>Exclusions, side by side</strong><br>Ignore a campaign or a Drop, exclude a category or a word, for Drops or channel points apart; a campaign left out says why. A channel can be left out everywhere.</td>
 <td><a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/exclusions.avif"><img src="docs/media/en/exclusions.avif" width="320" alt="A category and a word excluded"></a></td>
 </tr>
 <tr>
@@ -94,7 +94,7 @@ They work together: the app runs Kick Miner, and the integration brings its acco
 <td><a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/site-stats.avif"><img src="docs/media/en/site-stats.avif" width="320" alt="An account's “Sync with Kick Alerts”"></a></td>
 </tr>
 <tr>
-<td><strong>Notifications</strong><br>Discord, Telegram, ntfy and webhooks: normal, compact or your own messages with a live preview and mentions of a Discord role or member, per account and in their own language.</td>
+<td><strong>Notifications</strong><br>Discord, Telegram, ntfy and webhooks: normal, compact or your own messages with a live preview and mentions of a Discord role or member, per account and in their own language. A summary of the day comes as a picture or as text.</td>
 <td><a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/notifications.avif"><img src="docs/media/en/notifications.avif" width="320" alt="The message formats and their live preview"></a></td>
 </tr>
 <tr>
@@ -106,7 +106,7 @@ They work together: the app runs Kick Miner, and the integration brings its acco
 <td><a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/local-api.avif"><img src="docs/media/en/local-api.avif" width="320" alt="The dashboard password, the proxies, then the local API"></a></td>
 </tr>
 <tr>
-<td><strong>Desktop or server</strong><br>Linux, Windows and macOS, or Docker, a NAS, a Raspberry Pi or the server binary: the same dashboard.</td>
+<td><strong>Desktop or server</strong><br>Linux, Windows and macOS, or Docker, a NAS, a Raspberry Pi or the server binary: the same dashboard. The computer stays awake while an account farms; on a server, you choose the password in your browser.</td>
 <td></td>
 </tr>
 <tr>
@@ -165,7 +165,7 @@ The variables, HTTPS behind a reverse proxy and single sign-on: [Docker](docs/wi
 
 | | |
 |---|---|
-| **Get started** | [Install](docs/wiki/install.md) · [Add an account](docs/wiki/add-an-account.md) |
+| **Get started** | [Install](docs/wiki/install.md) · [Add an account](docs/wiki/add-an-account.md) · [On your phone](docs/wiki/phone.md) |
 | **Farm** | [Drops](docs/wiki/drops.md) · [Channel points](docs/wiki/channel-points.md) · [Level & challenges](docs/wiki/level-and-challenges.md) · [Journal & statistics](docs/wiki/journal-and-statistics.md) · [Notifications](docs/wiki/notifications.md) · [Kick Alerts account](docs/wiki/kick-alerts-account.md) |
 | **Run on a server** | [Docker](docs/wiki/docker.md) · [Home Assistant](docs/wiki/home-assistant.md) |
 | **Scripts** | [Local API & remote access](docs/wiki/local-api-and-remote-access.md) |

@@ -12,6 +12,8 @@ click the extension, then “**Copy**”. In Kick Miner, click “**Add an accou
 click “**Next**”. “**Show me how, step by step**” plays these steps. What the extension reads:
 [`docs/ACCOUNT-TOKEN.md`](../ACCOUNT-TOKEN.md).
 
+<a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/add-account.avif"><img src="../media/en/add-account.avif" alt="“Add an account”: Account Token's guide shows the token copied, then it is pasted and checked"></a>
+
 ## With Cookie-Editor
 
 Without Account Token, [Cookie-Editor](https://cookie-editor.com/) copies the same token: on
