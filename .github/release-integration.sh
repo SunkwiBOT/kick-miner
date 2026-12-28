@@ -42,7 +42,7 @@ if [ -n "$last" ]; then
 fi
 
 if [ -z "${GH_TOKEN:-}" ]; then
-  echo "::error::HA_INTEGRATION_TOKEN is not set: the integration changed since ${last:-the start} and is not published" >&2
+  echo "::error::HA_APPS_TOKEN is not set: the integration changed since ${last:-the start} and is not published" >&2
   exit 1
 fi
 

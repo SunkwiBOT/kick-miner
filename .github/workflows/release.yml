@@ -642,7 +642,7 @@ jobs:
 
       - name: Release the integration if it changed
         env:
-          GH_TOKEN: ${{ secrets.HA_INTEGRATION_TOKEN }}
+          GH_TOKEN: ${{ secrets.HA_APPS_TOKEN }}
           MINER_TAG: ${{ needs.version.outputs.ref }}
         run: .github/release-integration.sh integration "$MINER_TAG"
 
