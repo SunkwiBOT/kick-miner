@@ -7,7 +7,7 @@ detail, and running it on a server.
 
 - [Install](install.md): the desktop app on Windows, macOS and Linux, the server alone, updates and
   where the data lives.
-- [Add an account](add-an-account.md): Miner Connect, Cookie-Editor, the setup of each new account,
+- [Add an account](add-an-account.md): Account Token, Cookie-Editor, the setup of each new account,
   and applying, copying or exporting settings.
 
 ## Farm

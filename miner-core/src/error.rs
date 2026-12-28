@@ -107,12 +107,6 @@ pub enum Error {
     InvalidToken,
     #[error("the request was blocked by a security check: {0}")]
     Blocked(String),
-    #[error("Kick Miner is not waiting for an account right now: open \"Add an account\" first")]
-    KickLoginNotArmed,
-    #[error(
-        "port {0} is already in use: close whatever else is using it, or the app already running"
-    )]
-    KickLoginPortBusy(u16),
     #[error("kick-alerts.com could not be reached")]
     AccountUnreachable,
     #[error("not signed in to kick-alerts.com")]
@@ -175,9 +169,6 @@ pub enum ErrorCode {
     OpenUrlRefused,
     OpenUrlFailed,
     RequestBlocked,
-    KickLoginNotArmed,
-    KickLoginPortBusy,
-    KickLoginProtocolTooNew,
     AccountUnreachable,
     AccountSignedOut,
     AccountRefused,
@@ -246,8 +237,6 @@ impl Error {
             Error::ActionRateLimited => ErrorCode::ActionRateLimited,
             Error::InvalidToken => ErrorCode::InvalidToken,
             Error::Blocked(_) => ErrorCode::RequestBlocked,
-            Error::KickLoginNotArmed => ErrorCode::KickLoginNotArmed,
-            Error::KickLoginPortBusy(_) => ErrorCode::KickLoginPortBusy,
             Error::AccountUnreachable => ErrorCode::AccountUnreachable,
             Error::AccountSignedOut => ErrorCode::AccountSignedOut,
             Error::AccountRefused(_) => ErrorCode::AccountRefused,
@@ -278,8 +267,6 @@ impl Error {
                 | Error::ActionRateLimited
                 | Error::InvalidToken
                 | Error::Blocked(_)
-                | Error::KickLoginNotArmed
-                | Error::KickLoginPortBusy(_)
                 | Error::AccountSignedOut
                 | Error::MissingPermission(_)
                 | Error::WebhookLocalAddress

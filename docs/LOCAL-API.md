@@ -62,12 +62,8 @@ Revoking a token, or its expiry, also ends the live streams it opened
 (`/api/local-api/events`, `/api/events`); signing out ends the ones a
 dashboard session opened.
 
-A write from another site's page is refused (`403 CROSS_SITE_REQUEST`),
-with one exception: a browser extension page (any `chrome-extension://` or
-`moz-extension://` origin, since Firefox gives each profile its own random
-id) may reach the Miner Connect extension's route (below), whose one-time
-nonce is the credential. Every other write from it, a token import included,
-is refused like any other site's.
+A write from another site's page is refused (`403 CROSS_SITE_REQUEST`), a
+browser extension's page included.
 
 The app password itself (`SET_PASSPHRASE`) and locking the app (`LOCK`) are
 never available through this API (`501 NOT_SUPPORTED`): only the desktop
@@ -328,9 +324,8 @@ data: {"id":4211,"at":"2026-12-12T10:00:00Z","account_id":"12345678","account_lo
 
 ### Adding accounts
 
-A Kick account is added from its kick.com session: the “Send to Kick
-Miner » button of Miner Connect, or a pasted session through these routes
-(`accounts:write`). A new account starts with its farming off, like one added
+A Kick account is added from its kick.com session token, pasted in the
+dashboard or sent through these routes (`accounts:write`). A new account starts with its farming off, like one added
 in the dashboard: turn it on with `SET_ACCOUNT_MINING_ENABLED` once it shows
 up in the snapshot.
 
@@ -358,19 +353,6 @@ up in the snapshot.
 
 ```json
 { "import": { "flow_id": "4d0e8a71b25c96f3", "lines": [{ "status": "PENDING" }], "status": "RUNNING" } }
-```
-
-#### `POST /api/login-flow/kick-login/arm`
-
-- **Permission:** `accounts:write`
-- **Takes:** nothing
-- **Answers:** `200` `ArmKickLoginResponseType`: “Add with Miner Connect” opens a one-time
-  session for the Miner Connect extension, with its `nonce` ([The Miner Connect
-  extension's route](#the-miner-connect-extensions-route))
-- **Errors:** `403 HTTPS_REQUIRED` over plain HTTP across the network
-
-```json
-{ "status": { "armed": true, "deadline": "2026-12-12T10:10:00Z", "refreshed": false }, "nonce": "3c9f0e…" }
 ```
 
 #### Step by step
@@ -416,48 +398,6 @@ it from the snapshot.
 until [ "$(curl -s -H "Authorization: Bearer $TOKEN" http://127.0.0.1:8080/api/snapshot | jq -r '.snapshot.import.status')" != RUNNING ]; do sleep 2; done
 curl -s -H "Authorization: Bearer $TOKEN" http://127.0.0.1:8080/api/snapshot | jq -c '.snapshot.import.lines'
 # [{"status":"IMPORTED","account_id":"12345678","refreshed":false}]
-```
-
-### The Miner Connect extension's route
-
-The Miner Connect browser extension ([MINER-CONNECT.md](MINER-CONNECT.md)) sends a kick.com
-session to the miner through this route.
-It sits outside the API's sign-in: the one-time nonce of
-`POST /api/login-flow/kick-login/arm`, handed to the kick.com tab the dashboard opens, is its
-credential. It lets one request in, for 10 minutes, then the session is over whatever Kick
-answers; pressing “Add with Miner Connect” again, `DISARM_KICK_LOGIN` or signing out of the
-dashboard closes it. The nonce opens only the entrance that drew it: the same `Host` (and,
-through Home Assistant's ingress, the same Home Assistant user), or the desktop app's own
-temporary `127.0.0.1:48733` server for a session its window opened, listening while that
-session is open and answering no other host. A wrong, used or lapsed nonce, or one sent
-through another entrance, gets `409 KICK_LOGIN_NOT_ARMED`, exactly as when no session is open. A
-request naming a protocol version (`v`) past this build's own maximum supported one gets
-`426 KICK_LOGIN_PROTOCOL_TOO_NEW` instead, without spending the nonce: a resend once this miner is
-updated can still use it. A request with no `v` at all is read as version 1; an unknown extra
-field never refuses the whole request.
-A browser extension's page (`chrome-extension://`, `moz-extension://`) or a request without
-`Origin` may send it, never a web page of another site. Both this route and
-`POST /api/login-flow/kick-login/arm` answer only over HTTPS (the public mode, or a trusted
-proxy's `X-Forwarded-Proto`) or to a loopback `Host` (`localhost`, `127.0.0.0/8`, `[::1]`);
-anything else gets `403 HTTPS_REQUIRED` and spends nothing.
-
-#### `POST /kick-login`
-
-- **Permission:** the one-time `nonce` above, outside the API's sign-in
-- **Body:** `KickLoginRequestType`: `{ "session": "kat_…", "nonce": "…", "v": 1 }` (`v` absent is
-  read as 1)
-- **Answers:** `200` `KickLoginResponseType`: the account of that Kick session, added, or
-  signed in again when it was already listed; the snapshot's `kick_login` then names it in
-  `completed_account_id`, with `refreshed` `true` for an account already listed (its sign-in
-  refreshed, nothing added)
-- **Errors:** `409 KICK_LOGIN_NOT_ARMED` for a nonce that lets nothing in, `422 INVALID_TOKEN`
-  for a session Kick refuses, `403 HTTPS_REQUIRED` over plain HTTP across the network,
-  `426 KICK_LOGIN_PROTOCOL_TOO_NEW` for a `v` past this build's own maximum supported one (the
-  nonce is not spent); this route answers outside the API's sign-in, so none of the common
-  refusals above
-
-```json
-{ "account_id": "12345678" }
 ```
 
 ### Drops and channels
@@ -778,7 +718,6 @@ the bindings.
 | `DISMISS_NOTICE` | `account_id`, `notice` (`NoticeKey`) | `accounts:write` | Close one of the dashboard's tips for that account for good: it joins its `dismissed_notices` |
 | `RESUME_BETTING` | `account_id`, `login` | `points:write` | Bet again on a channel its loss limit stopped: what it lost counts from 0 |
 | `RESTART_VIRTUAL_STRATEGY` | `account_id`, `login`, `strategy_id` | `accounts:write` | Bring a virtual strategy back to its starting balance and forget its virtual bets |
-| `DISARM_KICK_LOGIN` | — | `accounts:write` | Close the one-time session opened by `POST /api/login-flow/kick-login/arm` |
 | `CANCEL_ACCOUNT_SIGN_IN` | — | `settings:write` | Cancel the pending kick-alerts.com sign-in |
 | `SIGN_OUT_ACCOUNT` | — | `settings:write` | Sign out of kick-alerts.com, revoking the sign-in there too |
 | `SET_MINER_NAME` | `name` (`string` or `null`) | `settings:write` | This installation's name on kick-alerts.com: 1 to 40 characters once trimmed, no control character; `null` or blank goes back to the default kick-alerts.com gives it. Sent with the next live status |
@@ -1477,7 +1416,3 @@ address is never sent to kick-alerts.com.
 - **Tailscale** needs Tailscale running and signed in, with MagicDNS on. The
   server listens on this computer's Tailscale address only, reachable from
   your own tailnet devices at `http://<machine>.<tailnet>.ts.net:<port>`.
-
-The extension's `/kick-login` route answers on the Cloudflare address, HTTPS
-from end to end; on the Tailscale address, plain HTTP to the browser, it
-answers `HTTPS_REQUIRED`, and the token is pasted instead.

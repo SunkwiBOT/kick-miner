@@ -27,7 +27,6 @@ jiff = { version = "0.2", features = ["serde", "tzdb-bundle-always"] }
 url = { version = "2", features = ["serde"] }
 ipnet = "2"
 regex = "1"
-base64 = "0.23"
 rand = "0.10"
 hex = "0.4"
 rusqlite = { version = "0.44", features = ["bundled"] }
@@ -40,7 +39,6 @@ axum = { version = "0.8", features = ["ws", "macros"] }
 tower-http = { version = "0.7", features = ["compression-gzip", "set-header"] }
 rust-embed = { version = "8", features = ["interpolate-folder-path"] }
 mime_guess = "2"
-subtle = "2"
 semver = "1"
 ts-rs = { version = "12", features = ["jiff-impl", "no-serde-warnings"] }
 sys-locale = "0.3"

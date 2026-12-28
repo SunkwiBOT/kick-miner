@@ -386,7 +386,7 @@ export const buildSnapshot = (): SnapshotType =>
     limits: CORE_LIMITS,
     import_default_patch: { proxy: "" },
     new_streamer: demoNewStreamer,
-    kick_login: demo.kickLogin,
+    kick_login: {},
     site_account: demo.site_account,
     site_url: SITE.url,
   });

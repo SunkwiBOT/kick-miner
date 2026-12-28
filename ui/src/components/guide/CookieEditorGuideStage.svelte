@@ -5,20 +5,19 @@
     COOKIE_EDITOR_NAME,
     COOKIE_EDITOR_STORES,
   } from "../../lib/browsers/cookie-editor.constants";
+  import { KICK_SESSION_COOKIE, KICK_SITE } from "../../lib/browsers/kick-session.constants";
   import cookieEditorLogo from "../../lib/browsers/logos/cookie-editor.svg";
   import {
     CookieEditorGuideStep,
     CookieEditorGuideTarget,
     GUIDE_COOKIE_NAMES,
-    GUIDE_FAKE_SESSION_TOKEN,
   } from "../../lib/guide/cookie-editor-guide.constants";
-  import { GUIDE_COLORS_STYLE, storeAddress } from "../../lib/guide/step-guide.constants";
+  import { GUIDE_FAKE_SESSION_TOKEN, storeAddress } from "../../lib/guide/step-guide.constants";
   import { guideRing, type StepGuideFrameType } from "../../lib/guide/step-guide.utils";
-  import { plainText } from "../../lib/text.utils";
-  import { KICK_PROVIDER } from "../../../../miner-connect/protocol/providers/kick";
   import { edgeFade } from "../ui/edge-fade.utils";
   import { PictureExemption } from "../ui/picture.constants";
-  import GuidePointer from "./GuidePointer.svelte";
+  import GuidePasteStage from "./GuidePasteStage.svelte";
+  import GuideStage from "./GuideStage.svelte";
   import GuideBrowserFrame from "./drawing/GuideBrowserFrame.svelte";
   import GuideInstallPrompt from "./drawing/GuideInstallPrompt.svelte";
   import GuideKickPage from "./drawing/GuideKickPage.svelte";
@@ -26,18 +25,13 @@
 
   let { step, target, caption, done, pressed, browser }: StepGuideFrameType = $props();
 
-  let stage = $state<HTMLElement | null>(null);
-  const selector = $derived(`[data-guide-target="${target}"]`);
-
   const ring = (name: CookieEditorGuideTarget): string => guideRing(target, name);
 
   const firefox = $derived(browser === StoreBrowser.FIREFOX);
   const onStore = $derived(
     step === CookieEditorGuideStep.STORE || step === CookieEditorGuideStep.BROWSER_INSTALL,
   );
-  const address = $derived(
-    onStore ? storeAddress(COOKIE_EDITOR_STORES, browser) : KICK_PROVIDER.site,
-  );
+  const address = $derived(onStore ? storeAddress(COOKIE_EDITOR_STORES, browser) : KICK_SITE);
   const showAllowPrompt = $derived(
     step === CookieEditorGuideStep.PERMISSION && target === CookieEditorGuideTarget.BROWSER_ALLOW,
   );
@@ -48,7 +42,6 @@
   );
   // ! The value is copied by the copy step's second click, its last.
   const copied = $derived(step === CookieEditorGuideStep.COPY && done >= 2);
-  const pasted = $derived(step === CookieEditorGuideStep.PASTE && done >= 1);
 
   // ! The session cookie's row is centred in the cookie list, scrolling that list alone: never
   // the page or the dialog around the guide.
@@ -61,8 +54,10 @@
 
     const row = node.getBoundingClientRect();
     const frame = list.getBoundingClientRect();
+    // ! A box is read as shown, a scroll as drawn, before the stage makes it smaller.
+    const shown = frame.height / list.offsetHeight;
 
-    list.scrollTop += row.top - frame.top - (list.clientHeight - row.height) / 2;
+    list.scrollTop += (row.top - frame.top - (frame.height - row.height) / 2) / shown;
   };
 </script>
 
@@ -89,43 +84,16 @@
   </span>
 {/snippet}
 
-<!-- ! A picture for a screen reader, named by the step's caption. -->
 {#if step === CookieEditorGuideStep.PASTE}
-  <!-- ! Kick Miner's own paste box: the guide's last step hands the value back to the app. -->
-  <div
-    bind:this={stage}
-    role="img"
-    aria-label={plainText(caption)}
-    class="relative flex aspect-video w-full flex-col gap-3 overflow-hidden rounded-lg border border-input bg-card p-4"
-  >
-    <p class="text-sm font-semibold">{t.login_cookie_editor_title()}</p>
-    <div
-      class={`min-h-20 flex-1 rounded-md border border-input bg-background p-2 font-mono text-xs break-all ${ring(
-        CookieEditorGuideTarget.PASTE_FIELD,
-      )}`}
-      data-guide-target={CookieEditorGuideTarget.PASTE_FIELD}
-    >
-      {#if pasted}{GUIDE_FAKE_SESSION_TOKEN}{/if}
-    </div>
-    <div class="flex justify-end">
-      <span
-        class={`rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground ${ring(
-          CookieEditorGuideTarget.IMPORT_BUTTON,
-        )}`}
-        data-guide-target={CookieEditorGuideTarget.IMPORT_BUTTON}
-      >
-        {t.login_tokens_submit({ count: 1 })}
-      </span>
-    </div>
-    <GuidePointer {stage} {selector} layout={[step, browser, done]} clickKey={done} {pressed} />
-  </div>
+  <GuidePasteStage {step} {target} {caption} {done} {pressed} {browser} />
 {:else}
-  <div
-    bind:this={stage}
-    role="img"
-    aria-label={plainText(caption)}
-    style={GUIDE_COLORS_STYLE}
-    class="relative aspect-video w-full overflow-hidden rounded-lg border border-input bg-(--guide-page)"
+  <GuideStage
+    {caption}
+    {target}
+    layout={[step, browser, done]}
+    {done}
+    {pressed}
+    class="bg-(--guide-page)"
   >
     <GuideBrowserFrame {firefox} {address} {toolbar}>
       {#if onStore}
@@ -185,7 +153,7 @@
                   {t.cookie_tutorial_guide_search_placeholder()}
                 </span>
                 {#each GUIDE_COOKIE_NAMES as name (name)}
-                  {#if name === KICK_PROVIDER.sessionCookie && step === CookieEditorGuideStep.COPY}
+                  {#if name === KICK_SESSION_COOKIE && step === CookieEditorGuideStep.COPY}
                     <div
                       class={`flex flex-col gap-1 rounded-md bg-white/10 px-2 py-1.5 ${ring(
                         CookieEditorGuideTarget.COOKIE_VALUE,
@@ -206,7 +174,7 @@
                         </span>
                       {/if}
                     </div>
-                  {:else if name === KICK_PROVIDER.sessionCookie}
+                  {:else if name === KICK_SESSION_COOKIE}
                     <span
                       class={`rounded-md px-2 py-1 ${ring(CookieEditorGuideTarget.COOKIE_ROW)}`}
                       data-guide-target={CookieEditorGuideTarget.COOKIE_ROW}
@@ -229,7 +197,7 @@
           >
             <p class="flex items-center gap-2 text-xs text-white/70">
               {@render cookieIcon("size-4")}
-              {t.cookie_tutorial_guide_access_permissions_note({ site: KICK_PROVIDER.site })}
+              {t.cookie_tutorial_guide_access_permissions_note({ site: KICK_SITE })}
             </p>
             <div class="mt-3 flex justify-end gap-2 text-xs">
               <span class="rounded-full border border-white/20 px-3 py-1">
@@ -248,7 +216,5 @@
         {/if}
       {/if}
     </GuideBrowserFrame>
-
-    <GuidePointer {stage} {selector} layout={[step, browser, done]} clickKey={done} {pressed} />
-  </div>
+  </GuideStage>
 {/if}

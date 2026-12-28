@@ -102,19 +102,6 @@ impl Gate for AppState {
         miner_core::logs::redact(text).into_owned()
     }
 
-    // ! Miner Connect's session (`kick_login`) carries its one-time nonce,
-    // never an ambient credential: the only write a browser extension page
-    // may send.
-    fn extension_import(&self, path: &str) -> bool {
-        KickLoginRoute::from_path(path).is_some()
-    }
-
-    // ! Only someone who held a session clears the extension's arming
-    // window, never an anonymous caller clearing its own stale cookie.
-    fn signed_out(&self) {
-        self.manager.disarm_kick_login();
-    }
-
     fn tokens_only(&self) -> bool {
         self.tokens_only
     }

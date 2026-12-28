@@ -19,7 +19,7 @@ pub mod store;
 pub mod updates;
 
 pub use error::{Error, Result};
-pub use miner::manager::{AuthenticatedToken, KickLoginEntrance, Manager};
+pub use miner::manager::{AuthenticatedToken, Manager};
 
 pub const APP_NAME: &str = "Kick Miner";
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

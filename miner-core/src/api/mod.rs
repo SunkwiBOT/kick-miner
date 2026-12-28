@@ -30,26 +30,24 @@ pub use push::{DesktopEvent, ServerMessage, ServerMessageKind};
 pub use queries::{
     ChannelQuery, ChannelsLookupRequest, CheckPastedTokenRequest, DashboardLoginRequest,
     FollowsQuery, HistoryCurveQuery, HistoryExportQuery, HistoryPredictionsQuery, HistoryQuery,
-    HistoryStatsQuery, ImportTokensRequest, KickLoginRequest, LogFileQuery, LogsQuery,
-    PredictionExportQuery, ProxyTestRequest, ProxyTestTarget, RequestsQuery, SearchQuery,
-    KICK_LOGIN_MAX_REQUEST_VERSION,
+    HistoryStatsQuery, ImportTokensRequest, LogFileQuery, LogsQuery, PredictionExportQuery,
+    ProxyTestRequest, ProxyTestTarget, RequestsQuery, SearchQuery,
 };
 pub use responses::{
-    AccountSignInResponse, AppInfo, AppInfoResponse, ArmKickLoginResponse, AuthResponse,
-    AuthStatus, AutostartResponse, CatalogResponse, CategoryCount, ChannelResponse,
-    ChannelsLookupResponse, CheckPastedTokenResponse, DropsByCategory, FollowsResponse,
-    HistoryCurveResponse, HistoryExportResponse, HistoryResponse, HistoryStatsResponse,
-    ImportTokensResponse, KickLoginResponse, LogFilesResponse, LogsResponse,
-    NotificationPreviewResponse, NotificationTest, PointsByDay, PredictionExportResponse,
-    ProxyTestResponse, RequestsResponse, SearchResponse, SnapshotResponse, StartupProblem,
-    StartupProblemResponse, StreamerMinutes, StreamerPoints, StreamerPredictions, UpdateCheck,
-    UpdateCheckResponse,
+    AccountSignInResponse, AppInfo, AppInfoResponse, AuthResponse, AuthStatus, AutostartResponse,
+    CatalogResponse, CategoryCount, ChannelResponse, ChannelsLookupResponse,
+    CheckPastedTokenResponse, DropsByCategory, FollowsResponse, HistoryCurveResponse,
+    HistoryExportResponse, HistoryResponse, HistoryStatsResponse, ImportTokensResponse,
+    LogFilesResponse, LogsResponse, NotificationPreviewResponse, NotificationTest, PointsByDay,
+    PredictionExportResponse, ProxyTestResponse, RequestsResponse, SearchResponse,
+    SnapshotResponse, StartupProblem, StartupProblemResponse, StreamerMinutes, StreamerPoints,
+    StreamerPredictions, UpdateCheck, UpdateCheckResponse,
 };
 pub use views::{
     AccountConnection, AccountProfile, AccountSignIn, AccountSignInStatus, AccountSnapshot,
     AccountStats, AccountStatus, AccountView, BinaryAsset, CampaignProgress, CatalogView,
     ChallengeView, CoreLimits, DropProgressView, DropState, GamificationView, ImportTokenOutcome,
-    ImportTokenOutcomeKind, ImportTokensFlowStatus, ImportTokensFlowView, KickLoginStatus,
+    ImportTokenOutcomeKind, ImportTokensFlowStatus, ImportTokensFlowView, KickMarker,
     PinnedRulesView, ReachedMilestone, SlotView, Snapshot, StreamerView, TokenCheck,
 };
 
@@ -297,7 +295,6 @@ api_routes! { ApiRoute as "RoutesApi" {
     UpdatesCheck => "/api/updates/check" [Post],
     CheckPastedToken => "/api/login-flow/check-token" [Post],
     ImportTokens => "/api/login-flow/import-tokens" [Post],
-    KickLoginArm => "/api/login-flow/kick-login/arm" [Post],
     AccountSignIn => "/api/site-account/sign-in" [Post],
     Channel => "/api/channel" [Get],
     ChannelsLookup => "/api/channels/lookup" [Post],
@@ -330,10 +327,4 @@ api_routes! { ApiRoute as "RoutesApi" {
     LocalApiWebhookTest => "/api/local-api/webhooks/test" [Post],
     LocalApiWebhookDeliveries => "/api/local-api/webhooks/deliveries" [Get],
     LocalApiEvents => "/api/local-api/events" [Get],
-} }
-
-// ! The route Miner Connect posts a one-time session's Kick sign-in to,
-// outside the API's sign-in (`miner-server`'s `kick_login`).
-api_routes! { KickLoginRoute as "KickLoginRoute" {
-    Submit => "/kick-login" [Post],
 } }

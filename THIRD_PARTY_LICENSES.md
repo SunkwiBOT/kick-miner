@@ -41,7 +41,7 @@ built into the desktop app and the Docker image, and ships the fonts, the icons 
   [Simple Icons](https://simpleicons.org) (CC0-1.0).
 - Chrome, Brave, Edge, Opera, Vivaldi, Helium, Firefox, the Chrome Web Store and Cookie-Editor,
   and their logos in `ui/src/lib/browsers/logos/`, are trademarks of their owners, shown only to
-  name where Miner Connect and Cookie-Editor install from. Cookie-Editor's logo
+  name where Account Token and Cookie-Editor install from. Cookie-Editor's logo
   (`cookie-editor.svg`) is from [Cookie-Editor](https://github.com/Moustachauve/cookie-editor),
   under the GPL-3.0 licence.
 - Twitch, Kick, Discord, Telegram and GitHub, and their marks, are trademarks of their

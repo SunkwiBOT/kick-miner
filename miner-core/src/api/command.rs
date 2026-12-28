@@ -117,7 +117,6 @@ commands! {
             account_id: String,
             notice: NoticeKey,
         },
-        DisarmKickLogin {},
         // ! The user's own name for the account; `None` or blank goes back to the platform's.
         SetAccountNickname {
             account_id: String,
@@ -234,7 +233,6 @@ impl std::fmt::Debug for Command {
                 .debug_struct("PauseAllAccounts")
                 .field("until", until)
                 .finish(),
-            Self::DisarmKickLogin {} => f.write_str("DisarmKickLogin"),
             Self::SetAccountNickname {
                 account_id,
                 nickname,

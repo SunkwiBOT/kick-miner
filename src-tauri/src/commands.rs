@@ -31,31 +31,6 @@ pub(super) async fn command(state: tauri::State<'_, AppState>, command: Command)
 }
 
 #[tauri::command]
-pub(super) async fn arm_kick_login(
-    state: tauri::State<'_, AppState>,
-    server: tauri::State<'_, crate::kick_login::KickLoginServer>,
-) -> Answer<miner_core::api::ArmKickLoginResponse> {
-    unlocked(&state).await?;
-
-    let session = state
-        .manager
-        .arm_kick_login(miner_core::KickLoginEntrance::Desktop)
-        .await?;
-
-    // ! Armed before the server starts, not after: a watcher tick racing the two
-    // in the other order could see `armed: false` and cancel a server that only
-    // hadn't been told yet. A bind failure here must still disarm, so the
-    // dialog never opens kick.com toward a server that never came up.
-    if let Err(err) = server.ensure_started(state.manager.clone()).await {
-        state.manager.disarm_kick_login();
-
-        return Err(err.into());
-    }
-
-    Ok(session)
-}
-
-#[tauri::command]
 pub(super) async fn start_account_sign_in(
     state: tauri::State<'_, AppState>,
 ) -> Answer<miner_core::api::AccountSignInResponse> {
@@ -64,21 +39,6 @@ pub(super) async fn start_account_sign_in(
     Ok(miner_core::api::AccountSignInResponse {
         sign_in: state.manager.start_account_sign_in().await?,
     })
-}
-
-// ! Stops the local server the same way `disarm_kick_login` (the web
-// dashboard's generic command) clears the manager's session: closing the
-// dialog routes here through the frontend's `disarmKickLogin`; the session
-// lapsing or one account landing stop it through the watcher.
-#[tauri::command]
-pub(super) async fn cancel_kick_login(
-    state: tauri::State<'_, AppState>,
-    server: tauri::State<'_, crate::kick_login::KickLoginServer>,
-) -> Answer<()> {
-    state.manager.disarm_kick_login();
-    server.stop().await;
-
-    Ok(())
 }
 
 #[tauri::command]

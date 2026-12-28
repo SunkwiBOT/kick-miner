@@ -317,39 +317,6 @@ impl std::fmt::Debug for CheckPastedTokenRequest {
     }
 }
 
-// ! The newest request version this build understands (`submit` refuses anything past it with
-// `KICK_LOGIN_PROTOCOL_TOO_NEW`, the nonce left unspent). Separate from Miner Connect's own
-// `PROTOCOL_VERSION`: the two happen to share a value today, but describe different messages,
-// moving independently as the contract changes on either side.
-pub const KICK_LOGIN_MAX_REQUEST_VERSION: u32 = 1;
-
-fn default_kick_login_request_version() -> u32 {
-    1
-}
-
-// ! Miner Connect posts here with no dashboard session of its own: the request body carries
-// the raw Kick session, same redaction as `CheckPastedTokenRequest`. No `deny_unknown_fields`:
-// a newer Miner Connect sending one more field than this build knows must still be read, not
-// refused outright (`v` itself is handled, past this relaxation, by `submit`).
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(rename = "KickLoginRequestType")]
-pub struct KickLoginRequest {
-    pub session: String,
-    // ! The one-time session's nonce, handed to the extension in the kick.com address the
-    // dialog opened; compared in constant time before the session is ever looked at.
-    pub nonce: String,
-    // ! The request's own protocol version: absent on a request older than this field, read as
-    // 1 (every Miner Connect build before it wrote one that way).
-    #[serde(default = "default_kick_login_request_version")]
-    pub v: u32,
-}
-
-impl std::fmt::Debug for KickLoginRequest {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str("KickLoginRequest { .. }")
-    }
-}
-
 #[derive(Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(deny_unknown_fields)]
 #[ts(rename = "ImportTokensRequestType")]

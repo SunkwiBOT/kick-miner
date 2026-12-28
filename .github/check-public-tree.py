@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""Fails when the tree about to be released publicly holds Miner Connect's extension sources.
+"""Fails when the tree about to be released publicly holds Account Token's extension sources.
 
-The extension is closed source (docs/MINER-CONNECT.md): only the session format and the server
-side live here. Run by the release before anything is tagged:
+The extension is closed source (docs/ACCOUNT-TOKEN.md). Run by the release before anything is tagged:
 `python3 .github/check-public-tree.py`. It reads the files git tracks, so the git-ignored
 local tests never count.
 """
@@ -16,7 +15,7 @@ import sys
 EXTENSION_PATHS = re.compile(
     r"(^|/)extension/"
     r"|(^|/)wxt\.config\.[cm]?[jt]s$"
-    r"|(^|/)(background|content|handoff-store|site-session|browser-api)\.[cm]?[jt]sx?$"
+    r"|(^|/)(background|content|former-access|page-account|site-session|browser-api)\.[cm]?[jt]sx?$"
     r"|(^|/)popup\.html$"
 )
 
@@ -67,7 +66,7 @@ def main() -> int:
 
     if problems:
         print(
-            "Miner Connect's extension is closed source (docs/MINER-CONNECT.md): "
+            "Account Token's extension is closed source (docs/ACCOUNT-TOKEN.md): "
             "its sources never ship in a public release.",
             file=sys.stderr,
         )

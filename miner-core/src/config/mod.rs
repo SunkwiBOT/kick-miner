@@ -48,15 +48,6 @@ pub const KICK_DROPS_CHANNELS: u8 = 1;
 
 pub const MAX_WATCHED_CHANNELS: u8 = 2;
 
-// ! Miner Connect's address for the desktop app (`miner-connect/protocol/`,
-// read from `CORE_LIMITS`, which the extension vendors): changing it breaks
-// every extension already installed until it updates.
-pub const KICK_LOGIN_DEFAULT_PORT: u16 = 48733;
-
-// ! A one-time Miner Connect session's life: opened by « Add with Miner
-// Connect », used once (`Manager::arm_kick_login`).
-pub const KICK_LOGIN_SESSION_MINUTES: i64 = 10;
-
 pub const MILESTONES_MAX: usize = 10;
 
 // ! The most entries a settings list holds (farm list, pins, exclusions).

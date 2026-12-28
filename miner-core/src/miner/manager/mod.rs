@@ -34,8 +34,8 @@ use crate::api::{
     HistoryExportQuery, HistoryExportResponse, HistoryPredictionsQuery, HistoryQuery,
     HistoryResponse, HistoryStatsQuery, HistoryStatsResponse, ImportTokenOutcome,
     ImportTokensFlowStatus, ImportTokensFlowView, InstallKind, Installation,
-    JournalPredictionsPage, KickLoginStatus, LocalApiPermission, LocalApiPreset,
-    LocalApiTokenExpiry, LocalApiTokenView, LogsQuery, LogsResponse, NotificationPreviewEntry,
+    JournalPredictionsPage, KickMarker, LocalApiPermission, LocalApiPreset, LocalApiTokenExpiry,
+    LocalApiTokenView, LogsQuery, LogsResponse, NotificationPreviewEntry,
     NotificationPreviewRequest, NotificationTarget, NotificationTest, NotificationTestRequest,
     PointsByDay, PredictionExportQuery, PredictionExportResponse, ProxyTestResponse,
     ProxyTestTarget, RegenerateWebhookSecretResponse, RequestsQuery, RequestsResponse,
@@ -306,33 +306,6 @@ impl WrongPassphrases {
     }
 }
 
-// ! One session at a time: « Add with Miner Connect » pressed again replaces it
-// with a new nonce. `used` is set by the one request its nonce lets in: the
-// session stays open (the desktop server listening) while that request asks
-// Kick, then closes whatever the answer.
-struct KickLoginArming {
-    deadline: Timestamp,
-    nonce: Zeroizing<String>,
-    entrance: KickLoginEntrance,
-    epoch: u64,
-    used: bool,
-}
-
-// ! Where a Miner Connect session was opened, the one door its nonce opens
-// again: the desktop app's own `127.0.0.1` server for its window, or the
-// dashboard's web server as the browser reached it (its `Host`, and the Home
-// Assistant user the Supervisor signed in through ingress). A nonce read
-// anywhere else (another address of the same server, another user of the
-// same Home Assistant) lets nothing in, like WebAuthn's origin binding.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum KickLoginEntrance {
-    Desktop,
-    Dashboard {
-        host: String,
-        ingress_user: Option<String>,
-    },
-}
-
 // ! What `authenticate_local_api_token` hands back on success: the grant for
 // the route being checked, and the token's own identity for the per-token
 // session `miner-server` keeps (so revoking that one token, not any other,
@@ -407,17 +380,6 @@ pub struct Manager {
     notification_test_at: std::sync::Mutex<HashMap<NotificationTarget, tokio::time::Instant>>,
     // ! See `single_flight`.
     check_token_busy: std::sync::Mutex<bool>,
-    // ! Opened by `arm_kick_login`, closed by `disarm_kick_login` or the
-    // one `finish_kick_login` its nonce lets in: see both for the lifecycle.
-    kick_login: std::sync::Mutex<Option<KickLoginArming>>,
-    // ! The account `finish_kick_login` just landed (new or a re-auth of
-    // one already known), cleared by the next `arm_kick_login`: unlike
-    // "disarmed before its own deadline", nothing else sets this, so the
-    // dialog reads success from it instead of from arming/disarm timing.
-    kick_login_completed: std::sync::Mutex<Option<SignedIn>>,
-    // ! Moves at each arming and disarming: a sign-in the extension sent
-    // into one session never completes another.
-    kick_login_epoch: std::sync::atomic::AtomicU64,
     // ! The local API's own tokens, hashed with a key separate from the
     // vault: never sealed, so they stay usable while the vault is locked.
     local_api_tokens: Tokens,
@@ -538,9 +500,6 @@ impl Manager {
             proxy_test_at: std::sync::Mutex::new(None),
             notification_test_at: std::sync::Mutex::new(HashMap::new()),
             check_token_busy: std::sync::Mutex::new(false),
-            kick_login: std::sync::Mutex::new(None),
-            kick_login_completed: std::sync::Mutex::new(None),
-            kick_login_epoch: std::sync::atomic::AtomicU64::new(0),
             local_api_tokens,
             token_revocations: broadcast::channel(TOKEN_REVOCATIONS_CAPACITY).0,
         }))

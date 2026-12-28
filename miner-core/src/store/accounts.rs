@@ -24,6 +24,7 @@ const MASKED: &str = "[redacted]";
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 #[ts(repr(enum = name))]
 pub enum AccountSource {
+    // ! Added in one click by the browser extension, while it did that: read back, never written.
     #[default]
     Extension,
     ImportedToken,

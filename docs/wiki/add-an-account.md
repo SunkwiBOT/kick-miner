@@ -2,30 +2,24 @@
 
 Two ways to add a Kick account, then a short setup. No Kick password is ever asked.
 
-## With Miner Connect
+## With Account Token
 
-Miner Connect is our browser extension. Install it from the [Chrome Web Store](https://chromewebstore.google.com/detail/ppndeohoekhljjjgbfiljineehcafmih)
+Account Token is our browser extension: it shows the token of the kick.com account you are signed in
+to, and sends it nowhere. Install it from the [Chrome Web Store](https://chromewebstore.google.com/detail/ppndeohoekhljjjgbfiljineehcafmih)
 (Chrome, Brave, Edge, Opera, Vivaldi and every other Chromium browser) or from
-[Firefox Add-ons](https://addons.mozilla.org/firefox/addon/miner-connect/). In Kick Miner, click “**Add an account**”, then “**Add with Miner
-Connect**”: kick.com opens, and Miner Connect asks whether to send the account you are signed in
-to your Kick Miner, naming its address. Click “**Send**”: the account appears in Kick Miner.
-Nothing to pair or set up. “**Show me how, step by step**” plays the whole flow.
-
-<a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/miner-connect.avif"><img src="../media/en/miner-connect.avif" alt="“Add an account”: Miner Connect, then Cookie-Editor, each with its step-by-step guide"></a>
-
-One click works where the session cannot be read on the way: the desktop app, a server on the same
-computer, or a dashboard opened over HTTPS. On a dashboard opened over plain HTTP on your network,
-“Add with Miner Connect” stays disabled and says why: paste the token instead. How the extension
-works and what protects your account: [`docs/MINER-CONNECT.md`](../MINER-CONNECT.md).
+[Firefox Add-ons](https://addons.mozilla.org/firefox/addon/miner-connect/). Open kick.com, signed in,
+click the extension, then “**Copy**”. In Kick Miner, click “**Add an account**”, paste the token and
+click “**Next**”. “**Show me how, step by step**” plays these steps. What the extension reads:
+[`docs/ACCOUNT-TOKEN.md`](../ACCOUNT-TOKEN.md).
 
 ## With Cookie-Editor
 
-Without Miner Connect, [Cookie-Editor](https://cookie-editor.com/) copies the same token: on
+Without Account Token, [Cookie-Editor](https://cookie-editor.com/) copies the same token: on
 kick.com, signed in, its window lists the site's cookies, and the value of `session_token` goes in
-the paste field of “**Add an account**”, which has Cookie-Editor's store links and a step-by-step
-animation of it. Miner Connect also shows the token, with “**Copy**”, for the same field. A list of
-up to 50 tokens imports at once. The token is a full sign-in to the Kick account: give it only to
-your own Kick Miner.
+the same field. The window has its store links and a step-by-step animation of it too.
+
+A list of up to 50 tokens imports at once. The token is a full sign-in to the Kick account: give it
+only to your own Kick Miner.
 
 ## The setup
 

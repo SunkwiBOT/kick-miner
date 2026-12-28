@@ -1,35 +1,33 @@
-import { MINER_CONNECT_NAME } from "../../../../miner-connect/miner-connect.constants";
-import { KICK_PROVIDER } from "../../../../miner-connect/protocol/providers/kick";
-import { textVariables } from "../../../../miner-connect/texts";
+import { ACCOUNT_TOKEN_NAME } from "../browsers/account-token.constants";
+import { KICK_SITE } from "../browsers/kick-session.constants";
 import { t } from "../i18n/i18n.svelte";
 import { strong } from "../text.utils";
+import { PASTE_STEP } from "./step-guide.constants";
 import type { StepGuideStepType } from "./step-guide.utils";
 
-// ! What the pointer can rest on: a drawn element's `data-guide-target`, or a control of the
-// drawing of Miner Connect's popup by its `data-action` (`MinerConnectPopup.svelte`).
+// ! `data-guide-target` of every drawn element the pointer can rest on or click.
 export enum TokenExtensionGuideTarget {
   STORE_INSTALL = "store-install",
   BROWSER_ADD_EXTENSION = "browser-add-extension",
-  CONNECT_BUTTON = "connect-button",
-  SEND = "send",
-  NEW_ACCOUNT = "new-account",
+  TOOLBAR_ICON = "toolbar-icon",
+  COPY = "copy",
 }
 
 // ! The guide's steps in order, as `TOKEN_EXTENSION_GUIDE_STEPS` lists them.
 export enum TokenExtensionGuideStep {
   STORE,
   BROWSER_INSTALL,
-  CONNECT,
-  SEND,
-  ADDED,
+  OPEN,
+  COPY,
+  PASTE,
 }
 
-// ! The five steps: the store page, the browser's install prompt, « Add with Miner Connect » in
-// Kick Miner, the popup on kick.com asking where to send the account, and the account in Kick
-// Miner. Each step's beats move and click the pointer in turn.
+// ! The five steps: the store page, the browser's install prompt, the extension's icon on kick.com,
+// « Copy » in its popup, and Kick Miner's own paste field. Each step's beats move and click the
+// pointer in turn.
 export const TOKEN_EXTENSION_GUIDE_STEPS: readonly StepGuideStepType[] = [
   {
-    caption: () => t.login_extension_guide_step_store({ name: MINER_CONNECT_NAME }),
+    caption: () => t.login_extension_guide_step_store({ name: ACCOUNT_TOKEN_NAME }),
     beats: [
       { atMs: 0, target: TokenExtensionGuideTarget.STORE_INSTALL },
       { atMs: 2200, target: TokenExtensionGuideTarget.STORE_INSTALL, click: true },
@@ -44,28 +42,21 @@ export const TOKEN_EXTENSION_GUIDE_STEPS: readonly StepGuideStepType[] = [
   },
   {
     caption: () =>
-      t.login_extension_guide_step_button({ button: strong(t.login_connect_button()) }),
+      t.login_extension_guide_step_open({ site: strong(KICK_SITE), name: ACCOUNT_TOKEN_NAME }),
     beats: [
-      { atMs: 0, target: TokenExtensionGuideTarget.CONNECT_BUTTON },
-      { atMs: 2100, target: TokenExtensionGuideTarget.CONNECT_BUTTON, click: true },
+      { atMs: 0, target: TokenExtensionGuideTarget.TOOLBAR_ICON },
+      { atMs: 2100, target: TokenExtensionGuideTarget.TOOLBAR_ICON, click: true },
     ],
   },
   {
-    caption: () =>
-      t.login_extension_guide_step_send({
-        send: strong(t.extension_send(textVariables(KICK_PROVIDER))),
-      }),
+    caption: () => t.login_extension_guide_step_copy({ copy: strong(t.extension_copy()) }),
     beats: [
-      { atMs: 0, target: TokenExtensionGuideTarget.SEND },
-      { atMs: 2000, target: TokenExtensionGuideTarget.SEND, click: true },
+      { atMs: 0, target: TokenExtensionGuideTarget.COPY },
+      { atMs: 2000, target: TokenExtensionGuideTarget.COPY, click: true },
     ],
   },
-  {
-    caption: () => t.login_extension_guide_step_added(),
-    beats: [{ atMs: 0, target: TokenExtensionGuideTarget.NEW_ACCOUNT }],
-  },
+  PASTE_STEP,
 ];
 
-// ! The fake values the guide's popup shows; never a real nonce.
-export const GUIDE_FAKE_NONCE = "q3Vb0xTzM9cKsW1eLr7HnA2fYpJd8uGo";
+// ! The account the drawn popup shows; never a real one.
 export const GUIDE_FAKE_LOGIN = "newkickstreamer";

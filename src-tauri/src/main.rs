@@ -4,7 +4,6 @@ mod autostart;
 mod commands;
 mod env;
 mod events;
-mod kick_login;
 mod lifecycle;
 mod logging;
 mod open_url;
@@ -139,7 +138,6 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .manage(miner_kit::desktop::updates::PendingUpdate::default())
         .manage(miner_kit::desktop::updates::FoundUpdate::default())
-        .manage(kick_login::KickLoginServer::default())
         .invoke_handler(tauri::generate_handler![
             snapshot,
             command,
@@ -157,8 +155,6 @@ fn main() {
             remote_access_status,
             remote_access_start,
             remote_access_stop,
-            arm_kick_login,
-            cancel_kick_login,
             local_api_server_status,
             local_api_server_start,
             local_api_server_stop,

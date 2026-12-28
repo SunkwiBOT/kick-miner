@@ -5,7 +5,6 @@
 import { DEMO_FOLLOWED_CHANNELS } from "./demo-follow-sync";
 import { LocalApiPermission } from "../bindings/LocalApiPermission";
 import { AccountStatus } from "../bindings/AccountStatus";
-import type { ArmKickLoginResponseType } from "../bindings/ArmKickLoginResponseType";
 import type { AuthStatusType } from "../bindings/AuthStatusType";
 import type { ChannelType } from "../bindings/ChannelType";
 import type { ChannelsLookupResponseType } from "../bindings/ChannelsLookupResponseType";
@@ -57,7 +56,7 @@ import { demoHistoryPredictions, demoPredictions, demoPredictionsCsv } from "./d
 import { DEMO_LIVE_REFRESH_MS, DEMO_TICK_MS } from "./demo.constants";
 import { DEMO_REAL_CHANNELS, demoNewStreamer, realChannelType } from "./demo-fixtures";
 import { REAL_BALANCE, newAccount, realChannel } from "./demo-accounts";
-import { handleCommand, randomKey, settleLogin } from "./demo-commands";
+import { handleCommand, randomKey } from "./demo-commands";
 import { seedHistory, watchMinutesByStreamer } from "./demo-journal";
 import { demoPreviews } from "./demo-previews";
 import { buildSnapshot, emit, firstUnclaimedDrop, push } from "./demo-snapshot";
@@ -230,14 +229,6 @@ export const demoTransport = async (
       push();
 
       return { import: demo.pendingImport };
-    }
-
-    case TauriCommand.ARM_KICK_LOGIN: {
-      demo.kickLogin = { armed: true, deadline: iso(now() + 5 * 60_000), refreshed: false };
-      clearTimeout(demo.kickLoginTimer);
-      demo.kickLoginTimer = setTimeout(settleLogin, 8_000);
-
-      return { status: demo.kickLogin, nonce: randomKey() } satisfies ArmKickLoginResponseType;
     }
 
     case TauriCommand.START_ACCOUNT_SIGN_IN: {

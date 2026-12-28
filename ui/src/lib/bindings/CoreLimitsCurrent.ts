@@ -33,8 +33,6 @@ export const CORE_LIMITS: CoreLimitsType = {
   drop_ready_reminder_hours: 24,
   interface_scale_default: 100,
   interface_scales: [80, 90, 100, 110, 125, 150],
-  kick_login_default_port: 48733,
-  kick_login_session_minutes: 10,
   max_watched_channels: 2,
   milestone_points_max: 100000000,
   milestones_max: 10,

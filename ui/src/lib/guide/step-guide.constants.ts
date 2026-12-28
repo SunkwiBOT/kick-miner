@@ -1,6 +1,7 @@
 import { CHROME, FIREFOX, type BrowserLogoType } from "../browsers/browsers.constants";
 import { StoreBrowser, type StoreUrlsType } from "../browsers/store-browser.constants";
 import { t } from "../i18n/i18n.svelte";
+import type { StepGuideStepType } from "./step-guide.utils";
 
 // ! A browser an animated guide draws: its store, its install prompt and its address bar.
 export type GuideBrowserType = {
@@ -22,6 +23,25 @@ export const GUIDE_BROWSERS: readonly GuideBrowserType[] = [
   },
 ];
 
+// ! Kick Miner's own paste field, the last step of every guide: what the pointer rests on there.
+export enum PasteGuideTarget {
+  FIELD = "paste-field",
+  IMPORT_BUTTON = "import-button",
+}
+
+export const PASTE_STEP: StepGuideStepType = {
+  caption: () => t.cookie_tutorial_step_paste(),
+  beats: [
+    { atMs: 0, target: PasteGuideTarget.FIELD },
+    { atMs: 1400, target: PasteGuideTarget.FIELD, click: true },
+    { atMs: 2000, target: PasteGuideTarget.IMPORT_BUTTON },
+    { atMs: 3300, target: PasteGuideTarget.IMPORT_BUTTON, click: true },
+  ],
+};
+
+// ! The fake value the drawing shows and copies; never a real token.
+export const GUIDE_FAKE_SESSION_TOKEN = "kat_u8jzPde0lgxLd6GncfBAepfJBd0Kh8oOOL8dKLzd";
+
 // ! A store page's address as a drawn address bar shows it.
 export const storeAddress = (stores: StoreUrlsType, browser: StoreBrowser): string =>
   stores[browser].replace(/^https:\/\//u, "");
@@ -40,9 +60,14 @@ const GUIDE_COLORS = {
   "--guide-kick-page": "#0b0e0f",
   "--guide-kick-panel": "#191b1f",
   "--guide-kick-green": "#53fc18",
+  "--guide-popup": "#0e0e10",
+  "--guide-twitch": "#9146ff",
 } as const;
 
 // ! The colours above as a stage's inline style.
 export const GUIDE_COLORS_STYLE = Object.entries(GUIDE_COLORS)
   .map(([name, value]) => `${name}: ${value}`)
   .join("; ");
+
+// ! The width every picture of a guide is drawn for: its texts fit there in every language.
+export const GUIDE_STAGE_WIDTH_PX = 440;

@@ -17,21 +17,20 @@ use axum::routing::{get, post};
 use axum::{Extension, Json, Router};
 use miner_core::api::LocalApiPermission;
 use miner_core::api::{
-    AccountSignInResponse, ApiRoute, AppInfo, AppInfoResponse, ArmKickLoginResponse, AuthResponse,
-    AuthStatus, CatalogResponse, ChannelQuery, ChannelResponse, ChannelsLookupRequest,
-    ChannelsLookupResponse, CheckPastedTokenRequest, CheckPastedTokenResponse, Command,
-    CreateLocalApiTokenRequest, CreateLocalApiTokenResponse, CreateWebhookRequest,
-    CreateWebhookResponse, FollowsQuery, FollowsResponse, HistoryCurveQuery, HistoryCurveResponse,
-    HistoryExportQuery, HistoryExportResponse, HistoryPredictionsQuery, HistoryQuery,
-    HistoryResponse, HistoryStatsQuery, HistoryStatsResponse, ImportTokensRequest,
-    ImportTokensResponse, JournalPredictionsPage, KickLoginRoute, LocalApiSwitchRequest,
-    LocalApiTokenIdRequest, LocalApiTokensResponse, LogFileQuery, LogFilesResponse, LogsQuery,
-    LogsResponse, NotificationPreviewRequest, NotificationPreviewResponse, NotificationTest,
-    NotificationTestRequest, PredictionExportQuery, PredictionExportResponse, ProxyTestRequest,
-    ProxyTestResponse, RegenerateWebhookSecretResponse, RequestsQuery, RequestsResponse,
-    SearchQuery, SearchResponse, ServerMessage, SettingsCaller, SnapshotResponse, UpdateCheck,
-    UpdateCheckResponse, UpdateWebhookRequest, WebhookDeliveriesResponse, WebhookDelivery,
-    WebhookIdRequest, WebhooksResponse,
+    AccountSignInResponse, ApiRoute, AppInfo, AppInfoResponse, AuthResponse, AuthStatus,
+    CatalogResponse, ChannelQuery, ChannelResponse, ChannelsLookupRequest, ChannelsLookupResponse,
+    CheckPastedTokenRequest, CheckPastedTokenResponse, Command, CreateLocalApiTokenRequest,
+    CreateLocalApiTokenResponse, CreateWebhookRequest, CreateWebhookResponse, FollowsQuery,
+    FollowsResponse, HistoryCurveQuery, HistoryCurveResponse, HistoryExportQuery,
+    HistoryExportResponse, HistoryPredictionsQuery, HistoryQuery, HistoryResponse,
+    HistoryStatsQuery, HistoryStatsResponse, ImportTokensRequest, ImportTokensResponse,
+    JournalPredictionsPage, LocalApiSwitchRequest, LocalApiTokenIdRequest, LocalApiTokensResponse,
+    LogFileQuery, LogFilesResponse, LogsQuery, LogsResponse, NotificationPreviewRequest,
+    NotificationPreviewResponse, NotificationTest, NotificationTestRequest, PredictionExportQuery,
+    PredictionExportResponse, ProxyTestRequest, ProxyTestResponse, RegenerateWebhookSecretResponse,
+    RequestsQuery, RequestsResponse, SearchQuery, SearchResponse, ServerMessage, SettingsCaller,
+    SnapshotResponse, UpdateCheck, UpdateCheckResponse, UpdateWebhookRequest,
+    WebhookDeliveriesResponse, WebhookDelivery, WebhookIdRequest, WebhooksResponse,
 };
 use miner_core::error::{ApiError, ErrorCode};
 use miner_core::Manager;
@@ -175,7 +174,6 @@ pub fn router(state: Shared) -> Router {
         .route(ApiRoute::UpdatesCheck.path(), post(check_for_update))
         .route(ApiRoute::CheckPastedToken.path(), post(check_pasted_token))
         .route(ApiRoute::ImportTokens.path(), post(import_tokens))
-        .route(ApiRoute::KickLoginArm.path(), post(arm_kick_login))
         .route(ApiRoute::AccountSignIn.path(), post(start_account_sign_in))
         .route(ApiRoute::Channel.path(), get(lookup_channel))
         .route(ApiRoute::ChannelsLookup.path(), post(lookup_channels))
@@ -244,20 +242,8 @@ pub fn router(state: Shared) -> Router {
                 .post(gate::login::<AppState>)
                 .delete(gate::logout::<AppState>),
         )
-        .merge(protected);
-    // ! Every install takes a session here, the desktop app's remote access
-    // included: only over HTTPS or a loopback address, through the entrance
-    // it was opened at (`kick_login::dashboard_entrance`).
-    let router = router
-        .route_service(
-            KickLoginRoute::Submit.path(),
-            crate::kick_login::kick_login_router(
-                state.manager.clone(),
-                crate::kick_login::KickLoginDoor::Dashboard(state.clone()),
-            ),
-        )
-        // ! Inside the admission check, which still answers the extension's
-        // preflight first; a route's own layers do not wrap its fallback.
+        .merge(protected)
+        // ! Inside the admission check; a route's own layers do not wrap its fallback.
         .method_not_allowed_fallback(gate::method_not_allowed::<AppState>)
         .route_layer(SetResponseHeaderLayer::overriding(
             header::CACHE_CONTROL,
@@ -424,17 +410,6 @@ async fn import_tokens(
                 .await?,
         }),
     ))
-}
-
-async fn arm_kick_login(
-    State(state): State<Shared>,
-    Extension(client): Extension<gate::ClientAddress>,
-    headers: HeaderMap,
-) -> Result<Json<ArmKickLoginResponse>, Failure> {
-    let entrance =
-        crate::kick_login::dashboard_entrance(&state.access, &headers, client.connection)?;
-
-    Ok(Json(state.manager.arm_kick_login(entrance).await?))
 }
 
 async fn start_account_sign_in(

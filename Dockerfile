@@ -14,8 +14,6 @@ COPY vite.config.js ./
 COPY project.inlang ./project.inlang
 COPY messages ./messages
 COPY ui ./ui
-# ! « Add an account » reads Miner Connect's session format, address and logo.
-COPY miner-connect ./miner-connect
 
 RUN npm run build
 

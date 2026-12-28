@@ -396,7 +396,7 @@ pub struct Snapshot {
     // ! What a channel the user adds starts with, built from
     // `StreamerSettings::default()` so the UI keeps no copy of it.
     pub new_streamer: StreamerSettings,
-    pub kick_login: KickLoginStatus,
+    pub kick_login: KickMarker,
     pub site_account: AccountView,
     // ! The product site every link of the dashboard is built from
     // (`account::site_address`): the real one, or a test site on this machine.
@@ -445,10 +445,6 @@ pub struct CoreLimits {
     pub drop_milestones_max: u32,
     pub drop_ready_reminder_hours: u32,
     pub notify_preview_samples_max: u32,
-    pub kick_login_default_port: u16,
-    // ! How long a one-time Miner Connect session lasts: the dialog writes its end into the
-    // kick.com address from the browser's own clock.
-    pub kick_login_session_minutes: u32,
     pub bet_percentage_min: u32,
     pub bet_percentage_max: u32,
     pub bet_points_min: u32,
@@ -503,8 +499,6 @@ impl CoreLimits {
         drop_ready_reminder_hours: miner_kit::ready_drops::REMINDER_HOURS,
         notify_preview_samples_max: miner_kit::notifications::PREVIEW_SAMPLES_MAX as u32,
         snapshot_push_ms: crate::api::SNAPSHOT_PUSH_DEBOUNCE_MS as u32,
-        kick_login_default_port: crate::config::KICK_LOGIN_DEFAULT_PORT,
-        kick_login_session_minutes: crate::config::KICK_LOGIN_SESSION_MINUTES as u32,
         bet_percentage_min: *predictions::BET_PERCENTAGE.start() as u32,
         bet_percentage_max: *predictions::BET_PERCENTAGE.end() as u32,
         bet_points_min: predictions::BET_POINTS_MIN,
@@ -544,26 +538,11 @@ impl CoreLimits {
     };
 }
 
-// ! A one-time Miner Connect session, opened by « Add with Miner Connect »
-// (`Manager::arm_kick_login`) until one session arrives, the dialog closes or
-// `KICK_LOGIN_SESSION_MINUTES` pass.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(rename = "KickLoginStatusType")]
-pub struct KickLoginStatus {
-    pub armed: bool,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[ts(optional)]
-    pub deadline: Option<Timestamp>,
-    // ! Set by `finish_kick_login`'s own success (new account or a re-auth
-    // of one already known), cleared by the next `arm_kick_login`: unlike a
-    // "disarmed before its own deadline" guess, nothing else can set it, so
-    // the dialog uses it instead of inferring success from timing.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[ts(optional)]
-    pub completed_account_id: Option<String>,
-    #[serde(default)]
-    pub refreshed: bool,
-}
+// ! Always empty: the installed Home Assistant integrations tell the two miners apart by this key of
+// the snapshot, and refuse one without it.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(rename = "KickMarkerType")]
+pub struct KickMarker {}
 
 pub use miner_kit::account::link::{AccountConnection, AccountProfile, AccountSignInStatus};
 

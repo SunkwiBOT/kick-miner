@@ -20,13 +20,8 @@ pub(super) fn status_of(code: ErrorCode) -> StatusCode {
         ErrorCode::VaultLocked => StatusCode::LOCKED,
         ErrorCode::PassphraseRequired
         | ErrorCode::GameAccountNotLinked
-        | ErrorCode::KickLoginNotArmed
-        | ErrorCode::KickLoginPortBusy
         | ErrorCode::ProxyUnreadable
         | ErrorCode::AccountSignedOut => StatusCode::CONFLICT,
-        // ! Mirrors `kick_login`'s own `status_of`: a request past this build's own maximum
-        // supported protocol version.
-        ErrorCode::KickLoginProtocolTooNew => StatusCode::UPGRADE_REQUIRED,
         ErrorCode::InvalidProxy
         | ErrorCode::InvalidStreamerLogin
         | ErrorCode::OwnChannel

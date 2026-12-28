@@ -178,9 +178,6 @@ impl Manager {
         // left `Cancelled` with nothing open to show it.
         self.dismiss_import_tokens().await;
         self.stop_all_accounts().await;
-        // ! A path trusted without the dashboard password must not stay
-        // reachable past the vault locking.
-        self.disarm_kick_login();
         // ! Before the key goes: the last stats leave, and a token refreshed
         // meanwhile is still sealed.
         self.site_account.deactivate().await;

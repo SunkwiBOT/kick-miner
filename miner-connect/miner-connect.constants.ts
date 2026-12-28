@@ -1,9 +1,0 @@
-// ! The extension's name in every language (`extension_name` in the miner's `messages/*.json`),
-// for the miner's texts that name it.
-export const MINER_CONNECT_NAME = "Miner Connect";
-
-// ! Where a miner sends a user to install the extension: Firefox's page by the add-on's slug,
-// Chrome's by the item id the Web Store gave at its first upload.
-export const CHROME_WEB_STORE_URL =
-  "https://chromewebstore.google.com/detail/ppndeohoekhljjjgbfiljineehcafmih";
-export const FIREFOX_ADDON_URL = "https://addons.mozilla.org/firefox/addon/miner-connect/";

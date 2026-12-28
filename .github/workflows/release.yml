@@ -53,7 +53,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      # ! Miner Connect's extension is closed source: a tree holding any of its sources is
+      # ! Account Token's extension is closed source: a tree holding any of its sources is
       # never released.
       - name: Check that no extension source ships
         run: python3 .github/check-public-tree.py

@@ -1,25 +1,24 @@
 use std::path::{Path, PathBuf};
 
 use miner_core::api::{
-    AccountSignInResponse, ApiRoute, AppInfoResponse, ArmKickLoginResponse, AuthResponse,
-    AutostartResponse, CatalogResponse, ChannelQuery, ChannelResponse, ChannelsLookupRequest,
-    ChannelsLookupResponse, CheckPastedTokenRequest, CheckPastedTokenResponse, Command,
-    CommandName, CoreLimits, CreateLocalApiTokenRequest, CreateLocalApiTokenResponse,
-    CreateWebhookRequest, CreateWebhookResponse, DashboardLoginRequest, DataHost, DesktopEvent,
-    FollowsQuery, FollowsResponse, ForwardedHeader, HistoryCurveQuery, HistoryCurveResponse,
-    HistoryExportQuery, HistoryExportResponse, HistoryPredictionsQuery, HistoryQuery,
-    HistoryResponse, HistoryStatsQuery, HistoryStatsResponse, ImportTokenOutcomeKind,
-    ImportTokensRequest, ImportTokensResponse, JournalPredictionsPage, KickLoginRequest,
-    KickLoginResponse, KickLoginRoute, KickPage, LocalApiServerStatus, LocalApiSwitchRequest,
-    LocalApiTokenIdRequest, LocalApiTokensResponse, LogFileQuery, LogFilesResponse, LogsQuery,
-    LogsResponse, NotificationPreviewEntry, NotificationPreviewRequest,
-    NotificationPreviewResponse, NotificationTest, NotificationTestRequest, PredictionExportQuery,
-    PredictionExportResponse, ProxyTestRequest, ProxyTestResponse, RegenerateWebhookSecretResponse,
-    RemoteAccessProblem, RemoteAccessStatus, RequestsQuery, RequestsResponse,
-    RevokedLocalApiTokenResponse, SearchQuery, SearchResponse, ServerMessage, ServerMessageKind,
-    SnapshotResponse, SocketClose, StartRemoteAccessRequest, StartupProblemResponse,
-    UpdateCheckResponse, UpdateWebhookRequest, WatchSocketHost, WebhookDeliveriesResponse,
-    WebhookIdRequest, WebhooksResponse,
+    AccountSignInResponse, ApiRoute, AppInfoResponse, AuthResponse, AutostartResponse,
+    CatalogResponse, ChannelQuery, ChannelResponse, ChannelsLookupRequest, ChannelsLookupResponse,
+    CheckPastedTokenRequest, CheckPastedTokenResponse, Command, CommandName, CoreLimits,
+    CreateLocalApiTokenRequest, CreateLocalApiTokenResponse, CreateWebhookRequest,
+    CreateWebhookResponse, DashboardLoginRequest, DataHost, DesktopEvent, FollowsQuery,
+    FollowsResponse, ForwardedHeader, HistoryCurveQuery, HistoryCurveResponse, HistoryExportQuery,
+    HistoryExportResponse, HistoryPredictionsQuery, HistoryQuery, HistoryResponse,
+    HistoryStatsQuery, HistoryStatsResponse, ImportTokenOutcomeKind, ImportTokensRequest,
+    ImportTokensResponse, JournalPredictionsPage, KickPage, LocalApiServerStatus,
+    LocalApiSwitchRequest, LocalApiTokenIdRequest, LocalApiTokensResponse, LogFileQuery,
+    LogFilesResponse, LogsQuery, LogsResponse, NotificationPreviewEntry,
+    NotificationPreviewRequest, NotificationPreviewResponse, NotificationTest,
+    NotificationTestRequest, PredictionExportQuery, PredictionExportResponse, ProxyTestRequest,
+    ProxyTestResponse, RegenerateWebhookSecretResponse, RemoteAccessProblem, RemoteAccessStatus,
+    RequestsQuery, RequestsResponse, RevokedLocalApiTokenResponse, SearchQuery, SearchResponse,
+    ServerMessage, ServerMessageKind, SnapshotResponse, SocketClose, StartRemoteAccessRequest,
+    StartupProblemResponse, UpdateCheckResponse, UpdateWebhookRequest, WatchSocketHost,
+    WebhookDeliveriesResponse, WebhookIdRequest, WebhooksResponse,
 };
 use miner_core::error::{ApiError, ErrorCode};
 use miner_core::scheduler::SlotPurposeKind;
@@ -153,11 +152,7 @@ fn main() {
     export::<CheckPastedTokenResponse>(&cfg);
     export::<ImportTokensRequest>(&cfg);
     export::<ImportTokensResponse>(&cfg);
-    export::<ArmKickLoginResponse>(&cfg);
     export::<AccountSignInResponse>(&cfg);
-    export::<KickLoginRequest>(&cfg);
-    export::<KickLoginResponse>(&cfg);
-    export::<KickLoginRoute>(&cfg);
     export::<LogsResponse>(&cfg);
     export::<CatalogResponse>(&cfg);
     export::<NotificationPreviewResponse>(&cfg);

@@ -24,10 +24,6 @@ bindings). A route takes these steps:
    (`ui/src/lib/api/client.ts`), which names the route and the method the dashboard uses in a
    browser.
 
-`POST /kick-login`, Miner Connect's own route, is a table of its own
-(`KickLoginRoute`, same file): its router (`miner-server/src/kick_login.rs`)
-answers outside the API's sign-in, and follows the same steps.
-
 A removed route leaves all five; its handler, its response type, its Tauri
 command and its tests go with it.
 
@@ -48,9 +44,7 @@ The window's own commands have no route, on purpose: `close_window`,
 `open_data_directory`, `autostart_status`, `set_autostart`,
 `save_journal_file`, `found_update`, `take_failed_update`,
 `download_update`, `apply_update`, `open_url`, `open_campaign_link`, the
-Miner Connect ones (`arm_kick_login`, which also opens the desktop app's
-temporary `127.0.0.1:48733` server for `POST /kick-login`, and
-`cancel_kick_login`), the remote access ones
+remote access ones
 (`remote_access_status`, `remote_access_start`, `remote_access_stop`) and the
 local API port ones (`local_api_server_status`, `local_api_server_start`,
 `local_api_server_stop`). The desktop window lists log files by opening their

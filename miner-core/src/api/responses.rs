@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::{
-    AccountSignIn, AvailableUpdate, ImportTokensFlowView, KickLoginStatus, LocalApiPermission,
+    AccountSignIn, AvailableUpdate, ImportTokensFlowView, LocalApiPermission,
     NotificationPreviewEntry, NotificationTarget, Snapshot, TokenCheck,
 };
 use crate::domain::{Campaign, Channel};
@@ -173,28 +173,6 @@ pub struct CheckPastedTokenResponse {
 #[ts(rename = "ImportTokensResponseType")]
 pub struct ImportTokensResponse {
     pub import: ImportTokensFlowView,
-}
-
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(rename = "ArmKickLoginResponseType")]
-pub struct ArmKickLoginResponse {
-    pub status: KickLoginStatus,
-    // ! The one-time session's nonce, returned only here, from an authenticated call: never
-    // part of a snapshot.
-    pub nonce: String,
-}
-
-// ! Masked the same way as `KickLoginRequest`: a derived `Debug` would print the nonce.
-impl std::fmt::Debug for ArmKickLoginResponse {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str("ArmKickLoginResponse { .. }")
-    }
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(rename = "KickLoginResponseType")]
-pub struct KickLoginResponse {
-    pub account_id: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]

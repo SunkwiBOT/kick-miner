@@ -50,8 +50,8 @@ They work together: the app runs Kick Miner, and the integration brings its acco
 <td><a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/accounts-mining.avif"><img src="docs/media/en/accounts-mining.avif" width="320" alt="Every account farming, on the Home page"></a></td>
 </tr>
 <tr>
-<td><strong>Add an account in one click</strong><br>Miner Connect, our browser extension for <a href="https://chromewebstore.google.com/detail/ppndeohoekhljjjgbfiljineehcafmih">Chrome, every Chromium browser</a> and <a href="https://addons.mozilla.org/firefox/addon/miner-connect/">Firefox</a>, sends the kick.com account you are signed in to. Or copy its session token with Cookie-Editor and paste it, as “Add an account” shows step by step: up to 50 import at once.</td>
-<td><a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/miner-connect.avif"><img src="docs/media/en/miner-connect.avif" width="320" alt="“Add an account”: Miner Connect, then Cookie-Editor, each with its step-by-step guide"></a></td>
+<td><strong>Add an account with its token</strong><br>Account Token, our browser extension for <a href="https://chromewebstore.google.com/detail/ppndeohoekhljjjgbfiljineehcafmih">Chrome, every Chromium browser</a> and <a href="https://addons.mozilla.org/firefox/addon/miner-connect/">Firefox</a>, shows the token of the kick.com account you are signed in to: copy it, then paste it. Cookie-Editor copies it too. “Add an account” shows both ways step by step, and up to 50 tokens import at once.</td>
+<td></td>
 </tr>
 <tr>
 <td><strong>What to farm, in order</strong><br>A farm list per account: priority categories, in-game items, emotes, linked and unlinked categories. Drag the rows, switch one off, keep only your pinned campaigns. “Unlinked categories” can take only your priority ones. A campaign's bar has a stretch per reward: point at one for its minutes and state.</td>

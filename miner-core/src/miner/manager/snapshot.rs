@@ -54,12 +54,7 @@ impl Manager {
             limits: CoreLimits::CURRENT,
             import_default_patch: AccountSettingsPatch::defaults(),
             new_streamer: crate::config::StreamerSettings::default(),
-            kick_login: KickLoginStatus {
-                armed: false,
-                deadline: None,
-                completed_account_id: None,
-                refreshed: false,
-            },
+            kick_login: KickMarker {},
             site_account: AccountView::default(),
             site_url: crate::account::site_address(),
         }
@@ -223,7 +218,7 @@ impl Manager {
             limits: CoreLimits::CURRENT,
             import_default_patch: AccountSettingsPatch::defaults(),
             new_streamer: crate::config::StreamerSettings::default(),
-            kick_login: self.kick_login_status(),
+            kick_login: KickMarker {},
             site_account: self.site_account.view(),
             site_url: crate::account::site_address(),
         })
@@ -282,7 +277,6 @@ impl Manager {
             Command::DismissNotice { account_id, notice } => {
                 self.dismiss_notice(&account_id, notice).await?
             }
-            Command::DisarmKickLogin {} => self.disarm_kick_login(),
             Command::CancelAccountSignIn {} => self.site_account.cancel_sign_in(),
             Command::SignOutAccount {} => self
                 .site_account

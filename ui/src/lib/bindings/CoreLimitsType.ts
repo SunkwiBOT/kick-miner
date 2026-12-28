@@ -17,8 +17,6 @@ export type CoreLimitsType = {
   drop_milestones_max: number;
   drop_ready_reminder_hours: number;
   notify_preview_samples_max: number;
-  kick_login_default_port: number;
-  kick_login_session_minutes: number;
   bet_percentage_min: number;
   bet_percentage_max: number;
   bet_points_min: number;

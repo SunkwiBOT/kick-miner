@@ -6,25 +6,9 @@ import { AccountStatus } from "../bindings/AccountStatus";
 import type { CommandType } from "../bindings/CommandType";
 import { EventCategory } from "../bindings/EventCategory";
 import { EventKind } from "../bindings/EventKind";
-import { newAccount } from "./demo-accounts";
 import { emit, push } from "./demo-snapshot";
 import { type DemoAccountType, demo, now } from "./demo-state";
 import { loadLiveData } from "./demo-ticks";
-
-export const settleLogin = (): void => {
-  const account = newAccount(AccountStatus.STARTING, { watchingLogins: ["amouranth"], level: 1 });
-
-  demo.accounts.push(account);
-  account.status = AccountStatus.MINING;
-  demo.kickLogin = {
-    ...demo.kickLogin,
-    armed: true,
-    completed_account_id: account.id,
-    refreshed: false,
-  };
-  emit(account, EventKind.LOGIN_COMPLETED, EventCategory.OTHER, "Account added");
-  push();
-};
 
 export const randomKey = (): string =>
   Array.from(
@@ -205,12 +189,6 @@ export const handleCommand = (command: CommandType): void => {
         }
       }
 
-      break;
-    }
-
-    case "DISARM_KICK_LOGIN": {
-      demo.kickLogin = { armed: false, refreshed: false };
-      clearTimeout(demo.kickLoginTimer);
       break;
     }
 

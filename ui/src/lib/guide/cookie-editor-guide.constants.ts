@@ -1,7 +1,8 @@
-import { KICK_PROVIDER } from "../../../../miner-connect/protocol/providers/kick";
 import { COOKIE_EDITOR_NAME } from "../browsers/cookie-editor.constants";
+import { KICK_SESSION_COOKIE, KICK_SITE } from "../browsers/kick-session.constants";
 import { t } from "../i18n/i18n.svelte";
 import { code, strong } from "../text.utils";
+import { PASTE_STEP } from "./step-guide.constants";
 import type { StepGuideStepType } from "./step-guide.utils";
 
 // ! `data-guide-target` of every drawn element the pointer can rest on or click.
@@ -13,8 +14,6 @@ export enum CookieEditorGuideTarget {
   BROWSER_ALLOW = "browser-allow",
   COOKIE_ROW = "cookie-row",
   COOKIE_VALUE = "cookie-value",
-  PASTE_FIELD = "paste-field",
-  IMPORT_BUTTON = "import-button",
 }
 
 // ! The guide's steps in order, as `COOKIE_EDITOR_GUIDE_STEPS` lists them.
@@ -28,7 +27,7 @@ export enum CookieEditorGuideStep {
   PASTE,
 }
 
-const cookie = code(KICK_PROVIDER.sessionCookie);
+const cookie = code(KICK_SESSION_COOKIE);
 
 // ! The seven steps: the store page, the browser's own install prompt, kick.com's toolbar,
 // Cookie-Editor's permission request and the browser's matching prompt, the cookie list, the
@@ -50,7 +49,7 @@ export const COOKIE_EDITOR_GUIDE_STEPS: readonly StepGuideStepType[] = [
     ],
   },
   {
-    caption: () => t.cookie_tutorial_step_toolbar({ site: strong(KICK_PROVIDER.site) }),
+    caption: () => t.cookie_tutorial_step_toolbar({ site: strong(KICK_SITE) }),
     beats: [
       { atMs: 0, target: CookieEditorGuideTarget.TOOLBAR_ICON },
       { atMs: 2100, target: CookieEditorGuideTarget.TOOLBAR_ICON, click: true },
@@ -81,15 +80,7 @@ export const COOKIE_EDITOR_GUIDE_STEPS: readonly StepGuideStepType[] = [
       { atMs: 3500, target: CookieEditorGuideTarget.COOKIE_VALUE, click: true },
     ],
   },
-  {
-    caption: () => t.cookie_tutorial_step_paste(),
-    beats: [
-      { atMs: 0, target: CookieEditorGuideTarget.PASTE_FIELD },
-      { atMs: 1400, target: CookieEditorGuideTarget.PASTE_FIELD, click: true },
-      { atMs: 2000, target: CookieEditorGuideTarget.IMPORT_BUTTON },
-      { atMs: 3300, target: CookieEditorGuideTarget.IMPORT_BUTTON, click: true },
-    ],
-  },
+  PASTE_STEP,
 ];
 
 // ! kick.com's own cookie names, as Cookie-Editor lists them, so the drawing guides the real
@@ -102,9 +93,6 @@ export const GUIDE_COOKIE_NAMES = [
   "kick_session",
   "KP_UIDz",
   "KP_UIDz-ssn",
-  KICK_PROVIDER.sessionCookie,
+  KICK_SESSION_COOKIE,
   "tile_player_muted",
 ] as const;
-
-// ! The fake value the drawing shows and copies; never a real token.
-export const GUIDE_FAKE_SESSION_TOKEN = "kat_u8jzPde0lgxLd6GncfBAepfJBd0Kh8oOOL8dKLzd";

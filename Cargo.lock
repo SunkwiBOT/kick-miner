@@ -2457,7 +2457,6 @@ dependencies = [
  "tauri-plugin-single-instance",
  "tauri-plugin-updater",
  "tokio",
- "tokio-util",
  "tracing",
  "tracing-appender",
  "url",
@@ -2649,7 +2648,6 @@ dependencies = [
 name = "miner-core"
 version = "0.0.0"
 dependencies = [
- "base64 0.23.1",
  "futures-util",
  "hex",
  "jiff",
@@ -2662,7 +2660,6 @@ dependencies = [
  "semver",
  "serde",
  "serde_json",
- "subtle",
  "sys-locale",
  "thiserror 2.0.21",
  "tokio",

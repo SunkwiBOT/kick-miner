@@ -1,9 +1,8 @@
-import { CORE_LIMITS } from "../lib/bindings/CoreLimitsCurrent";
 import { ErrorApiMessage } from "../lib/bindings/ErrorApiMessage";
 import { WatchSocketHost } from "../lib/bindings/WatchSocketHost";
 import type { SharedErrorCodeType } from "../lib/errors/errors.utils";
 import { t } from "../lib/i18n/i18n.svelte";
-import { code, strong } from "../lib/text.utils";
+import { code } from "../lib/text.utils";
 
 // ! The error codes only Kick Miner's core answers with, beside the shared ones.
 export const PLATFORM_ERROR_MESSAGES: Record<
@@ -20,10 +19,6 @@ export const PLATFORM_ERROR_MESSAGES: Record<
       watchSocketHost: code(WatchSocketHost.WEBSOCKETS_KICK_COM),
     }),
   [ErrorApiMessage.REQUEST_BLOCKED]: () => t.error_request_blocked(),
-  [ErrorApiMessage.KICK_LOGIN_NOT_ARMED]: () => t.error_kick_login_not_armed(),
-  [ErrorApiMessage.KICK_LOGIN_PORT_BUSY]: () =>
-    t.error_kick_login_port_busy({ port: strong(CORE_LIMITS.kick_login_default_port) }),
-  [ErrorApiMessage.KICK_LOGIN_PROTOCOL_TOO_NEW]: () => t.error_kick_login_protocol_too_new(),
 };
 
 // ! A part of the platform fails on its side, or it answers and says no.

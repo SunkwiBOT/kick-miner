@@ -26,7 +26,6 @@ export type CommandType =
   | { command: "RESUME_BETTING"; account_id: string; login: string }
   | { command: "RESTART_VIRTUAL_STRATEGY"; account_id: string; login: string; strategy_id: string }
   | { command: "DISMISS_NOTICE"; account_id: string; notice: NoticeKey }
-  | { command: "DISARM_KICK_LOGIN" }
   | { command: "SET_ACCOUNT_NICKNAME"; account_id: string; nickname: string | null }
   | { command: "CANCEL_ACCOUNT_SIGN_IN" }
   | { command: "SIGN_OUT_ACCOUNT" }

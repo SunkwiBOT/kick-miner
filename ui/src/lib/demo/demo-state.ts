@@ -10,7 +10,6 @@ import type { ErrorApiMessage } from "../bindings/ErrorApiMessage";
 import type { FailingReadType } from "../bindings/FailingReadType";
 import type { ImportTokensFlowViewType } from "../bindings/ImportTokensFlowViewType";
 import type { AccountViewType } from "../bindings/AccountViewType";
-import type { KickLoginStatusType } from "../bindings/KickLoginStatusType";
 import type { MinerEventType } from "../bindings/MinerEventType";
 import type { SnapshotType } from "../bindings/SnapshotType";
 import { demoFixture } from "./demo-catalogue";
@@ -80,8 +79,6 @@ type DemoStateType = {
   welcomeDone: boolean;
   vaultUnlocked: boolean;
   journal: MinerEventType[];
-  kickLogin: KickLoginStatusType;
-  kickLoginTimer: ReturnType<typeof setTimeout> | undefined;
   site_account: AccountViewType<ErrorApiMessage>;
   pendingImport: ImportTokensFlowViewType | null;
   globalSettings: GlobalSettingsType;
@@ -107,8 +104,6 @@ export const demo: DemoStateType = {
   welcomeDone: true,
   vaultUnlocked: true,
   journal: [],
-  kickLogin: { armed: false, refreshed: false },
-  kickLoginTimer: undefined,
   site_account: {
     connection: { type: "CONNECTED" },
     sync_minutes: DEMO_SYNC_MINUTES,

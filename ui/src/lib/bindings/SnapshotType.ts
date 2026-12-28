@@ -10,7 +10,7 @@ import type { ErrorApiMessage } from "./ErrorApiMessage";
 import type { GlobalSettingsType } from "./GlobalSettingsType";
 import type { ImportTokensFlowViewType } from "./ImportTokensFlowViewType";
 import type { InstallKind } from "./InstallKind";
-import type { KickLoginStatusType } from "./KickLoginStatusType";
+import type { KickMarkerType } from "./KickMarkerType";
 import type { MinerEventType } from "./MinerEventType";
 import type { StreamerSettingsType } from "./StreamerSettingsType";
 import type { VaultStatusType } from "./VaultStatusType";
@@ -38,7 +38,7 @@ export type SnapshotType = {
   limits: CoreLimitsType;
   import_default_patch: AccountSettingsPatchType;
   new_streamer: StreamerSettingsType;
-  kick_login: KickLoginStatusType;
+  kick_login: KickMarkerType;
   site_account: AccountViewType<ErrorApiMessage>;
   site_url: string;
 };

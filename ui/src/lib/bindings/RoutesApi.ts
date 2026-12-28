@@ -11,7 +11,6 @@ export enum RoutesApi {
   UPDATES_CHECK = "/api/updates/check",
   LOGIN_FLOW_CHECK_TOKEN = "/api/login-flow/check-token",
   LOGIN_FLOW_IMPORT_TOKENS = "/api/login-flow/import-tokens",
-  LOGIN_FLOW_KICK_LOGIN_ARM = "/api/login-flow/kick-login/arm",
   SITE_ACCOUNT_SIGN_IN = "/api/site-account/sign-in",
   CHANNEL = "/api/channel",
   CHANNELS_LOOKUP = "/api/channels/lookup",

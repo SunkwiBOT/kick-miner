@@ -78,9 +78,9 @@ pub fn route_callers(route: ApiRoute) -> Callers {
         ApiRoute::Command => Callers::Holding(Permission::AccountsWrite),
         ApiRoute::Catalog => Callers::Holding(Permission::DropsRead),
         ApiRoute::UpdatesCheck | ApiRoute::ViewState => Callers::Holding(Permission::SettingsRead),
-        ApiRoute::CheckPastedToken
-        | ApiRoute::ImportTokens
-        | ApiRoute::KickLoginArm => Callers::Holding(Permission::AccountsWrite),
+        ApiRoute::CheckPastedToken | ApiRoute::ImportTokens => {
+            Callers::Holding(Permission::AccountsWrite)
+        }
         ApiRoute::NotificationsPreview => Callers::Holding(Permission::SettingsRead),
         ApiRoute::AccountSignIn | ApiRoute::ViewStateUpdate => {
             Callers::Holding(Permission::SettingsWrite)
@@ -121,8 +121,7 @@ pub fn command_permission(command: &Command) -> Permission {
         | Command::SetAccountMiningEnabled { .. }
         | Command::SetAccountNickname { .. }
         | Command::RestartVirtualStrategy { .. }
-        | Command::DismissNotice { .. }
-        | Command::DisarmKickLogin {} => Permission::AccountsWrite,
+        | Command::DismissNotice { .. } => Permission::AccountsWrite,
         Command::RemoveAccount { .. } => Permission::AccountsDelete,
         Command::ClaimDrop { .. } => Permission::DropsWrite,
         // ! It lets the account spend points by itself again.

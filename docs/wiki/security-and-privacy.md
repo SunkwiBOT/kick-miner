@@ -3,7 +3,7 @@
 How your Kick sessions are protected, and what Kick Miner sends where.
 
 - **No Kick password.** The session comes from your browser, through
-  [Miner Connect](add-an-account.md) or a token copied with Cookie-Editor, and is encrypted on disk. Removing an
+  [Account Token](add-an-account.md) or a token copied with Cookie-Editor, and is encrypted on disk. Removing an
   account deletes it here; signing out of kick.com in that browser ends it on Kick.
 - **An optional app password** on the desktop; with Docker, the dashboard's own password
   (`MINER_PASSWORD`, see [Docker](docker.md)).
