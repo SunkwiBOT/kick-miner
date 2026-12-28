@@ -3,47 +3,47 @@
     "step": {
       "user": {
         "title": "Connecter un Kick Miner",
-        "description": "Dans Kick Miner, ouvrez **Paramètres de l’app › Sécurité & proxy › API locale** et créez un jeton. Le préréglage **Lecture seule** suffit pour les capteurs, l’entité de mise à jour et les événements. Le préréglage **Contrôle** permet aussi à Home Assistant de mettre en pause et de reprendre les comptes, de les actualiser et de récupérer les Drops.",
+        "description": "Dans Kick Miner, ouvrez **Paramètres de l’app › Sécurité & proxy › API locale** et créez un token. Le préréglage **Lecture seule** suffit pour les capteurs, l’entité de mise à jour et les événements. Le préréglage **Contrôle** permet aussi à Home Assistant de mettre en pause et de reprendre les comptes, de les actualiser et de récupérer les Drops.",
         "data": {
           "url": "Adresse",
-          "api_token": "Jeton"
+          "api_token": "Token"
         },
         "data_description": {
           "url": "L’adresse du tableau de bord de Kick Miner, par exemple `http://192.168.1.20:8080`. Pour l’application Home Assistant, utilisez le nom d’hôte affiché sur la page de l’application à la place de l’IP, par exemple `http://abcd1234-kick-miner:8080`.",
-          "api_token": "Le jeton de l’API locale, qui commence par `{token_prefix}`. Kick Miner ne l’affiche qu’une fois, à sa création."
+          "api_token": "Le token de l’API locale, qui commence par `{token_prefix}`. Kick Miner ne l’affiche qu’une fois, à sa création."
         }
       },
       "reauth_confirm": {
-        "title": "Nouveau jeton Kick Miner",
-        "description": "Le jeton du Kick Miner à l’adresse {url} a été révoqué ou a expiré. Créez-en un nouveau dans **Paramètres de l’app › Sécurité & proxy › API locale** et collez-le ici.",
+        "title": "Nouveau token Kick Miner",
+        "description": "Le token du Kick Miner à l’adresse {url} a été révoqué ou a expiré. Créez-en un nouveau dans **Paramètres de l’app › Sécurité & proxy › API locale** et collez-le ici.",
         "data": {
-          "api_token": "Jeton"
+          "api_token": "Token"
         },
         "data_description": {
-          "api_token": "Le jeton de l’API locale, qui commence par `{token_prefix}`."
+          "api_token": "Le token de l’API locale, qui commence par `{token_prefix}`."
         }
       },
       "reconfigure": {
         "title": "Modifier la connexion à Kick Miner",
         "data": {
           "url": "Adresse",
-          "api_token": "Jeton"
+          "api_token": "Token"
         },
         "data_description": {
           "url": "L’adresse du tableau de bord de Kick Miner.",
-          "api_token": "Le jeton de l’API locale, qui commence par `{token_prefix}`."
+          "api_token": "Le token de l’API locale, qui commence par `{token_prefix}`."
         }
       },
       "hassio_confirm": {
         "title": "Kick Miner découvert",
-        "description": "Home Assistant a trouvé une app Kick Miner sur ce système, à l’adresse {url}. Elle a déjà créé un jeton en lecture seule pour Home Assistant : ajoutez-la pour voir ses comptes ici. Pour l’interrupteur Farm et les actions, créez plutôt un jeton Contrôle dans Kick Miner sous Paramètres de l’app › Sécurité & proxy › API locale, puis reconfigurez cette intégration."
+        "description": "Home Assistant a trouvé une app Kick Miner sur ce système, à l’adresse {url}. Elle a déjà créé un token en lecture seule pour Home Assistant : ajoutez-la pour voir ses comptes ici. Pour l’interrupteur Farm et les actions, créez plutôt un token Contrôle dans Kick Miner sous Paramètres de l’app › Sécurité & proxy › API locale, puis reconfigurez cette intégration."
       }
     },
     "error": {
       "invalid_url": "Saisissez une adresse commençant par http:// ou https://.",
-      "token_format": "Ce n’est pas un jeton de l’API locale : créez-en un dans Kick Miner, sous Paramètres de l’app › Sécurité & proxy › API locale. Le mot de passe du tableau de bord n’est pas accepté ici.",
-      "invalid_auth": "Kick Miner a refusé ce jeton : il a été révoqué, a expiré, ou n’autorise pas l’adresse de ce Home Assistant.",
-      "missing_permission": "Ce jeton ne peut pas lire les comptes. Créez-en un avec le préréglage Lecture seule ou Contrôle.",
+      "token_format": "Ce n’est pas un token de l’API locale : créez-en un dans Kick Miner, sous Paramètres de l’app › Sécurité & proxy › API locale. Le mot de passe du tableau de bord n’est pas accepté ici.",
+      "invalid_auth": "Kick Miner a refusé ce token : il a été révoqué, a expiré, ou n’autorise pas l’adresse de ce Home Assistant.",
+      "missing_permission": "Ce token ne peut pas lire les comptes. Créez-en un avec le préréglage Lecture seule ou Contrôle.",
       "not_kick_miner": "Quelque chose répond à cette adresse, mais ce n’est pas un Kick Miner.",
       "host_not_allowed": "Kick Miner a refusé ce nom d’hôte. Utilisez son adresse IP, ou ajoutez le nom à MINER_ALLOWED_HOSTS dans les réglages de Kick Miner.",
       "cannot_connect": "Impossible de joindre Kick Miner à cette adresse.",
@@ -202,13 +202,13 @@
   },
   "exceptions": {
     "invalid_auth": {
-      "message": "Kick Miner a refusé le jeton : configurez-en un nouveau."
+      "message": "Kick Miner a refusé le token : configurez-en un nouveau."
     },
     "cannot_connect": {
       "message": "Impossible de joindre Kick Miner : {error}"
     },
     "missing_permission": {
-      "message": "Le jeton n’autorise pas cette action : Récupérer les Drops demande drops:write, le reste accounts:write. Un proxy défini sur le compte demande aussi un jeton admin pour modifier ses réglages."
+      "message": "Le token n’autorise pas cette action : Récupérer les Drops demande drops:write, le reste accounts:write. Un proxy défini sur le compte demande aussi un token admin pour modifier ses réglages."
     },
     "vault_locked": {
       "message": "Kick Miner est verrouillé par son mot de passe d’application : déverrouillez-le d’abord."
@@ -217,7 +217,7 @@
       "message": "Kick Miner a refusé l’action ({code})."
     },
     "control_not_allowed": {
-      "message": "Le jeton est en lecture seule : créez-en un avec le préréglage Contrôle pour agir sur les comptes."
+      "message": "Le token est en lecture seule : créez-en un avec le préréglage Contrôle pour agir sur les comptes."
     },
     "unknown_account": {
       "message": "Kick Miner n’affiche pas ce compte pour le moment."
@@ -234,8 +234,8 @@
   },
   "issues": {
     "read_only_token": {
-      "title": "Le jeton de Kick Miner est en lecture seule",
-      "description": "Ce jeton ne fait que lire Kick Miner : l’interrupteur Farm, les boutons Actualiser et Récupérer les Drops et les actions pause/reprise/actualisation/récupération restent cachés. Créez un jeton avec le préréglage Contrôle dans Kick Miner sous Paramètres de l’app › Sécurité & proxy › API locale, puis utilisez Paramètres › Appareils et services › Kick Miner › Reconfigurer pour en changer."
+      "title": "Le token de Kick Miner est en lecture seule",
+      "description": "Ce token ne fait que lire Kick Miner : l’interrupteur Farm, les boutons Actualiser et Récupérer les Drops et les actions pause/reprise/actualisation/récupération restent cachés. Créez un token avec le préréglage Contrôle dans Kick Miner sous Paramètres de l’app › Sécurité & proxy › API locale, puis utilisez Paramètres › Appareils et services › Kick Miner › Reconfigurer pour en changer."
     },
     "login_required": {
       "title": "{account} doit se reconnecter sur Kick",
@@ -243,7 +243,7 @@
     },
     "local_api_disabled": {
       "title": "API locale désactivée dans Paramètres de l’app",
-      "description": "L’API locale de Kick Miner est désactivée : elle refuse tout jeton, celui de Home Assistant compris. Dans Kick Miner, activez Paramètres de l’app › Sécurité & proxy › API locale › API locale. Ce message disparaît dès que Kick Miner répond à nouveau."
+      "description": "L’API locale de Kick Miner est désactivée : elle refuse tout token, celui de Home Assistant compris. Dans Kick Miner, activez Paramètres de l’app › Sécurité & proxy › API locale › API locale. Ce message disparaît dès que Kick Miner répond à nouveau."
     }
   },
   "services": {
