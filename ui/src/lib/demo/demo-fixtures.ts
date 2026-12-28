@@ -266,6 +266,7 @@ export const defaultGlobalSettings = (now = Date.now()): GlobalSettingsType => (
   },
   close_action: CloseAction.ASK,
   start_minimized: false,
+  keep_awake: { enabled: true, not_on_battery: true },
   interface_scale: 100,
   update_interval: UpdateInterval.HOURS6,
   auto_lock: AutoLock.NEVER,

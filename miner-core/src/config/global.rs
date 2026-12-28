@@ -47,11 +47,12 @@ impl GlobalSettings {
         }
     }
 
-    // ! What the desktop window does when closed and at start: only that
-    // window changes them, never a client of the HTTP server.
+    // ! What the desktop window does when closed and at start, and the computer it keeps awake:
+    // only that window changes them, never a client of the HTTP server.
     pub fn keep_window_settings(&mut self, stored: &Self) {
         self.close_action = stored.close_action;
         self.start_minimized = stored.start_minimized;
+        self.keep_awake = stored.keep_awake;
         self.interface_scale = stored.interface_scale;
     }
 
@@ -360,6 +361,8 @@ pub struct GlobalSettings {
     pub notifications: NotificationSettings,
     pub close_action: CloseAction,
     pub start_minimized: bool,
+    // ! The desktop app keeps the computer awake while an account farms.
+    pub keep_awake: KeepAwakeSettings,
     // ! The desktop window's size in percent (`miner_kit::interface_scale`).
     pub interface_scale: u16,
     pub update_interval: UpdateInterval,
@@ -499,6 +502,7 @@ impl Default for GlobalSettings {
             notifications: NotificationSettings::default(),
             close_action: CloseAction::Ask,
             start_minimized: false,
+            keep_awake: KeepAwakeSettings::default(),
             interface_scale: miner_kit::interface_scale::DEFAULT_INTERFACE_SCALE,
             update_interval: UpdateInterval::Hours1,
             auto_lock: AutoLock::Minutes5,

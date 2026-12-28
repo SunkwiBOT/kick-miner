@@ -646,6 +646,9 @@ pub fn event_text(language: &str, event: &MinerEvent) -> String {
         EventKind::Error if context.notice == Some(Notice::ClockSkew) => context
             .required
             .and_then(|minutes| say("ev_clock_skew", &[("minutes", &count(i64::from(minutes)))])),
+        EventKind::Error if context.notice == Some(Notice::KeepAwakeRefused) => {
+            say("ev_keep_awake_refused", &[])
+        }
         EventKind::Error => match (context.problem, drop, context.status.as_deref()) {
             (Some(ErrorCode::WatchSocketBlocked), ..) => say(
                 "error_watch_socket_blocked",
@@ -740,10 +743,10 @@ pub fn event_text(language: &str, event: &MinerEvent) -> String {
         },
         EventKind::Info => match context.notice {
             Some(Notice::SessionValidAgain) => say("ev_session_valid_again", &[]),
-            Some(Notice::BetFailed | Notice::ClockSkew) => None,
             Some(Notice::ChannelGone) => {
                 channel.and_then(|channel| say("ev_channel_gone", &[("channel", channel)]))
             }
+            Some(Notice::BetFailed | Notice::ClockSkew | Notice::KeepAwakeRefused) => None,
             Some(Notice::GoalResumed) => match (channel, context.balance, context.required) {
                 (Some(channel), Some(balance), Some(goal)) => say(
                     "ev_goal_resumed",
@@ -874,6 +877,10 @@ pub fn notice_text(language: &str, event: &MinerEvent, channel: Option<&str>) ->
         EventKind::SessionExpired => say("ev_notice_session_expired", &[]),
         EventKind::LoginCompleted => say("ev_notice_login", &[]),
         EventKind::LoginRefreshed => say("ev_notice_login_refreshed", &[]),
+        // ! About the computer, no account.
+        EventKind::Error if context.notice == Some(Notice::KeepAwakeRefused) => {
+            say("ev_keep_awake_refused", &[])
+        }
         EventKind::Error => {
             let message = event_text(language, event);
 

@@ -1,4 +1,5 @@
 use super::*;
+use miner_kit::keep_awake::KeepAwakeStatus;
 use tauri_plugin_dialog::DialogExt;
 
 pub(crate) type Answer<T> = Result<T, ApiError>;
@@ -463,6 +464,15 @@ pub(super) async fn close_window(
     }
 
     Ok(())
+}
+
+#[tauri::command]
+pub(super) async fn keep_awake_status(
+    state: tauri::State<'_, AppState>,
+) -> Answer<KeepAwakeStatus> {
+    unlocked(&state).await?;
+
+    Ok(state.keep_awake.status().await)
 }
 
 #[tauri::command]

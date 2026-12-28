@@ -334,6 +334,8 @@ pub enum Notice {
     // ! `required`: by how many minutes this device's clock is off.
     ClockSkew,
     ChannelGone,
+    // ! The system refuses to stay awake while accounts farm.
+    KeepAwakeRefused,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default, TS)]

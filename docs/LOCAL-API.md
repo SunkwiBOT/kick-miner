@@ -1020,6 +1020,7 @@ auto-lock off or lengthen it (shortening it or turning it on needs only
 | `notifications` | `NotificationSettingsType` | (below) | Discord, Telegram, webhook and system notifications |
 | `close_action` | `CloseAction` | desktop window | What closing the window does |
 | `start_minimized` | `boolean` | desktop window | Start hidden in the tray |
+| `keep_awake` | `KeepAwakeSettingsType` | desktop window | Keep the computer awake while an account farms |
 | `interface_scale` | `number` | desktop window | The window's interface size, in percent: `80`, `90`, `100`, `110`, `125` or `150` |
 | `update_interval` | `UpdateInterval` | `settings:write` | How often the app looks for a new version, on the desktop and on a server alike |
 | `auto_lock` | `AutoLock` | `settings:write` to shorten or turn on, `admin` to lengthen or turn off | The idle time after which a dashboard session signed in with the password ends. A header or token sign-in has no idle limit, and the desktop app never locks by itself: its app password locks it at start and from the window's own lock button |
@@ -1029,6 +1030,13 @@ auto-lock off or lengthen it (shortening it or turning it on needs only
 | `history_retention` | `HistoryRetention` | `settings:write` | How long the journal and statistics are kept |
 | `quiet_window` | `QuietWindowSettingsType` | `settings:write` | Hours when no notification is sent |
 | `local_api` | `LocalApiSettingsType` | kept as stored | The local API's switch, and the desktop app's own port: changed only by `POST /api/local-api/switch` on a server and by the desktop window |
+
+#### `KeepAwakeSettingsType`
+
+| Field | Type | Meaning |
+|---|---|---|
+| `enabled` | `boolean` | The desktop app keeps the computer awake while an account farms; the screen can still turn off |
+| `not_on_battery` | `boolean` | Not while the computer runs on its battery |
 
 #### `LocalApiSettingsType`
 

@@ -34,6 +34,7 @@ use ts_rs::TS;
 use crate::error::{Error, Result};
 
 pub use miner_kit::account::site_events::SiteNotificationSettings;
+pub use miner_kit::keep_awake::KeepAwakeSettings;
 pub use miner_kit::notifications::{DiscordSettings, TelegramSettings, WebhookSettings};
 pub use miner_kit::predictions::{
     BetFilter, BetRule, BetTiming, PredictionSettings, Strategy, VirtualStrategy,

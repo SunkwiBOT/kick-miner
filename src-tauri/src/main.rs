@@ -33,6 +33,7 @@ use miner_core::error::{ApiError, ErrorCode};
 use miner_core::i18n;
 use miner_core::notifications::DesktopNotifier;
 use miner_core::Manager;
+use miner_kit::desktop::keep_awake::KeepAwake;
 use miner_kit::notifications::desktop::Identity;
 use tauri::{AppHandle, Emitter, Manager as _, RunEvent, WindowEvent};
 
@@ -49,6 +50,7 @@ pub struct AppState {
     pub webhooks: Arc<miner_server::local_api::Webhooks>,
     pub remote_access: Arc<remote_access::RemoteAccessController>,
     pub local_api_server: Arc<remote_access::LocalApiServerController>,
+    pub keep_awake: KeepAwake,
     pub stopped: AtomicBool,
 }
 
@@ -192,6 +194,7 @@ fn main() {
             open_url::open_campaign_link,
             autostart_status,
             set_autostart,
+            keep_awake_status,
             updates::check_for_update,
             updates::found_update,
             updates::take_failed_update,
@@ -247,7 +250,7 @@ fn main() {
 
             // ! Both start their own tasks: inside the async runtime, which
             // `setup` itself does not run in.
-            let (webhooks, controllers) = tauri::async_runtime::block_on(async {
+            let (webhooks, controllers, keep_awake) = tauri::async_runtime::block_on(async {
                 let webhooks = miner_server::local_api::webhook_dispatcher(manager.clone())?;
 
                 webhooks.start();
@@ -268,7 +271,18 @@ fn main() {
                         .await;
                 }
 
-                Ok::<_, miner_kit::local_api::webhooks::WebhookError>((webhooks, controllers))
+                let core = manager.clone();
+                let keep_awake = KeepAwake::start(miner_core::APP_NAME, move |refused| {
+                    if let Err(error) = core.keep_awake_answered(refused) {
+                        tracing::warn!(%error, "the system's answer to staying awake not kept");
+                    }
+                });
+
+                Ok::<_, miner_kit::local_api::webhooks::WebhookError>((
+                    webhooks,
+                    controllers,
+                    keep_awake,
+                ))
             })?;
 
             app.manage(AppState {
@@ -276,6 +290,7 @@ fn main() {
                 webhooks,
                 remote_access: controllers.remote_access,
                 local_api_server: controllers.local_api_server,
+                keep_awake,
                 stopped: AtomicBool::new(false),
             });
             // ! `Manager::open` just built its HTTP clients the same way: this one cannot fail where those did not.

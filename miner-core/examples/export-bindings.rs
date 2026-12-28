@@ -160,6 +160,7 @@ fn main() {
     export::<LogFileQuery>(&cfg);
     export::<miner_kit::logs::LogFile>(&cfg);
     export::<miner_kit::view_state::ViewState>(&cfg);
+    export::<miner_kit::keep_awake::KeepAwakeStatus>(&cfg);
     export::<miner_kit::view_state::ViewStateUpdate>(&cfg);
     export::<ChannelResponse>(&cfg);
     export::<ChannelsLookupRequest>(&cfg);

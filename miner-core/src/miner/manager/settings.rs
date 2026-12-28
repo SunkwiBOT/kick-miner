@@ -133,6 +133,34 @@ impl Manager {
         Ok(version)
     }
 
+    // ! A refusal is said once, until the system accepts again.
+    pub fn keep_awake_answered(&self, refused: bool) -> Result<()> {
+        let said = self.store.get_setting(KEEP_AWAKE_REFUSED_KEY)?.is_some();
+
+        match (refused, said) {
+            (true, false) => {
+                self.store.set_setting(KEEP_AWAKE_REFUSED_KEY, "1")?;
+
+                let event = MinerEvent::new(
+                    "",
+                    "",
+                    EventKind::Error,
+                    "The system refuses to stay awake while accounts farm",
+                )
+                .context(EventContext {
+                    notice: Some(Notice::KeepAwakeRefused),
+                    ..EventContext::default()
+                });
+
+                record_event(&self.store, &self.events, event);
+
+                Ok(())
+            }
+            (false, true) => self.store.delete_setting(KEEP_AWAKE_REFUSED_KEY),
+            _ => Ok(()),
+        }
+    }
+
     pub fn update_event(version: &str) -> MinerEvent {
         MinerEvent::new(
             "",

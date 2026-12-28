@@ -1,6 +1,7 @@
 use super::*;
 
 use miner_core::api::Snapshot;
+use miner_kit::desktop::keep_awake::Wanted;
 use miner_kit::snapshot_patch::NumberedSnapshot;
 use serde::Serialize;
 use serde_json::value::RawValue;
@@ -124,6 +125,16 @@ pub(super) async fn forward_events(
                     let Ok(snapshot) = manager.visible_snapshot().await else {
                         continue;
                     };
+                    app.state::<AppState>().keep_awake.set(Wanted {
+                        settings: snapshot.settings.keep_awake,
+                        farming: snapshot.farming(),
+                        reason: i18n::text(
+                            i18n::resolve(&snapshot.settings.language),
+                            "keep_awake_reason",
+                            &[],
+                        ),
+                    });
+
                     let view = TrayView {
                         language: i18n::resolve(&snapshot.settings.language),
                         sign_in_required: snapshot

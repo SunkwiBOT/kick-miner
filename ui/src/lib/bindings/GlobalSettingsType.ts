@@ -4,6 +4,7 @@ import type { ClockFormat } from "./ClockFormat";
 import type { CloseAction } from "./CloseAction";
 import type { DateFormat } from "./DateFormat";
 import type { HistoryRetention } from "./HistoryRetention";
+import type { KeepAwakeSettingsType } from "./KeepAwakeSettingsType";
 import type { LocalApiSettingsType } from "./LocalApiSettingsType";
 import type { NotificationSettingsType } from "./NotificationSettingsType";
 import type { QuietWindowSettingsType } from "./QuietWindowSettingsType";
@@ -16,6 +17,7 @@ export type GlobalSettingsType = {
   notifications: NotificationSettingsType;
   close_action: CloseAction;
   start_minimized: boolean;
+  keep_awake: KeepAwakeSettingsType;
   interface_scale: number;
   update_interval: UpdateInterval;
   auto_lock: AutoLock;

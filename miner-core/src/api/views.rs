@@ -4,6 +4,7 @@ use jiff::Timestamp;
 use miner_kit::account::status::AccountState;
 use miner_kit::chosen_avatar::ChosenAvatar;
 use miner_kit::follow_sync::FollowSyncView;
+use miner_kit::keep_awake::Farming;
 use miner_kit::predictions;
 use miner_kit::read_retry::FailingRead;
 use miner_kit::updates::AvailableUpdate;
@@ -32,6 +33,15 @@ pub enum AccountStatus {
 }
 
 impl AccountStatus {
+    // ! What keeps the computer awake: an account waiting for a sign-in farms nothing.
+    pub fn farming(self) -> Farming {
+        match self {
+            Self::Mining => Farming::Active,
+            Self::Starting | Self::Idle => Farming::Waiting,
+            Self::Paused | Self::LoginRequired => Farming::Stopped,
+        }
+    }
+
     // ! An error stops the account until the user acts, even paused; any other problem is a
     // warning.
     pub fn state(self, problem: Option<ErrorCode>) -> AccountState {
@@ -410,6 +420,15 @@ pub struct Snapshot {
 }
 
 impl Snapshot {
+    // ! The busiest account's.
+    pub fn farming(&self) -> Farming {
+        self.accounts
+            .iter()
+            .map(|account| account.status.farming())
+            .max()
+            .unwrap_or_default()
+    }
+
     // ! The proxies' and notification targets' credentials, and a pending
     // kick-alerts.com sign-in code (whoever enters it first links the miner
     // to their own account), stay with the readers allowed to change the

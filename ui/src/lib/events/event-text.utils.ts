@@ -309,6 +309,10 @@ export const eventText = (
           return t.ev_clock_skew({ minutes: bold(context.required) ?? "" });
         }
 
+        if (context.notice === Notice.KEEP_AWAKE_REFUSED) {
+          return t.ev_keep_awake_refused();
+        }
+
         if (context.problem) {
           return describeCode(context.problem);
         }
