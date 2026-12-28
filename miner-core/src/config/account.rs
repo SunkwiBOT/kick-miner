@@ -3,6 +3,7 @@ use super::*;
 use std::collections::BTreeSet;
 
 use jiff::Timestamp;
+use miner_kit::balances::BalanceOrder;
 use miner_kit::follow_sync::{FollowSyncInterval, Listed};
 use miner_kit::predictions::virtual_bets::{invalid_strategies, repeated_strategy};
 use serde::{Deserialize, Deserializer, Serialize};
@@ -250,23 +251,33 @@ pub enum PointsRule {
     // ! A channel with a channel points goal of the user's not reached yet.
     Goal,
     Subscribed,
+    // ! The channel points balances, `balance_order` first.
+    Balance,
     ListOrder,
     MilestoneReached,
 }
 
 impl PointsRule {
     // ! A new account's order.
-    pub const ALL: [Self; 4] = [
+    pub const ALL: [Self; 5] = [
         Self::Goal,
         Self::Subscribed,
+        Self::Balance,
         Self::ListOrder,
         Self::MilestoneReached,
     ];
 
     // ! An order from before `Goal` takes it first.
+    // One from before `Balance` takes it right before the list's own.
     pub(super) fn complete(mut order: Vec<Self>) -> Vec<Self> {
         if !order.contains(&Self::Goal) {
             order.insert(0, Self::Goal);
+        }
+
+        if !order.contains(&Self::Balance) {
+            if let Some(list) = order.iter().position(|rule| *rule == Self::ListOrder) {
+                order.insert(list, Self::Balance);
+            }
         }
 
         order
@@ -292,6 +303,8 @@ pub struct ChannelPointsSettings {
     pub rule_order: Vec<PointsRule>,
     pub goal_priority: bool,
     pub subscriber_priority: bool,
+    pub balance_priority: bool,
+    pub balance_order: BalanceOrder,
     // ! Every prediction this account sees, bet on or not, kept for its export.
     pub prediction_history: bool,
     // ! With each prediction kept: its numbers over time, what the bet was decided on and the
@@ -338,6 +351,8 @@ impl Default for ChannelPointsSettings {
             rule_order: PointsRule::ALL.to_vec(),
             goal_priority: true,
             subscriber_priority: true,
+            balance_priority: false,
+            balance_order: BalanceOrder::default(),
             prediction_history: false,
             prediction_details: false,
             prediction_retention: None,

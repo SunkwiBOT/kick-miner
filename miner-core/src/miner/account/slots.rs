@@ -18,6 +18,17 @@ impl<T: KickApi> AccountMiner<T> {
             .filter(move |login| !off.contains(login))
     }
 
+    // ! A listed channel would start being watched for its points: a place is free.
+    fn fills_a_place(&self, plan: &scheduler::Plan) -> bool {
+        plan.slots.iter().any(|wanted| {
+            matches!(wanted.purpose, SlotPurpose::Points { .. })
+                && !self
+                    .slots
+                    .iter()
+                    .any(|slot| slot.channel.id == wanted.channel.id)
+        })
+    }
+
     pub(super) async fn apply_plan(&mut self, now: Timestamp) {
         if !self.effectively_mining() {
             return;
@@ -52,6 +63,7 @@ impl<T: KickApi> AccountMiner<T> {
                 .or_default();
         }
 
+        let mut balances = std::mem::take(&mut self.balances);
         let empty = PointsState::default();
         let followed: Vec<(&Channel, StreamerSettings)> = if self.follows_fallback() {
             self.followed_live
@@ -103,17 +115,32 @@ impl<T: KickApi> AccountMiner<T> {
                     channel_id,
                 });
 
-        let mut plan = scheduler::plan(
-            &scheduler::FarmInput::new(&self.settings, self.context.spread_rank)
-                .with_own_channel(&self.own_channel)
-                .with_followed(self.followed_logins()),
-            self.campaigns.values(),
-            &aside,
-            &live_by_campaign,
-            &streamers,
-            current,
-            now,
-        );
+        let planned = |balances: Option<&KeptBalances>| {
+            scheduler::plan(
+                &scheduler::FarmInput::new(&self.settings, self.context.spread_rank)
+                    .with_balances(balances)
+                    .with_own_channel(&self.own_channel)
+                    .with_followed(self.followed_logins()),
+                self.campaigns.values(),
+                &aside,
+                &live_by_campaign,
+                &streamers,
+                current,
+                now,
+            )
+        };
+        let mut plan = if self.settings.channel_points.balance_priority {
+            balances.plan(
+                scheduler::live_balances(&streamers),
+                |kept| planned(Some(kept)),
+                |plan| self.fills_a_place(plan),
+            )
+        } else {
+            balances = KeptBalances::default();
+            planned(None)
+        };
+
+        self.balances = balances;
 
         for item in &mut plan.queue {
             if item.blocked == Some(scheduler::QueueBlock::SetAside) {

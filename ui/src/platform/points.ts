@@ -14,6 +14,7 @@ import { points } from "../lib/format.utils";
 import { t } from "../lib/i18n/i18n.svelte";
 import { IconName } from "../lib/icons.constants";
 import type { MilestoneKindSpecType } from "../lib/points/milestones.utils";
+import { BALANCE_RULE } from "../lib/points/balance-rule";
 import { subscriberPriorityHint } from "../lib/points/points.utils";
 import type {
   PointsFallbackViewType,
@@ -78,6 +79,7 @@ export const PLATFORM_POINTS_RULES: Record<PointsRule, PointsRuleViewType> = {
     },
     takes: (account, login) => streamerView(account, login)?.points.subscribed === true,
   },
+  [PointsRule.BALANCE]: BALANCE_RULE,
   [PointsRule.LIST_ORDER]: {
     reasons: [PointsReason.LIST_ORDER],
     title: null,

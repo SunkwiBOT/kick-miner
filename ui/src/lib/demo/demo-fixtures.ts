@@ -1,3 +1,4 @@
+import { BalanceOrder } from "../bindings/BalanceOrder";
 import { DEMO_BET_OPTIONS } from "./demo-betting";
 import { DropReadyNotice } from "../bindings/DropReadyNotice";
 import { FollowSyncInterval } from "../bindings/FollowSyncInterval";
@@ -182,11 +183,14 @@ export const defaultAccountSettings = ({
     rule_order: [
       PointsRule.GOAL,
       PointsRule.SUBSCRIBED,
+      PointsRule.BALANCE,
       PointsRule.LIST_ORDER,
       PointsRule.MILESTONE_REACHED,
     ],
     goal_priority: true,
     subscriber_priority: true,
+    balance_priority: false,
+    balance_order: BalanceOrder.FEWEST_FIRST,
     prediction_history: false,
     prediction_details: false,
     follow_sync: {

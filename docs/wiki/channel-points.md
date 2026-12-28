@@ -27,6 +27,10 @@ Beside the list, the **Watch order** decides which live channels come first: tho
 goal of yours under way, subscribed channels, as Kick gives them ×2 channel points, then the list's
 order. Drag a rule or switch it off;
 the rules apply strictly from top to bottom.
+“Channel points balance”, off by default, ranks the live channels by their channel points balance,
+fewest or most first. Balances are compared again only when a place frees up or a stream starts, so
+two channels never keep taking each other's place. A channel whose balance is not known yet comes
+after the others.
 
 ## Goals
 

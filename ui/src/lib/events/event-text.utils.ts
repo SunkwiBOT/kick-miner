@@ -42,6 +42,7 @@ type ShortLongTextType = [short: () => string, long: (args: { channel: string })
 const WATCH_POINTS_TEXTS: Record<PointsReason, ShortLongTextType> = {
   [PointsReason.GOAL]: [t.ev_watch_points_goal_short, t.ev_watch_points_goal],
   [PointsReason.SUBSCRIBED]: [t.ev_watch_points_subscribed_short, t.ev_watch_points_subscribed],
+  [PointsReason.BALANCE]: [t.ev_watch_points_balance_short, t.ev_watch_points_balance],
   [PointsReason.LIST_ORDER]: [t.ev_watch_points_list_order_short, t.ev_watch_points_list_order],
   [PointsReason.MILESTONE_REACHED]: [
     t.ev_watch_points_milestone_reached_short,

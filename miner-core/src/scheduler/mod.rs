@@ -119,7 +119,7 @@ pub fn plan<'a>(
         && settings.farms_points()
         && settings.single_priority_first() == SlotPurposeKind::Points;
     let points_available = points_first
-        && rank_streamers(settings, streamers)
+        && rank_streamers(settings, streamers, input.balances)
             .into_iter()
             // ! Followed channels are fillers only, tried once nothing on the account's own
             // list is farmable: they never take the single channel from Drops.
@@ -343,7 +343,7 @@ pub fn plan<'a>(
                 }),
         );
 
-        for (channel, reason) in rank_streamers(settings, streamers) {
+        for (channel, reason) in rank_streamers(settings, streamers, input.balances) {
             if input.is_own(channel) {
                 continue;
             }

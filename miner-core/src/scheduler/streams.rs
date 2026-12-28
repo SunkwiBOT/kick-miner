@@ -1,5 +1,7 @@
 use super::*;
 
+use miner_kit::balances::{KeptBalances, LiveBalance};
+
 use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -15,6 +17,7 @@ pub enum PointsReason {
     // ! A channel points goal of the user's under way there.
     Goal,
     Subscribed,
+    Balance,
     ListOrder,
     // ! A listed streamer one of whose reached milestones lowers it.
     MilestoneReached,
@@ -303,6 +306,21 @@ pub(super) fn channel_switch(
     }
 }
 
+// ! The live channels of the list the rules rank, with their balances.
+pub fn live_balances<'s>(
+    streamers: &'s [StreamerState<'_>],
+) -> impl Iterator<Item = LiveBalance<'s>> + Clone {
+    streamers.iter().filter_map(|s| {
+        let channel = s.channel.filter(|c| c.live && s.settings.enabled)?;
+
+        matches!(s.tier, WatchTier::Listed | WatchTier::Lowered).then(|| LiveBalance {
+            login: &s.settings.login,
+            broadcast_id: channel.broadcast_id.as_deref(),
+            balance: s.points.enabled.then_some(s.points.balance),
+        })
+    })
+}
+
 // ! Where a rule of the viewing order puts a channel of the list, lower first, and the reason it
 // is watched for when the rule takes it. A channel its reached goal lowers is the
 // `MilestoneReached` rule's alone: every other rule puts it last.
@@ -311,6 +329,7 @@ fn rule_rank(
     settings: &AccountSettings,
     streamer: &StreamerState<'_>,
     place: usize,
+    balances: Option<&KeptBalances>,
 ) -> (usize, Option<PointsReason>) {
     let lowered = streamer.tier == WatchTier::Lowered;
 
@@ -327,9 +346,19 @@ fn rule_rank(
         {
             (0, Some(PointsReason::Subscribed))
         }
+        PointsRule::Balance if !lowered && settings.channel_points.balance_priority => balances
+            .and_then(|kept| {
+                kept.rank(
+                    &streamer.settings.login,
+                    settings.channel_points.balance_order,
+                )
+            })
+            .map_or((usize::MAX, None), |rank| {
+                (rank, Some(PointsReason::Balance))
+            }),
         PointsRule::ListOrder if !lowered => (place, Some(PointsReason::ListOrder)),
         PointsRule::MilestoneReached if lowered => (0, Some(PointsReason::MilestoneReached)),
-        PointsRule::ListOrder => (usize::MAX, None),
+        PointsRule::Balance | PointsRule::ListOrder => (usize::MAX, None),
         PointsRule::Goal | PointsRule::Subscribed | PointsRule::MilestoneReached => (1, None),
     }
 }
@@ -346,6 +375,7 @@ type StreamerKey = (usize, [usize; RULES], usize);
 pub fn rank_streamers<'a>(
     settings: &AccountSettings,
     streamers: &[StreamerState<'a>],
+    balances: Option<&KeptBalances>,
 ) -> Vec<(&'a Channel, PointsReason)> {
     let order = &settings.channel_points.rule_order;
     let live_channel = |s: &StreamerState<'a>| s.channel.filter(|c| c.live && s.settings.enabled);
@@ -368,7 +398,7 @@ pub fn rank_streamers<'a>(
                     let mut reason = None;
 
                     for (rank, rule) in ranks.iter_mut().zip(order) {
-                        let (at, takes) = rule_rank(*rule, settings, s, index);
+                        let (at, takes) = rule_rank(*rule, settings, s, index, balances);
 
                         *rank = at;
                         reason = reason.or(takes);

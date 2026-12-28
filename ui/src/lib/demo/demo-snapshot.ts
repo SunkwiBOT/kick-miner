@@ -234,7 +234,9 @@ const pointsSlotView = (account: DemoAccountType, slot: PointsSlotType): SlotVie
         ? PointsReason.GOAL
         : subscribed
           ? PointsReason.SUBSCRIBED
-          : PointsReason.LIST_ORDER,
+          : account.settings.channel_points.balance_priority
+            ? PointsReason.BALANCE
+            : PointsReason.LIST_ORDER,
     },
     miner: MinerKind.POINTS,
     since: iso(now() - 20 * 60_000),

@@ -57,6 +57,7 @@ use miner_kit::account::site_events::{
 };
 
 use miner_kit::account::sheet::AccountSheet;
+use miner_kit::balances::KeptBalances;
 use miner_kit::predictions::{BettingDesk, VirtualResult};
 use miner_kit::read_retry::{AccountRead, FailingRead};
 use miner_kit::ready_drops::ReadyDrops;
@@ -315,6 +316,8 @@ struct AccountMiner<T> {
     gamification_at: Option<tokio::time::Instant>,
     // ! In follow order.
     followed: Vec<String>,
+    // ! The balances the points channels are ranked by, as they were when a place was last filled.
+    balances: KeptBalances,
     followed_at: Option<tokio::time::Instant>,
     follows_retry: ReadRetry,
     followed_live: Vec<Channel>,
@@ -523,6 +526,7 @@ impl<T: KickApi> AccountMiner<T> {
             gamification: GamificationView::default(),
             gamification_at: None,
             followed: Vec::new(),
+            balances: KeptBalances::default(),
             followed_at: None,
             follows_retry: ReadRetry::default(),
             followed_live: Vec::new(),
@@ -1019,6 +1023,15 @@ impl<T: KickApi> AccountMiner<T> {
 
         if self.stopped_for_sign_in() {
             return;
+        }
+
+        // ! The first plan already ranks the channels by them.
+        if self.settings.channel_points.balance_priority {
+            self.refresh_points(now).await;
+
+            if self.stopped_for_sign_in() {
+                return;
+            }
         }
 
         self.apply_plan(Timestamp::now()).await;
