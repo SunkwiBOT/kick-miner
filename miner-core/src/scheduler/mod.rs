@@ -1,6 +1,7 @@
 mod filters;
 mod queue;
 mod rank;
+mod rescue;
 mod spread;
 mod streams;
 mod takeover;
@@ -11,6 +12,9 @@ pub use rank::*;
 pub use spread::spread_start_index;
 pub use streams::*;
 pub use takeover::*;
+
+use miner_kit::rescue::{rescue, shift, Rescue};
+use rescue::{hold, waiting_block, FarmQueue};
 
 use std::collections::HashMap;
 
@@ -152,15 +156,17 @@ pub fn plan<'a>(
             && pick_channel(input, campaign, live, None).is_some()
     };
 
-    // ! The campaign being mined keeps the slot over the ones of equal
-    // standing ranked above it: an automatic order changing, or another
-    // campaign of its category, never interrupts it.
+    let natural: Vec<(&Campaign, Standing)> = ranked.iter().map(|(c, _, s)| (*c, *s)).collect();
+
+    // ! The campaign being mined goes ahead of the ones of equal standing: an automatic order
+    // changing, or another campaign of its category, never interrupts it, not even while it is
+    // farmed ahead of its turn.
     if let Some(current) = current {
         let viable = ranked
             .iter()
             .position(|(c, _, _)| c.id == current.campaign_id)
             .filter(|&index| {
-                let (campaign, _, standing) = &ranked[index];
+                let campaign = ranked[index].0;
                 let live = live_by_campaign
                     .get(&campaign.id)
                     .map(Vec::as_slice)
@@ -168,23 +174,48 @@ pub fn plan<'a>(
 
                 !aside.contains_key(current.campaign_id)
                     && pick_channel(input, campaign, live, watching(campaign)).is_some()
-                    && !ranked[..index]
-                        .iter()
-                        .any(|(c, _, above)| above < standing && minable(c))
             });
 
         if let Some(index) = viable {
+            let standing = ranked[index].2;
+            let to = ranked[..index]
+                .iter()
+                .rposition(|(c, _, above)| *above < standing && minable(c))
+                .map_or(0, |above| above + 1);
             let item = ranked.remove(index);
-            ranked.insert(0, item);
 
-            // ! One more campaign is now ahead of those left out before its own place.
-            for left in plan.left_out.iter_mut().filter(|_| index > 0) {
-                if left.position <= index {
-                    left.position += 1;
-                }
-            }
+            ranked.insert(to, item);
+            shift(
+                plan.left_out.iter_mut().map(|left| &mut left.position),
+                Rescue { from: index, to },
+            );
         }
     }
+
+    let rescued = if settings.farm.rescue_ending {
+        let order: Vec<&Campaign> = natural.iter().map(|(campaign, _)| *campaign).collect();
+        let queue = FarmQueue {
+            input,
+            farmed: current.map(|current| current.campaign_id),
+            ready: minable,
+            now,
+        };
+
+        rescue(
+            &queue,
+            &mut ranked,
+            &order,
+            |(campaign, _, _)| *campaign,
+            |step| {
+                shift(
+                    plan.left_out.iter_mut().map(|left| &mut left.position),
+                    step,
+                );
+            },
+        )
+    } else {
+        Vec::new()
+    };
 
     let mut mining = false;
     let mut held: u32 = 0;
@@ -199,6 +230,7 @@ pub fn plan<'a>(
             name: campaign.name.clone(),
             category: campaign.category.clone(),
             reason,
+            rescued: rescued.contains(&campaign.id),
             followed_channel: false,
             live_channels: live.iter().filter(|c| c.live).count(),
             remaining_minutes: campaign.remaining_minutes(now, &input.ignored),
@@ -247,12 +279,12 @@ pub fn plan<'a>(
                 // for a later campaign once one is mining, but for the whole single slot
                 // instead of a campaign.
                 mining = true;
-                held = campaign.hold_minutes(now, &input.ignored);
+                held = hold(input, campaign, &input.ignored, now);
                 item.blocked = Some(QueueBlock::SinglePointsPriority);
             }
             (false, Some(channel), Some(drop)) => {
                 mining = true;
-                held = campaign.hold_minutes(now, &input.ignored);
+                held = hold(input, campaign, &input.ignored, now);
                 used.push(channel.id.clone());
                 item.followed_channel = channel_rank(input, channel) == ChannelRank::Followed;
 
@@ -273,9 +305,20 @@ pub fn plan<'a>(
                 });
             }
             (true, Some(_), _) => {
-                item.blocked = Some(QueueBlock::OneCampaignAtATime);
-                item.expected_start = Some(now + SignedDuration::from_secs(i64::from(held) * 60));
-                held = held.saturating_add(campaign.hold_minutes(now, &input.ignored));
+                let start = input
+                    .pauses
+                    .after(now, SignedDuration::from_mins(i64::from(held)));
+                let in_time = campaign.rewards_from(start, &input.ignored, &input.pauses) > 0;
+
+                item.blocked = Some(waiting_block(
+                    &rescued,
+                    &natural,
+                    &plan.slots,
+                    campaign,
+                    in_time,
+                ));
+                item.expected_start = Some(start);
+                held = held.saturating_add(hold(input, campaign, &input.ignored, now));
             }
             (true, None, _) => item.blocked = Some(QueueBlock::OneCampaignAtATime),
             (false, _, _) => item.blocked = Some(QueueBlock::NoLiveChannel),

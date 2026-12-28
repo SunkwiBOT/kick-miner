@@ -51,7 +51,7 @@ import {
   iso,
   now,
 } from "./demo-state";
-import { scenarioCatalogView } from "./demo-scenarios";
+import { type FarmedCampaignType, scenarioCatalogView, scenarioRescues } from "./demo-scenarios";
 import { demoAccountState } from "./demo-account-state";
 import { SITE } from "../partners.constants";
 import { farmsCampaigns, farmsPoints } from "../accounts/farm-switches";
@@ -154,42 +154,60 @@ const buildAccountProgress = (): CampaignProgressType[] =>
     })),
   }));
 
+const campaignRemainingMinutes = (campaign: CampaignType): number =>
+  campaign.drops.reduce(
+    (sum, drop) => sum + Math.max(0, drop.required_minutes - Math.floor(drop.current_minutes)),
+    0,
+  );
+
+// ! The campaign the account farms now, as the scenario that rescues it reads it.
+export const farmedCampaign = (account: DemoAccountType): FarmedCampaignType | null => {
+  const campaign = firstUnclaimedDrop(account)?.campaign;
+
+  return campaign ? { campaign, remainingMinutes: campaignRemainingMinutes(campaign) } : null;
+};
+
+// ! The rescued campaign is of a lower row than the ones it passes.
+const rescuedReason = (rescued: boolean): QueueReason =>
+  rescued ? QueueReason.LINKED : QueueReason.PRIORITY_CATEGORIES;
+
 const queueFor = (account: DemoAccountType): QueueItemType[] => {
   const current = firstUnclaimedDrop(account);
+  const rescues = scenarioRescues(account);
 
   return minedCampaigns(account)
     .filter((campaign) => campaign.status === CampaignStatus.ACTIVE)
-    .map((campaign, index): QueueItemType => {
-      const remainingMinutes = campaign.drops.reduce(
-        (sum, drop) => sum + Math.max(0, drop.required_minutes - Math.floor(drop.current_minutes)),
-        0,
-      );
-
-      return {
-        campaign_id: campaign.id,
-        name: campaign.name,
-        category: campaign.category,
-        reason: index === 0 ? QueueReason.PRIORITY_CATEGORIES : QueueReason.LINKED,
-        followed_channel:
-          (account.settings.drops.followed_first && current?.campaign.id === campaign.id) ||
-          undefined,
-        live_channels: campaign.live_channels.length,
-        remaining_minutes: remainingMinutes,
-        ends_at: campaign.ends_at,
-        linked: campaign.linked ?? null,
-        blocked:
-          current?.campaign.id === campaign.id
-            ? undefined
-            : campaign.live_channels.length === 0
-              ? QueueBlock.NO_LIVE_CHANNEL
-              : demoOnlyExcluded(
-                    account,
-                    campaign.live_channels.map(({ login }) => login),
-                  )
-                ? QueueBlock.EXCLUDED_CHANNELS
+    .map((campaign, index): QueueItemType => ({
+      campaign_id: campaign.id,
+      name: campaign.name,
+      category: campaign.category,
+      reason: rescues
+        ? rescuedReason(current?.campaign.id === campaign.id)
+        : index === 0
+          ? QueueReason.PRIORITY_CATEGORIES
+          : QueueReason.LINKED,
+      rescued: (rescues && current?.campaign.id === campaign.id) || undefined,
+      followed_channel:
+        (account.settings.drops.followed_first && current?.campaign.id === campaign.id) ||
+        undefined,
+      live_channels: campaign.live_channels.length,
+      remaining_minutes: campaignRemainingMinutes(campaign),
+      ends_at: campaign.ends_at,
+      linked: campaign.linked ?? null,
+      blocked:
+        current?.campaign.id === campaign.id
+          ? undefined
+          : campaign.live_channels.length === 0
+            ? QueueBlock.NO_LIVE_CHANNEL
+            : demoOnlyExcluded(
+                  account,
+                  campaign.live_channels.map(({ login }) => login),
+                )
+              ? QueueBlock.EXCLUDED_CHANNELS
+              : rescues
+                ? QueueBlock.RESCUE_FIRST
                 : QueueBlock.ONE_CAMPAIGN_AT_A_TIME,
-      };
-    });
+    }));
 };
 
 const dropSlot = (account: DemoAccountType): SlotViewType | null => {

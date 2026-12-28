@@ -21,6 +21,11 @@ row; within a row, the soonest end or the fewest minutes left goes first. Every 
 once, with “Apply to other accounts”. A new account farms every row, “Unlinked categories”
 for its priority categories only.
 
+“Save a campaign about to be missed”, under “Then, order by”, is on by default. A campaign lower in
+the list goes first when it would end before its turn and the ones above still have time to finish
+after it, with an hour to spare. Your quiet hours are counted. Your order does not change, no campaign above it is
+given up for it, and those you pinned or placed by hand stay first. “Why?” says it on the campaign.
+
 With “Unlinked categories” off, a campaign whose publisher account is not linked is not farmed,
 unless you placed it yourself in the farming order; it says why, next to “Link the publisher
 account”. On a new account, that row takes “Only my priority categories”: the campaigns of your

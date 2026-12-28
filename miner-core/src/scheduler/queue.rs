@@ -53,6 +53,8 @@ pub enum QueueBlock {
     ExcludedChannels,
     OneCampaignAtATime,
     SetAside,
+    // ! It has the time to finish after the campaign farmed now, which would be missed otherwise.
+    RescueFirst,
     // ! `SlotsMode::SingleChannel` with channel points tried first: a live, unpaused points
     // channel took the one slot this time, so even an otherwise minable campaign waits.
     SinglePointsPriority,
@@ -113,6 +115,10 @@ pub struct QueueItem {
     #[serde(default)]
     pub category: Category,
     pub reason: QueueReason,
+    // ! Ahead of its turn (`FarmSettings::rescue_ending`): it would be missed by waiting for it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(as = "Option<bool>", optional)]
+    pub rescued: bool,
     // ! Watched on a channel the account follows, taken before the others for it
     // (`DropsSettings::followed_first`).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]

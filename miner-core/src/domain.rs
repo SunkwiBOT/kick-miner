@@ -2,6 +2,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, RwLock};
 
 use jiff::Timestamp;
+use miner_kit::pauses::Pauses;
 use miner_kit::sync::{read_locked, write_locked};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -287,36 +288,48 @@ impl Campaign {
 
     // ! The minutes the campaign keeps the drop slot from now on: its rewards
     // progress together, and a repeated one only holds it for its open period.
-    pub fn hold_minutes(&self, now: Timestamp, excluded: &[String]) -> u32 {
+    // `fitting`: only the rewards that still fit count.
+    pub fn hold_minutes(
+        &self,
+        now: Timestamp,
+        excluded: &[String],
+        pauses: &Pauses,
+        fitting: bool,
+    ) -> u32 {
         self.drops
             .iter()
             .filter(|d| d.earnable(now, excluded) && d.active_at(now) && !d.complete())
+            .filter(|d| !fitting || self.fits(d, now, pauses))
             .map(|d| {
-                let window = d.ends_at.min(self.ends_at).duration_since(now).as_secs() / 60;
+                let window = pauses.watched(now, d.ends_at.min(self.ends_at)).as_mins();
 
                 d.remaining_minutes()
-                    .min(u32::try_from(window.max(0)).unwrap_or(u32::MAX))
+                    .min(u32::try_from(window).unwrap_or(u32::MAX))
             })
             .max()
             .unwrap_or(0)
     }
 
     // ! Kept while one reward still fits in its window: the shorter ones are not lost.
-    pub fn can_finish(&self, now: Timestamp, excluded: &[String]) -> bool {
-        let mut left = self
-            .drops
-            .iter()
-            .filter(|d| d.earnable(now, excluded))
-            .peekable();
-
-        left.peek().is_none()
-            || left.any(|d| {
-                let start = d.starts_at.max(now);
-                let window = d.ends_at.min(self.ends_at).duration_since(start).as_secs() / 60;
-
-                i64::from(d.remaining_minutes()) <= window
-            })
+    pub fn can_finish(&self, now: Timestamp, excluded: &[String], pauses: &Pauses) -> bool {
+        self.rewards_from(now, excluded, pauses) > 0
+            || !self.drops.iter().any(|d| d.earnable(now, excluded))
     }
+
+    // ! How many rewards still fit in their window for a watch that begins at `now`.
+    pub fn rewards_from(&self, now: Timestamp, excluded: &[String], pauses: &Pauses) -> usize {
+        self.drops
+            .iter()
+            .filter(|d| d.earnable(now, excluded) && self.fits(d, now, pauses))
+            .count()
+    }
+
+    fn fits(&self, drop: &TimedDrop, now: Timestamp, pauses: &Pauses) -> bool {
+        let window = pauses.watched(drop.starts_at.max(now), drop.ends_at.min(self.ends_at));
+
+        i64::from(drop.remaining_minutes()) <= window.as_mins()
+    }
+
     // ! The single progress counter Kick shares across every reward of the
     // campaign ranks the next unclaimed one by the account's reward-kind
     // priority first, then by fewest minutes left, then id for a stable

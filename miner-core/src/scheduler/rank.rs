@@ -1,6 +1,8 @@
 use super::*;
 
 use miner_kit::balances::KeptBalances;
+use miner_kit::pauses::Pauses;
+
 use std::collections::HashSet;
 
 use jiff::Timestamp;
@@ -23,6 +25,8 @@ pub struct FarmInput<'a> {
     // ! The rewards the account already claimed, in any campaign: Kick keeps one reward's id in each
     // campaign that gives it.
     pub claimed: HashSet<&'a str>,
+    // ! The quiet hours to come: nothing is farmed then.
+    pub pauses: Pauses,
     // ! The balances the points channels are compared by, with `balance_priority` on.
     pub balances: Option<&'a KeptBalances>,
 }
@@ -37,6 +41,7 @@ impl<'a> FarmInput<'a> {
             own_channel: None,
             followed: HashSet::new(),
             claimed: HashSet::new(),
+            pauses: Pauses::default(),
             balances: None,
         }
     }
@@ -64,6 +69,10 @@ impl<'a> FarmInput<'a> {
 
     pub fn with_balances(self, balances: Option<&'a KeptBalances>) -> Self {
         Self { balances, ..self }
+    }
+
+    pub fn with_pauses(self, pauses: Pauses) -> Self {
+        Self { pauses, ..self }
     }
 
     pub(super) fn is_own(&self, channel: &crate::domain::Channel) -> bool {
@@ -142,7 +151,7 @@ pub(super) fn rank_key(
         return Err(LeftOutReason::NotActive.into());
     }
 
-    if farm.skip_unfinishable && !campaign.can_finish(now, ignored) {
+    if farm.skip_unfinishable && !campaign.can_finish(now, ignored, &input.pauses) {
         return Err(LeftOutReason::Unfinishable.into());
     }
 

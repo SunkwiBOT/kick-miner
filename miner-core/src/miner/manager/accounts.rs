@@ -104,6 +104,7 @@ impl Manager {
             stats,
             watch_intervals: Arc::new(WatchIntervalCache::new()),
             quiet_window: self.quiet_window.subscribe(),
+            quiet_hours: self.quiet_hours.subscribe(),
             drop_ready: self.drop_ready.subscribe(),
             site_account: self.site_account.clone(),
             clock: miner_kit::clock::shared(),

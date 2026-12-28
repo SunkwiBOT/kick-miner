@@ -55,6 +55,7 @@ strict_input!(FarmSettingsInput => FarmSettings {
     pinned_campaign_ids: Vec<String>,
     priority_categories: Vec<CategoryEntry>,
     skip_unfinishable: bool,
+    rescue_ending: bool,
 });
 
 strict_input!(DropsSettingsInput => DropsSettings {

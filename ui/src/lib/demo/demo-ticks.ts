@@ -5,7 +5,8 @@ import { EventKind } from "../bindings/EventKind";
 import { DEMO_SPEED_MULTIPLIER, DEMO_TICK_MS } from "./demo.constants";
 import { readDemoCatalogue } from "./demo-catalogue";
 import { liveCampaigns } from "./demo-live";
-import { emit, firstUnclaimedDrop, push } from "./demo-snapshot";
+import { applyScenarioCatalogue } from "./demo-scenarios";
+import { emit, farmedCampaign, firstUnclaimedDrop, push } from "./demo-snapshot";
 import { type DemoAccountType, demo, iso, now } from "./demo-state";
 import { DEMO_CATALOGUE_CADENCE_SECONDS } from "./catalogue-pace.constants";
 
@@ -115,6 +116,7 @@ export const loadLiveData = async (): Promise<void> => {
     }
 
     demo.catalogCampaigns = catalogue;
+    applyScenarioCatalogue(farmedCampaign);
   } catch (e: unknown) {
     // ! A host's catalogue of an unexpected shape: keep the campaigns already shown, never an
     // error banner in the demo.

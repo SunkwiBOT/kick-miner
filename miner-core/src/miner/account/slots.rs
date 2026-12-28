@@ -49,12 +49,31 @@ impl<T: KickApi> AccountMiner<T> {
     }
 
     // ! Everything a plan of this account reads.
-    fn farm_input<'a>(&'a self, balances: Option<&'a KeptBalances>) -> scheduler::FarmInput<'a> {
+    fn farm_input<'a>(
+        &'a self,
+        balances: Option<&'a KeptBalances>,
+        now: Timestamp,
+    ) -> scheduler::FarmInput<'a> {
         scheduler::FarmInput::new(&self.settings, self.context.spread_rank)
             .with_balances(balances)
+            .with_pauses(self.pauses(now))
             .with_own_channel(&self.own_channel)
             .with_followed(self.followed_logins())
             .with_claimed(self.claimed_rewards())
+    }
+
+    // ! The quiet hours to come, until the last campaign ends.
+    pub(super) fn pauses(&self, now: Timestamp) -> miner_kit::pauses::Pauses {
+        let last = self
+            .campaigns
+            .values()
+            .map(|campaign| campaign.ends_at)
+            .max();
+
+        self.context
+            .quiet_hours
+            .borrow()
+            .pauses(now, last.unwrap_or(now))
     }
 
     pub(super) async fn apply_plan(&mut self, now: Timestamp) {
@@ -96,6 +115,7 @@ impl<T: KickApi> AccountMiner<T> {
         let mut plan = self.plan_for(&aside, &live_by_campaign, &mut balances, now);
 
         // ! Plans only tried: the balances they are ranked by are not kept.
+
         while self.end_needless_break(&plan, |miner| {
             miner.plan_for(&aside, &live_by_campaign, &mut balances.clone(), now)
         }) {
@@ -256,7 +276,7 @@ impl<T: KickApi> AccountMiner<T> {
         let campaigns = self.campaigns.values();
         let planned = |balances: Option<&KeptBalances>| {
             scheduler::plan(
-                &self.farm_input(balances),
+                &self.farm_input(balances, now),
                 campaigns.clone(),
                 aside,
                 &live,

@@ -332,6 +332,7 @@ impl Manager {
         self.notifier.update(&settings);
         self.drop_ready
             .send_replace(settings.notifications.drop_ready);
+        self.quiet_hours.send_replace(settings.quiet_window.clone());
         *self.settings.write().await = settings;
 
         // ! The default proxy below is swapped whatever happens to this one:

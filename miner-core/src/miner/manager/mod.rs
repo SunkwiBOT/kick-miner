@@ -380,6 +380,7 @@ pub struct Manager {
     // journal line on an actual transition, not every tick it stays the same.
     // ! Every running account follows it: an edge reaches each one without a command queued.
     quiet_window: watch::Sender<bool>,
+    quiet_hours: watch::Sender<crate::config::QuietWindowSettings>,
     drop_ready: watch::Sender<crate::config::DropReadyNotice>,
     proxy_test_at: std::sync::Mutex<Option<tokio::time::Instant>>,
     // ! One gate per target: testing Discord does not block Telegram.
@@ -483,6 +484,7 @@ impl Manager {
             site_account,
             installation,
             drop_ready: watch::Sender::new(settings.notifications.drop_ready),
+            quiet_hours: watch::Sender::new(settings.quiet_window.clone()),
             settings: RwLock::new(settings),
             accounts: Mutex::new(HashMap::new()),
             account_settings: Mutex::new(()),

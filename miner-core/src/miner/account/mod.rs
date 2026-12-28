@@ -211,6 +211,8 @@ pub struct AccountContext {
     // ! The global quiet window's state, never persisted on the account: read at spawn, so a
     // freshly spawned account never runs a first pass in it, then followed as it changes.
     pub quiet_window: watch::Receiver<bool>,
+    // ! The window itself, as the settings have it: a campaign's time left is counted around it.
+    pub quiet_hours: watch::Receiver<crate::config::QuietWindowSettings>,
     // ! Whether the user's messages tell each Drop ready to claim, or whole campaigns.
     pub drop_ready: watch::Receiver<crate::config::DropReadyNotice>,
     pub site_account: Arc<crate::account::SiteAccount>,

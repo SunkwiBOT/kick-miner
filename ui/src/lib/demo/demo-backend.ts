@@ -63,7 +63,7 @@ import { handleCommand, randomKey } from "./demo-commands";
 import { seedHistory, watchMinutesByStreamer } from "./demo-journal";
 import { demoPreviews, demoSummary } from "./demo-previews";
 import { demoAvatar } from "./demo-avatar";
-import { buildSnapshot, emit, firstUnclaimedDrop, push } from "./demo-snapshot";
+import { buildSnapshot, emit, farmedCampaign, firstUnclaimedDrop, push } from "./demo-snapshot";
 import { type ListenersType, demo, iso, now } from "./demo-state";
 import { loadLiveData, tick } from "./demo-ticks";
 import {
@@ -710,4 +710,4 @@ seedHistory();
 
 export const demoStartupProblem = scenarioStartupProblem;
 
-startScenario();
+startScenario(farmedCampaign);

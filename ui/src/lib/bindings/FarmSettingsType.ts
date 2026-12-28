@@ -12,4 +12,5 @@ export type FarmSettingsType = {
   pinned_campaign_ids: Array<string>;
   priority_categories: Array<CategoryEntryType>;
   skip_unfinishable: boolean;
+  rescue_ending: boolean;
 };

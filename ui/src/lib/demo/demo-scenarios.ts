@@ -4,6 +4,7 @@
 import { AccountConnectionKind } from "../bindings/AccountConnectionKind";
 import { AccountRead } from "../bindings/AccountRead";
 import { AccountStatus } from "../bindings/AccountStatus";
+import type { CampaignType } from "../bindings/CampaignType";
 import type { CatalogViewType } from "../bindings/CatalogViewType";
 import { ErrorApiMessage } from "../bindings/ErrorApiMessage";
 import { PasswordOrigin } from "../bindings/PasswordOrigin";
@@ -21,9 +22,19 @@ import {
   DEMO_ANONYMOUS_INTERVAL_SECONDS,
   DEMO_CATALOGUE_CADENCE_SECONDS,
 } from "./catalogue-pace.constants";
-import { HOUR_MS, type DemoAccountType, demo, iso, now } from "./demo-state";
+import { DAY_MS, HOUR_MS, type DemoAccountType, demo, iso, now } from "./demo-state";
 
-type ScenarioType = { apply: () => void; account: () => DemoAccountType; page: Page };
+export type FarmedCampaignType = { campaign: CampaignType; remainingMinutes: number };
+
+type FarmedType = (account: DemoAccountType) => FarmedCampaignType | null;
+
+type ScenarioType = {
+  apply: () => void;
+  // ! What it changes in the catalogue, again each time that one is read anew.
+  catalogue?: (farmed: FarmedType) => void;
+  account: () => DemoAccountType;
+  page: Page;
+};
 
 const SCENARIO_PROFILE = { display_name: "Demo Viewer" };
 const DEMO_DATA_DIR = "/data";
@@ -75,6 +86,29 @@ const SCENARIOS: Record<DemoScenario, ScenarioType> = {
   [DemoScenario.ACCOUNT_ELSEWHERE]: shown(DemoScenario.ACCOUNT_ELSEWHERE, () => {
     firstAccount().duplicateElsewhere = true;
   }),
+  [DemoScenario.CAMPAIGN_RESCUED]: {
+    ...shown(DemoScenario.CAMPAIGN_RESCUED, () => {
+      firstAccount().settings.farm.campaign_order = [];
+    }),
+    // ! Time enough for it now, too little once another is farmed first; the others can all wait.
+    catalogue: (farmed) => {
+      const rescued = farmed(firstAccount());
+
+      if (!rescued) {
+        return;
+      }
+
+      const end = now() + rescued.remainingMinutes * MINUTE_MS + HOUR_MS / 2;
+
+      for (const campaign of demo.catalogCampaigns) {
+        campaign.ends_at = iso(
+          campaign === rescued.campaign
+            ? end
+            : Math.max(Date.parse(campaign.ends_at), end + 7 * DAY_MS),
+        );
+      }
+    },
+  },
   [DemoScenario.NOTIFICATIONS_DENIED]: shown(DemoScenario.NOTIFICATIONS_DENIED, () => {
     demo.globalSettings.notifications.browser = true;
   }),
@@ -93,11 +127,18 @@ const SCENARIOS: Record<DemoScenario, ScenarioType> = {
 const isScenario = (name: string | null): name is DemoScenario =>
   name !== null && Object.hasOwn(SCENARIOS, name);
 
-export const startScenario = (): void => {
+export const applyScenarioCatalogue = (farmed: FarmedType): void => {
+  if (isScenario(demo.scenario)) {
+    SCENARIOS[demo.scenario].catalogue?.(farmed);
+  }
+};
+
+export const startScenario = (farmed: FarmedType): void => {
   if (isScenario(demo.scenario)) {
     SCENARIOS[demo.scenario].apply();
   }
 
+  applyScenarioCatalogue(farmed);
   applyBrowserScenario(demo.scenario);
   publishScenarios(
     Object.entries(SCENARIOS).map(([name, scenario]) => ({
@@ -108,6 +149,9 @@ export const startScenario = (): void => {
 };
 
 export const scenarioConnected = (): boolean => demo.scenario !== DemoScenario.MINER_OFFLINE;
+
+export const scenarioRescues = (account: DemoAccountType): boolean =>
+  demo.scenario === DemoScenario.CAMPAIGN_RESCUED && account.settings.farm.rescue_ending;
 
 export const scenarioCatalogue = (): boolean => demo.scenario !== DemoScenario.CATALOGUE_ERROR;
 

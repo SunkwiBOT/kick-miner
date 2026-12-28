@@ -6,6 +6,9 @@ use crate::kick::gamification::Streak;
 
 // ! The time left to recharge once the Daily Reward is ready.
 const HOLD: SignedDuration = SignedDuration::from_hours(3);
+// ! Awake that long from the claim's hour, a few passes, or it is moved earlier in such steps.
+const CLAIM_ROOM: SignedDuration = SignedDuration::from_mins(30);
+const CLAIM_STEP: SignedDuration = SignedDuration::from_mins(15);
 const UNREAD_PASSES: u32 = 3;
 
 pub(crate) fn store_key(account_id: &str) -> String {
@@ -95,16 +98,21 @@ impl<T: KickApi> AccountMiner<T> {
         held.then_some(until)
     }
 
-    // ! Three hours after it is ready, within Kick's day.
+    // ! Three hours after it is ready, within Kick's day, and before quiet hours that cover that
+    // moment: asleep, the account claims nothing.
     pub(super) fn reward_claimed_from(
         &self,
         ready_at: Timestamp,
         now: Timestamp,
         day_ends_at: Timestamp,
     ) -> Timestamp {
-        (ready_at + HOLD)
-            .min(day_ends_at - super::gamification::STREAK_WARNING)
-            .max(now)
+        let latest = (ready_at + HOLD).min(day_ends_at - super::gamification::STREAK_WARNING);
+        let pauses = self.context.quiet_hours.borrow().pauses(now, day_ends_at);
+
+        std::iter::successors(Some(latest), |at| Some(*at - CLAIM_STEP))
+            .take_while(|at| *at > now)
+            .find(|at| pauses.watched(*at, *at + CLAIM_ROOM) >= CLAIM_ROOM)
+            .unwrap_or(now)
     }
 
     fn store_reward_hold(&self) {

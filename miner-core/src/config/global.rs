@@ -342,6 +342,21 @@ impl QuietWindowSettings {
             .then(|| miner_kit::tz::next_minutes_of_day(now, &self.time_zone, self.end_minutes))
             .flatten()
     }
+
+    // ! The windows to come until `until`, the one under way included.
+    pub fn pauses(&self, now: Timestamp, until: Timestamp) -> miner_kit::pauses::Pauses {
+        if !self.enabled {
+            return miner_kit::pauses::Pauses::default();
+        }
+
+        miner_kit::pauses::Pauses::daily(
+            now,
+            until,
+            &self.time_zone,
+            self.start_minutes,
+            self.end_minutes,
+        )
+    }
 }
 
 // ! Twitch Miner's is the one before: both desktop apps open theirs side by side.
