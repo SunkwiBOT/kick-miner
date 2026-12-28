@@ -1311,7 +1311,7 @@
   "setting_with_mark": "{option} ({optionNote})",
   "settings_about": "Tentang",
   "settings_about_repo": "Kode sumber",
-  "settings_about_text": "Sumber terbuka, lisensi MIT. Tidak berafiliasi dengan Kick.",
+  "settings_about_text": "Sumber terbuka, lisensi AGPL-3.0. Tidak berafiliasi dengan Kick.",
   "settings_auto_lock": "Kunci setelah tidak aktif",
   "settings_auto_lock_hint": "Meminta kata sandi lagi setelah selama ini dasbor tidak digunakan, juga di tab yang dibiarkan terbuka. Farming tetap berjalan.",
   "settings_auto_lock_never": "Tidak pernah",

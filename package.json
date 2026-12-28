@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.0.0",
   "description": "Farm Kick Drops, channel points and level XP on as many accounts as you want, with no browser and no Kick tab open.",
-  "license": "MIT",
+  "license": "AGPL-3.0-only",
   "repository": {
     "type": "git",
     "url": "https://github.com/SunkwiBOT/kick-miner"

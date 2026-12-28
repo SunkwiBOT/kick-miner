@@ -1311,7 +1311,7 @@
   "setting_with_mark": "{option}（{optionNote}）",
   "settings_about": "关于",
   "settings_about_repo": "源代码",
-  "settings_about_text": "开源，MIT 许可证。与 Kick 无关联。",
+  "settings_about_text": "开源，AGPL-3.0 许可证。与 Kick 无关联。",
   "settings_auto_lock": "闲置后锁定",
   "settings_auto_lock_hint": "在这段时间内未使用控制面板后，会再次要求输入密码，保持打开的标签页也一样。刷取会继续进行。",
   "settings_auto_lock_never": "从不",

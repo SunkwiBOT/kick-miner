@@ -70,10 +70,12 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
 FROM scratch AS runner
 
 LABEL org.opencontainers.image.source="https://github.com/SunkwiBOT/kick-miner" \
-      org.opencontainers.image.licenses="MIT" \
+      org.opencontainers.image.licenses="AGPL-3.0-only" \
       org.opencontainers.image.title="Kick Miner"
 
 COPY --from=build /kick-miner /kick-miner
+
+COPY LICENSE THIRD_PARTY_LICENSES.md /licenses/
 
 COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 

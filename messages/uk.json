@@ -1633,7 +1633,7 @@
   "setting_with_mark": "{option} ({optionNote})",
   "settings_about": "Про застосунок",
   "settings_about_repo": "Вихідний код",
-  "settings_about_text": "Відкритий код, ліцензія MIT. Не пов’язано з Kick.",
+  "settings_about_text": "Відкритий код, ліцензія AGPL-3.0. Не пов’язано з Kick.",
   "settings_auto_lock": "Блокувати після бездіяльності",
   "settings_auto_lock_hint": "Знову запитує пароль після цього часу без використання панелі, навіть у вкладці, залишеній відкритою. Фармінг триває.",
   "settings_auto_lock_never": "Ніколи",

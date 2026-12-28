@@ -1,7 +1,7 @@
 # Third-party licences
 
-The project's own code is under the [MIT licence](LICENSE). The dashboard in `ui/` is
-built into the desktop app and the Docker image, and ships the fonts and the icons below.
+The project's own code is under the [AGPL-3.0 licence](LICENSE). The dashboard in `ui/` is
+built into the desktop app and the Docker image, and ships the fonts, the icons and the components below.
 
 ## Inter (font)
 
@@ -27,6 +27,13 @@ built into the desktop app and the Docker image, and ships the fonts and the ico
 - The Lucide icons derived from Feather are also Copyright (c) 2013-present Cole Bemis,
   under the MIT licence, [text below](#mit-license-feather).
 
+## shadcn-svelte (components)
+
+- The components in [miner-kit](https://github.com/SunkwiBOT/miner-kit)'s `ui/src/lib/components/ui` are copied from
+  [shadcn-svelte](https://shadcn-svelte.com), then changed.
+- Copyright (c) 2023 Hunter Johnston, CokaKoala and shadcn. Licence: MIT,
+  [text below](#mit-license-shadcn-svelte).
+
 ## Brand marks
 
 - The Discord and Telegram marks in [miner-kit](https://github.com/SunkwiBOT/miner-kit)'s `ui/src/components/ui/Icon.svelte` and the
@@ -46,8 +53,16 @@ built into the desktop app and the Docker image, and ships the fonts and the ico
 The app logo (`ui/public/logo.svg`, the PNG pictures in `ui/public/`,
 `src-tauri/icons/`, `miner-core/assets/notify-test/logo.png`) and the logos of the
 author's other projects in [miner-kit](https://github.com/SunkwiBOT/miner-kit)'s `ui/src/lib/brands/logos/` (Twitch Alerts,
-Kick Alerts, Tickets, the DropsAlerts channel) are by the author, Sunkwi, and are under the project's MIT licence unless
+Kick Alerts, Tickets, the DropsAlerts channel) are by the author, Sunkwi, and are under the project's licence unless
 stated otherwise.
+
+## Code published under the MIT licence
+
+Kick Miner up to 1.2.0 was published under the MIT licence. Those versions
+stay under it, and their code in this one keeps its notice, [text below](#mit-license-kick-miner-up-to-120).
+
+The Home Assistant integration (`custom_components/`) is also published in
+[its own repository](https://github.com/SunkwiBOT/home-assistant-kick-miner), under the MIT licence.
 
 ## Libraries
 
@@ -182,6 +197,60 @@ airplay, alert-circle, alert-octagon, alert-triangle, aperture, arrow-down-circl
 The MIT License (MIT) (for the icons listed above)
 
 Copyright (c) 2013-present Cole Bemis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### MIT License (shadcn-svelte)
+
+```text
+MIT License
+
+Copyright (c) 2023 Hunter Johnston <https://github.com/huntabyte>
+Copyright (c) 2023 CokaKoala <https://github.com/adriangonz97>
+Copyright (c) 2023 shadcn
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### MIT License (Kick Miner up to 1.2.0)
+
+```text
+MIT License
+
+Copyright (c) 2026 Sunkwi
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

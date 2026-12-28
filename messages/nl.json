@@ -1655,7 +1655,7 @@
   "setting_with_mark": "{option} ({optionNote})",
   "settings_about": "Over",
   "settings_about_repo": "Broncode",
-  "settings_about_text": "Open source, MIT-licentie. Niet gelieerd aan Kick.",
+  "settings_about_text": "Open source, AGPL-3.0-licentie. Niet gelieerd aan Kick.",
   "settings_auto_lock": "Vergrendelen na inactiviteit",
   "settings_auto_lock_hint": "Vraagt opnieuw om het wachtwoord na deze tijd zonder gebruik van het dashboard, ook in een tabblad dat open is gebleven. Het farmen gaat door.",
   "settings_auto_lock_never": "Nooit",

@@ -2,6 +2,11 @@
 
 Every release of Kick Miner, newest first, with the same notes as its GitHub release. After an update, the dashboard's “What's new” window lists the releases after the version the user had before.
 
+## Unreleased
+
+### Changes
+- Kick Miner is now under the AGPL-3.0 licence. The version number at the bottom of the menu opens the source of the version you run.
+
 ## v1.2.0
 
 ### Features

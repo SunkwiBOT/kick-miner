@@ -1704,7 +1704,7 @@
   "setting_with_mark": "{option} ({optionNote})",
   "settings_about": "Despre",
   "settings_about_repo": "Cod sursă",
-  "settings_about_text": "Open source, licență MIT. Neafiliat cu Kick.",
+  "settings_about_text": "Open source, licență AGPL-3.0. Neafiliat cu Kick.",
   "settings_auto_lock": "Blochează după inactivitate",
   "settings_auto_lock_hint": "Cere din nou parola după acest timp fără folosirea panoului, inclusiv într-o filă lăsată deschisă. Colectarea continuă.",
   "settings_auto_lock_never": "Niciodată",

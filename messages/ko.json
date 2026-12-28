@@ -1311,7 +1311,7 @@
   "setting_with_mark": "{option} ({optionNote})",
   "settings_about": "정보",
   "settings_about_repo": "소스 코드",
-  "settings_about_text": "오픈 소스, MIT 라이선스. Kick과 제휴 관계가 없어요.",
+  "settings_about_text": "오픈 소스, AGPL-3.0 라이선스. Kick과 제휴 관계가 없어요.",
   "settings_auto_lock": "비활성 후 잠그기",
   "settings_auto_lock_hint": "이 시간 동안 대시보드를 사용하지 않으면 열어 둔 탭에서도 비밀번호를 다시 물어요. 파밍은 계속돼요.",
   "settings_auto_lock_never": "안 함",

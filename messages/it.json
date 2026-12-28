@@ -1658,7 +1658,7 @@
   "setting_with_mark": "{option} ({optionNote})",
   "settings_about": "Informazioni",
   "settings_about_repo": "Codice sorgente",
-  "settings_about_text": "Open source, licenza MIT. Non affiliato a Kick.",
+  "settings_about_text": "Open source, licenza AGPL-3.0. Non affiliato a Kick.",
   "settings_auto_lock": "Blocca dopo inattività",
   "settings_auto_lock_hint": "Richiede di nuovo la password dopo questo tempo senza usare la dashboard, anche in una scheda rimasta aperta. Il farming continua.",
   "settings_auto_lock_never": "Mai",

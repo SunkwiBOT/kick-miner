@@ -26,7 +26,8 @@ stage_as() {
 }
 
 rm -rf "${target:?}/custom_components"
-git archive HEAD custom_components hacs.json LICENSE | tar -x -C "$target"
+# ! That repository keeps its own licence, which is not the miner's.
+git archive HEAD custom_components hacs.json | tar -x -C "$target"
 
 last="$(newest_tag '*')"
 

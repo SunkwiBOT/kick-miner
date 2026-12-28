@@ -1658,7 +1658,7 @@
   "setting_with_mark": "{option} ({optionNote})",
   "settings_about": "Относно",
   "settings_about_repo": "Изходен код",
-  "settings_about_text": "Отворен код, лиценз MIT. Не е свързано с Kick.",
+  "settings_about_text": "Отворен код, лиценз AGPL-3.0. Не е свързано с Kick.",
   "settings_auto_lock": "Заключване след неактивност",
   "settings_auto_lock_hint": "Пита отново за паролата след толкова време без използване на таблото, включително в оставен отворен раздел. Събирането продължава.",
   "settings_auto_lock_never": "Никога",

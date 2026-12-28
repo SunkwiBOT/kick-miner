@@ -1655,7 +1655,7 @@
   "setting_with_mark": "{option} ({optionNote})",
   "settings_about": "Über",
   "settings_about_repo": "Quellcode",
-  "settings_about_text": "Open Source, MIT-Lizenz. Nicht mit Kick verbunden.",
+  "settings_about_text": "Open Source, AGPL-3.0-Lizenz. Nicht mit Kick verbunden.",
   "settings_auto_lock": "Nach Inaktivität sperren",
   "settings_auto_lock_hint": "Fragt nach dieser Zeit ohne Nutzung des Dashboards erneut nach dem Passwort, auch in einem offen gelassenen Tab. Das Sammeln läuft weiter.",
   "settings_auto_lock_never": "Nie",

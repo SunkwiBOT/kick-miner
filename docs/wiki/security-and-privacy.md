@@ -11,3 +11,11 @@ How your Kick sessions are protected, and what Kick Miner sends where.
 - **A proxy** for every account or one per account, and one for all kick-alerts.com traffic.
 - **Signed in to kick-alerts.com**, the app sends what [Kick Alerts account](kick-alerts-account.md)
   lists, and nothing else about you.
+
+## Source code and licence
+
+Kick Miner is open source, under the [AGPL-3.0](../../LICENSE) licence. The version number at the
+bottom of the menu, and **Source code** in the app settings, open the source of the version you
+run. If you change Kick Miner and let other people use yours, over a network included, offer them
+your source too: set `repository.url` in `package.json` to your own repository before you build, and
+those links open it.

@@ -1338,7 +1338,7 @@
   "setting_with_mark": "{option} ({optionNote})",
   "settings_about": "เกี่ยวกับ",
   "settings_about_repo": "ซอร์สโค้ด",
-  "settings_about_text": "โอเพนซอร์ส สัญญาอนุญาต MIT ไม่มีส่วนเกี่ยวข้องกับ Kick",
+  "settings_about_text": "โอเพนซอร์ส สัญญาอนุญาต AGPL-3.0 ไม่มีส่วนเกี่ยวข้องกับ Kick",
   "settings_auto_lock": "ล็อกเมื่อไม่มีการใช้งาน",
   "settings_auto_lock_hint": "เมื่อไม่ได้ใช้แดชบอร์ดนานเท่านี้ จะขอรหัสผ่านอีกครั้ง แม้ในแท็บที่เปิดค้างไว้ การฟาร์มยังดำเนินต่อไป",
   "settings_auto_lock_never": "ไม่ล็อก",

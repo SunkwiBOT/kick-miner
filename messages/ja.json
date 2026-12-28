@@ -1311,7 +1311,7 @@
   "setting_with_mark": "{option}（{optionNote}）",
   "settings_about": "情報",
   "settings_about_repo": "ソースコード",
-  "settings_about_text": "オープンソース、MIT ライセンス。Kick とは無関係です。",
+  "settings_about_text": "オープンソース、AGPL-3.0 ライセンス。Kick とは無関係です。",
   "settings_auto_lock": "操作がないときにロック",
   "settings_auto_lock_hint": "ダッシュボードをこの時間使わないと、開いたままのタブでも再びパスワードを求めます。獲得は続きます。",
   "settings_auto_lock_never": "しない",

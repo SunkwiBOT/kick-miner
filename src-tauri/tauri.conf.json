@@ -56,6 +56,10 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
+    "resources": {
+      "../LICENSE": "LICENSE",
+      "../THIRD_PARTY_LICENSES.md": "THIRD_PARTY_LICENSES.md"
+    },
     "category": "Utility",
     "shortDescription": "Farm Kick Drops, channel points and level XP on as many accounts as you want",
     "longDescription": "Watches Kick streams without video for you, on as many accounts as you want: farms timed Drops, channel points, level XP and daily rewards, with priorities per category and per channel, auto-claim, Discord and Telegram notifications. No browser needed.",

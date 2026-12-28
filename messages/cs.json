@@ -1722,7 +1722,7 @@
   "setting_with_mark": "{option} ({optionNote})",
   "settings_about": "O aplikaci",
   "settings_about_repo": "Zdrojový kód",
-  "settings_about_text": "Open source, licence MIT. Není spojeno s Kickem.",
+  "settings_about_text": "Open source, licence AGPL-3.0. Není spojeno s Kickem.",
   "settings_auto_lock": "Zamknout po nečinnosti",
   "settings_auto_lock_hint": "Po této době bez používání ovládacího panelu znovu požádá o heslo, i na kartě, která zůstala otevřená. Farmění pokračuje.",
   "settings_auto_lock_never": "Nikdy",

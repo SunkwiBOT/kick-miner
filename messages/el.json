@@ -1658,7 +1658,7 @@
   "setting_with_mark": "{option} ({optionNote})",
   "settings_about": "Σχετικά",
   "settings_about_repo": "Πηγαίος κώδικας",
-  "settings_about_text": "Ανοιχτού κώδικα, άδεια MIT. Δεν σχετίζεται με το Kick.",
+  "settings_about_text": "Ανοιχτού κώδικα, άδεια AGPL-3.0. Δεν σχετίζεται με το Kick.",
   "settings_auto_lock": "Κλείδωμα μετά από αδράνεια",
   "settings_auto_lock_hint": "Ζητά ξανά τον κωδικό μετά από τόσο χρόνο χωρίς χρήση του πίνακα, ακόμη και σε καρτέλα που έμεινε ανοιχτή. Το μάζεμα συνεχίζεται.",
   "settings_auto_lock_never": "Ποτέ",

@@ -3,7 +3,7 @@ import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "vite";
 import { paraglideVitePlugin } from "@inlang/paraglide-js";
 import { uiOverlay } from "miner-kit/ui/overlay.js";
-import { buildVersion } from "miner-kit/ui/build-version.mjs";
+import { buildDefines } from "miner-kit/ui/build-version.mjs";
 import { offlinePage } from "miner-kit/ui/offline-page.mjs";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -11,6 +11,8 @@ import { fileURLToPath } from "node:url";
 
 const devHost = process.env.TAURI_DEV_HOST;
 const repoRoot = fileURLToPath(new URL(".", import.meta.url));
+// ! The core's own (`miner-core/src/lib.rs`), which an image's dashboard stage does not hold.
+const UNRELEASED_VERSION = "0.0.0";
 // ! The app's storage keys, as `storage.constants.ts` builds them from `BINARY_NAME`, the package's name.
 const STORAGE_PREFIX = `${JSON.parse(readFileSync(join(repoRoot, "package.json"), "utf8")).name}.`;
 
@@ -71,9 +73,7 @@ export default defineConfig(({ mode }) => ({
   // resolve there; `vite preview` has no `<base>`, so `deepLinkAssets` above finds them by
   // retrying shorter paths instead.
   base: mode === "demo" ? "/kick-miner/demo/" : "./",
-  define: {
-    __APP_VERSION__: JSON.stringify(buildVersion(repoRoot, mode)),
-  },
+  define: buildDefines(repoRoot, mode, UNRELEASED_VERSION),
   plugins: [
     paraglideVitePlugin({
       project: fileURLToPath(new URL("./project.inlang", import.meta.url)),

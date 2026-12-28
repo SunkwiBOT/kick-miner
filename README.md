@@ -15,7 +15,7 @@
   <a href="#download"><img src="https://img.shields.io/badge/platform-Linux%20%7C%20Windows%20%7C%20macOS-53fc18" alt="Platforms: Linux, Windows, macOS"></a>
   <a href="https://github.com/users/SunkwiBOT/packages/container/package/kick-miner"><img src="https://img.shields.io/badge/docker-amd64%20%7C%20arm64-53fc18?logo=docker&logoColor=white" alt="Docker image for amd64 and arm64"></a>
   <a href="#home-assistant"><img src="https://img.shields.io/badge/Home%20Assistant-app-53fc18?logo=homeassistant&logoColor=white" alt="Home Assistant app"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-53fc18" alt="MIT license"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-53fc18" alt="AGPL-3.0 license"></a>
 </p>
 
 <p align="center">
@@ -179,4 +179,4 @@ HTTPS behind a reverse proxy and single sign-on: [Docker](docs/wiki/docker.md).
 
 By the team behind [**Twitch Alerts 🔔**](https://ttv-alerts.com) and
 [**Kick Alerts 🔔**](https://kick-alerts.com), the Discord bots that announce live streams and
-Drops campaigns. [MIT](LICENSE).
+Drops campaigns. [AGPL-3.0](LICENSE).

@@ -1533,7 +1533,7 @@
   "setting_with_mark": "{option} ({optionNote})",
   "settings_about": "Om",
   "settings_about_repo": "Kildekode",
-  "settings_about_text": "Open source, MIT-licens. Ikke tilknyttet Kick.",
+  "settings_about_text": "Open source, AGPL-3.0-licens. Ikke tilknyttet Kick.",
   "settings_auto_lock": "Lås efter inaktivitet",
   "settings_auto_lock_hint": "Beder om adgangskoden igen efter så lang tid uden brug af dashboardet, også i en fane, der står åben. Farming fortsætter.",
   "settings_auto_lock_never": "Aldrig",

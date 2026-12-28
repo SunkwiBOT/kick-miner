@@ -1658,7 +1658,7 @@
   "setting_with_mark": "{option} ({optionNote})",
   "settings_about": "Acerca de",
   "settings_about_repo": "Código fuente",
-  "settings_about_text": "Código abierto, licencia MIT. Sin afiliación con Kick.",
+  "settings_about_text": "Código abierto, licencia AGPL-3.0. Sin afiliación con Kick.",
   "settings_auto_lock": "Bloquear tras inactividad",
   "settings_auto_lock_hint": "Vuelve a pedir la contraseña tras este tiempo sin usar el panel, también en una pestaña que quedó abierta. Se sigue farmeando.",
   "settings_auto_lock_never": "Nunca",

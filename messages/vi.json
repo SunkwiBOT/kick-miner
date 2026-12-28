@@ -1311,7 +1311,7 @@
   "setting_with_mark": "{option} ({optionNote})",
   "settings_about": "Giới thiệu",
   "settings_about_repo": "Mã nguồn",
-  "settings_about_text": "Mã nguồn mở, giấy phép MIT. Không liên kết với Kick.",
+  "settings_about_text": "Mã nguồn mở, giấy phép AGPL-3.0. Không liên kết với Kick.",
   "settings_auto_lock": "Khóa khi không hoạt động",
   "settings_auto_lock_hint": "Hỏi lại mật khẩu khi bạn không dùng bảng điều khiển trong khoảng thời gian này, kể cả khi tab vẫn để mở. Việc farm vẫn tiếp tục.",
   "settings_auto_lock_never": "Không bao giờ",

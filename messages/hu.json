@@ -1311,7 +1311,7 @@
   "setting_with_mark": "{option} ({optionNote})",
   "settings_about": "Névjegy",
   "settings_about_repo": "Forráskód",
-  "settings_about_text": "Nyílt forráskódú, MIT-licenc. Nem áll kapcsolatban a Kickkel.",
+  "settings_about_text": "Nyílt forráskódú, AGPL-3.0-licenc. Nem áll kapcsolatban a Kickkel.",
   "settings_auto_lock": "Zárolás inaktivitás után",
   "settings_auto_lock_hint": "Ennyi idő után, ha nem használod az irányítópultot, újra kéri a jelszót, a nyitva hagyott lapon is. A gyűjtés folytatódik.",
   "settings_auto_lock_never": "Soha",

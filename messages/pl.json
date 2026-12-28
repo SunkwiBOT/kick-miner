@@ -1589,7 +1589,7 @@
   "setting_with_mark": "{option} ({optionNote})",
   "settings_about": "O programie",
   "settings_about_repo": "Kod źródłowy",
-  "settings_about_text": "Open source, licencja MIT. Niezwiązany z Kickiem.",
+  "settings_about_text": "Open source, licencja AGPL-3.0. Niezwiązany z Kickiem.",
   "settings_auto_lock": "Blokuj po bezczynności",
   "settings_auto_lock_hint": "Ponownie prosi o hasło po tym czasie bez korzystania z panelu, także w karcie pozostawionej otwartej. Farmienie trwa dalej.",
   "settings_auto_lock_never": "Nigdy",

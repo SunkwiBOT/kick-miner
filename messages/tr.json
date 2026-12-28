@@ -1311,7 +1311,7 @@
   "setting_with_mark": "{option} ({optionNote})",
   "settings_about": "Hakkında",
   "settings_about_repo": "Kaynak kodu",
-  "settings_about_text": "Açık kaynak, MIT lisansı. Kick ile bağlantılı değildir.",
+  "settings_about_text": "Açık kaynak, AGPL-3.0 lisansı. Kick ile bağlantılı değildir.",
   "settings_auto_lock": "Hareketsizlikten sonra kilitle",
   "settings_auto_lock_hint": "Panel bu süre boyunca kullanılmazsa, açık bırakılan sekmede de şifreyi yeniden sorar. Toplama devam eder.",
   "settings_auto_lock_never": "Asla",

@@ -1658,7 +1658,7 @@
   "setting_with_mark": "{option} ({optionNote})",
   "settings_about": "À propos",
   "settings_about_repo": "Code source",
-  "settings_about_text": "Open source, licence MIT. Non affilié à Kick.",
+  "settings_about_text": "Open source, licence AGPL-3.0. Non affilié à Kick.",
   "settings_auto_lock": "Verrouiller après inactivité",
   "settings_auto_lock_hint": "Redemande le mot de passe après ce délai sans utiliser le tableau de bord, même dans un onglet resté ouvert. Le farm continue.",
   "settings_auto_lock_never": "Jamais",

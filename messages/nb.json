@@ -1533,7 +1533,7 @@
   "setting_with_mark": "{option} ({optionNote})",
   "settings_about": "Om",
   "settings_about_repo": "Kildekode",
-  "settings_about_text": "Åpen kildekode, MIT-lisens. Ikke tilknyttet Kick.",
+  "settings_about_text": "Åpen kildekode, AGPL-3.0-lisens. Ikke tilknyttet Kick.",
   "settings_auto_lock": "Lås etter inaktivitet",
   "settings_auto_lock_hint": "Ber om passordet igjen etter så lang tid uten bruk av dashbordet, også i en fane som står åpen. Innsamlingen fortsetter.",
   "settings_auto_lock_never": "Aldri",

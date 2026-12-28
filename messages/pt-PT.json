@@ -1658,7 +1658,7 @@
   "setting_with_mark": "{option} ({optionNote})",
   "settings_about": "Acerca de",
   "settings_about_repo": "Código-fonte",
-  "settings_about_text": "Código aberto, licença MIT. Sem afiliação com a Kick.",
+  "settings_about_text": "Código aberto, licença AGPL-3.0. Sem afiliação com a Kick.",
   "settings_auto_lock": "Bloquear após inatividade",
   "settings_auto_lock_hint": "Volta a pedir a palavra-passe após este tempo sem utilizar o painel, mesmo num separador deixado aberto. A farma continua.",
   "settings_auto_lock_never": "Nunca",

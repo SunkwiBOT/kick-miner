@@ -1311,7 +1311,7 @@
   "setting_with_mark": "{option}（{optionNote}）",
   "settings_about": "關於",
   "settings_about_repo": "原始碼",
-  "settings_about_text": "開放原始碼，MIT 授權。與 Kick 無關聯。",
+  "settings_about_text": "開放原始碼，AGPL-3.0 授權。與 Kick 無關聯。",
   "settings_auto_lock": "閒置後鎖定",
   "settings_auto_lock_hint": "超過這段時間未使用儀表板後，會再次要求輸入密碼，未關閉的分頁也一樣。領取會繼續進行。",
   "settings_auto_lock_never": "永不",

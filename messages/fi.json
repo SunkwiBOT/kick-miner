@@ -1620,7 +1620,7 @@
   "setting_with_mark": "{option} ({optionNote})",
   "settings_about": "Tietoja",
   "settings_about_repo": "Lähdekoodi",
-  "settings_about_text": "Avoin lähdekoodi, MIT-lisenssi. Ei yhteydessä Kickiin.",
+  "settings_about_text": "Avoin lähdekoodi, AGPL-3.0-lisenssi. Ei yhteydessä Kickiin.",
   "settings_auto_lock": "Lukitse käyttämättömyyden jälkeen",
   "settings_auto_lock_hint": "Kysyy salasanaa uudelleen, kun hallintapaneelia ei ole käytetty näin pitkään, myös auki jätetyssä välilehdessä. Keräys jatkuu.",
   "settings_auto_lock_never": "Ei koskaan",

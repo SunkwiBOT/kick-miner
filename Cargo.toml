@@ -8,7 +8,7 @@ members = ["miner-core", "miner-server", "src-tauri", "node_modules/miner-kit"]
 version = "0.0.0"
 edition = "2021"
 rust-version = "1.95"
-license = "MIT"
+license = "AGPL-3.0-only"
 repository = "https://github.com/SunkwiBOT/kick-miner"
 
 [workspace.dependencies]

@@ -1633,7 +1633,7 @@
   "setting_with_mark": "{option} ({optionNote})",
   "settings_about": "О программе",
   "settings_about_repo": "Исходный код",
-  "settings_about_text": "Открытый исходный код, лицензия MIT. Не связано с Kick.",
+  "settings_about_text": "Открытый исходный код, лицензия AGPL-3.0. Не связано с Kick.",
   "settings_auto_lock": "Блокировать после бездействия",
   "settings_auto_lock_hint": "Снова запрашивает пароль после этого времени без использования панели, даже во вкладке, оставленной открытой. Фарм продолжается.",
   "settings_auto_lock_never": "Никогда",
