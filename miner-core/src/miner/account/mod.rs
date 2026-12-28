@@ -316,6 +316,7 @@ struct AccountMiner<T> {
     // ! In follow order.
     followed: Vec<String>,
     followed_at: Option<tokio::time::Instant>,
+    follows_retry: ReadRetry,
     followed_live: Vec<Channel>,
     followed_live_at: Option<tokio::time::Instant>,
     // ! By streamer login, as stored: read once at start, written when one is reached.
@@ -523,6 +524,7 @@ impl<T: KickApi> AccountMiner<T> {
             gamification_at: None,
             followed: Vec::new(),
             followed_at: None,
+            follows_retry: ReadRetry::default(),
             followed_live: Vec::new(),
             followed_live_at: None,
             milestones_reached,
@@ -990,9 +992,13 @@ impl<T: KickApi> AccountMiner<T> {
             }
         }
 
-        for code in [self.progress_retry.problem(), self.channels_retry.problem()]
-            .into_iter()
-            .flatten()
+        for code in [
+            self.progress_retry.problem(),
+            self.channels_retry.problem(),
+            self.follows_retry.problem(),
+        ]
+        .into_iter()
+        .flatten()
         {
             self.set_problem(code);
         }

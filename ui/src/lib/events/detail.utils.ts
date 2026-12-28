@@ -27,6 +27,7 @@ const STOP_REASONS: Record<StopReason, StopTextType> = {
   [StopReason.LEFT_LIVE_CHANNELS]: () => t.ev_stop_left_live_channels(),
   [StopReason.NOTHING_TO_WATCH]: () => t.ev_stop_nothing_to_watch(),
   [StopReason.LISTED_LIVE]: (next, named) => t.ev_stop_listed_live({ next: named(next) }),
+  [StopReason.FOLLOWED_LIVE]: (next, named) => t.ev_stop_followed_live({ next: named(next) }),
   [StopReason.COMES_FIRST]: (next, named) => t.ev_stop_comes_first({ next: named(next) }),
   [StopReason.LEFT_ORDER]: () => t.ev_stop_left_order(),
   [StopReason.SET_ASIDE]: () => t.ev_stop_set_aside(),

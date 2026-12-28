@@ -75,6 +75,8 @@ pub fn dedup_category_entries(entries: &mut Vec<CategoryEntry>) {
 pub struct DropsSettings {
     pub auto_claim: bool,
     pub streamers_first: bool,
+    // ! « For a Drop, prefer a channel the account follows »: after the listed ones, before the others.
+    pub followed_first: bool,
 }
 
 impl Default for DropsSettings {
@@ -82,6 +84,7 @@ impl Default for DropsSettings {
         Self {
             auto_claim: true,
             streamers_first: true,
+            followed_first: false,
         }
     }
 }

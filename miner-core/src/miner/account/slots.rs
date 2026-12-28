@@ -1,6 +1,23 @@
 use super::*;
 
 impl<T: KickApi> AccountMiner<T> {
+    // ! A channel turned off in the list is not a followed one either.
+    fn followed_logins(&self) -> impl Iterator<Item = &str> {
+        let off: HashSet<&str> = self
+            .settings
+            .channel_points
+            .streamers
+            .iter()
+            .filter(|streamer| !streamer.enabled)
+            .map(|streamer| streamer.login.as_str())
+            .collect();
+
+        self.followed
+            .iter()
+            .map(String::as_str)
+            .filter(move |login| !off.contains(login))
+    }
+
     pub(super) async fn apply_plan(&mut self, now: Timestamp) {
         if !self.effectively_mining() {
             return;
@@ -88,7 +105,8 @@ impl<T: KickApi> AccountMiner<T> {
 
         let mut plan = scheduler::plan(
             &scheduler::FarmInput::new(&self.settings, self.context.spread_rank)
-                .with_own_channel(&self.own_channel),
+                .with_own_channel(&self.own_channel)
+                .with_followed(self.followed_logins()),
             self.campaigns.values(),
             &aside,
             &live_by_campaign,
@@ -369,6 +387,10 @@ impl<T: KickApi> AccountMiner<T> {
                     (Some(scheduler::ChannelSwitch::Listed), _) => Stop {
                         next: Some(next.display_name.clone()),
                         ..Stop::new(StopReason::ListedLive)
+                    },
+                    (Some(scheduler::ChannelSwitch::Followed), _) => Stop {
+                        next: Some(next.display_name.clone()),
+                        ..Stop::new(StopReason::FollowedLive)
                     },
                     (_, Some(read)) if !read.live => Stop::new(StopReason::StreamEnded),
                     (_, Some(read)) if !slot.matches_broadcast(read) => {

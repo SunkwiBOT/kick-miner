@@ -255,6 +255,7 @@ pub enum StopReason {
     LeftLiveChannels,
     NothingToWatch,
     ListedLive,
+    FollowedLive,
     ComesFirst,
     LeftOrder,
     SetAside,
@@ -278,6 +279,7 @@ impl StopReason {
                 "Kick shows it live but gives nothing to watch: tried again later".to_owned()
             }
             Self::ListedLive => format!("{next} of the channel list is live"),
+            Self::FollowedLive => format!("{next}, which the account follows, is live"),
             Self::ComesFirst => format!("{next} comes first"),
             Self::LeftOrder => {
                 "the campaign left the farming order: done, ignored or out of time".to_owned()
@@ -305,6 +307,7 @@ impl StopReason {
             Self::LeftLiveChannels => "ev_stop_left_live_channels",
             Self::NothingToWatch => "ev_stop_nothing_to_watch",
             Self::ListedLive => "ev_stop_listed_live",
+            Self::FollowedLive => "ev_stop_followed_live",
             Self::ComesFirst => "ev_stop_comes_first",
             Self::LeftOrder => "ev_stop_left_order",
             Self::SetAside => "ev_stop_set_aside",

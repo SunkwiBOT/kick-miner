@@ -174,6 +174,7 @@ export const defaultAccountSettings = ({
   drops: {
     auto_claim: autoClaim,
     streamers_first: false,
+    followed_first: false,
   },
   channel_points: {
     enabled: points,

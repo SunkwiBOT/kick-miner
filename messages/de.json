@@ -153,6 +153,7 @@
   "badge_hint_paused": "Schaut nichts",
   "badge_hint_quest_not_minable": "Kick nennt keine Kategorie und keinen Kanal, die Kick Miner dafür schauen kann",
   "badge_hint_queue_mining": "Kampagne, die gerade geschaut wird",
+  "queue_followed_channel_hint": "Sie wird auf einem Kanal geschaut, dem das Konto folgt. Er kommt vor den anderen, die die Belohnung geben.",
   "badge_hint_ready": "Verdient. Muss nur noch abgeholt werden.",
   "badge_hint_reason_ordered": "Von Hand in die Sammelreihenfolge gesetzt",
   "badge_hint_sub_only": "Erfordert, dass Sie während der Kampagne auf einem Kanal der Kategorie ein Abo abschließen oder verschenken. Ein laufendes Abo oder eine Verlängerung zählt nicht. Sobald Kick es zählt, sammelt Kick Miner die Zuschauzeit.",
@@ -582,6 +583,8 @@
   "drops_skip_hint": "Überspringt eine Kampagne, wenn nicht mehr genug Zeit bleibt, um sie abzuschließen.",
   "drops_streamers_first": "Drops auf meinen Kanälen für Kanalpunkte schauen",
   "drops_streamers_first_hint": "Für eine Kampagne kommt ein Kanal, den Sie für Kanalpunkte hinzugefügt haben und der ihre Kategorie streamt, vor einem anderen: Derselbe Kanal bringt den Drop voran und verdient seine Kanalpunkte.",
+  "drops_followed_first": "Für Drops einen Kanal bevorzugen, dem das Konto folgt",
+  "drops_followed_first_hint": "Unter den Kanälen, die die Belohnung geben, kommt einer, dem das Konto folgt, vor den anderen. Ihre eigenen Kanäle bleiben zuerst, wenn die Option darüber aktiviert ist. Gesucht wird er unter den meistgesehenen Kanälen der Kampagne.",
   "streamer_predictions_timing": "Zeitpunkt der Wette",
   "bet_timing_at_open": "Sobald die Abstimmung öffnet",
   "bet_timing_at_open_hint": "Wettet, sobald die Abstimmung öffnet. Die Strategien haben dann wenig Daten. „{smart}“ und „{table}“ warten zuerst auf ihre Mindestzahl an Wettenden.",
@@ -891,6 +894,7 @@
   "ev_stop_left_live_channels": "der Stream gehört nicht mehr zu den Live-Kanälen der Kampagne",
   "ev_stop_nothing_to_watch": "Kick zeigt ihn als live an, liefert aber nichts zum Ansehen: neuer Versuch später",
   "ev_stop_listed_live": "{next} aus der Kanalliste ist live",
+  "ev_stop_followed_live": "{next}, dem das Konto folgt, ist live",
   "ev_stop_comes_first": "{next} hat Vorrang",
   "ev_stop_left_order": "die Kampagne hat die Sammelreihenfolge verlassen: fertig, ignoriert oder abgelaufen",
   "ev_stop_set_aside": "Kick schreibt sie nicht gut: zurückgestellt bis zum nächsten Versuch",
@@ -2313,6 +2317,16 @@
       }
     }
   ],
+  "overview_free_paused": [
+    {
+      "declarations": ["input count", "input formattedCount", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Ein Platz ist frei, weil die übrigen Live-Kanäle Ihrer Liste pausiert sind. Fügen Sie weitere hinzu.",
+        "countPlural=*": "{formattedCount} Plätze sind frei, weil die übrigen Live-Kanäle Ihrer Liste pausiert sind. Fügen Sie weitere hinzu."
+      }
+    }
+  ],
   "overview_free_title": [
     {
       "declarations": ["input count", "input formattedCount", "local countPlural = count: plural"],
@@ -2324,19 +2338,23 @@
     }
   ],
   "overview_idle_all": "Derzeit nichts zu schauen. Keine Drops-Kampagne hat einen Live-Kanal, und kein Kanal Ihrer Liste ist live.",
+  "overview_idle_all_paused": "Derzeit nichts zu schauen. Keine Drops-Kampagne hat einen Live-Kanal, und die übrigen Live-Kanäle Ihrer Liste sind pausiert.",
   "overview_reading": "Dieses Konto wird gerade auf Kick gelesen.",
   "overview_unread": "Auf Kick konnte nichts gelesen werden.",
   "overview_idle_unread": "Auf Kick konnte nichts gelesen werden. Die Kampagnen und die Livekanäle dieses Kontos erscheinen hier, sobald Kick antwortet.",
   "overview_idle_drops": "Derzeit nichts zu schauen. Keine Drops-Kampagne hat einen Live-Kanal.",
   "overview_idle_list_empty": "Nichts zu schauen. Ihre Kanalliste ist leer.",
   "overview_idle_list_offline": "Derzeit nichts zu schauen. Kein Kanal Ihrer Liste ist live.",
+  "overview_idle_list_paused": "Derzeit nichts zu schauen. Die übrigen Live-Kanäle Ihrer Liste sind pausiert.",
   "overview_points_none_empty": "Kein Kanal für Kanalpunkte: Ihre Kanalliste ist leer.",
   "overview_points_none_offline": "Derzeit kein Kanal für Kanalpunkte: Kein Kanal Ihrer Liste ist live.",
+  "overview_points_none_paused": "Derzeit kein Kanal für Kanalpunkte: Die übrigen Live-Kanäle Ihrer Liste sind pausiert.",
   "overview_manage_order": "Reihenfolge verwalten",
   "overview_more_info": "Mehr erfahren",
   "overview_next": "Danach",
   "overview_next_empty_drops": "Für dieses Konto steht keine andere Drops-Kampagne an.",
   "overview_next_empty_points": "Kein anderer Kanal Ihrer Liste ist live.",
+  "overview_next_empty_paused": "Die übrigen Live-Kanäle Ihrer Liste sind pausiert.",
   "overview_now": "Jetzt",
   "overview_now_drop_earns": [
     {
@@ -2350,6 +2368,7 @@
   ],
   "overview_now_no_campaign": "Derzeit hat keine Drops-Kampagne einen Live-Kanal.",
   "overview_now_no_channel": "Keine Drops-Kampagne hat einen Live-Kanal, und kein Kanal Ihrer Liste ist live.",
+  "overview_now_no_channel_paused": "Keine Drops-Kampagne hat einen Live-Kanal, und die übrigen Live-Kanäle Ihrer Liste sind pausiert.",
   "overview_now_stopped": "Derzeit wird kein Kanal geschaut.",
   "overview_now_taken": [
     {

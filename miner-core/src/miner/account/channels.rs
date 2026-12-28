@@ -370,12 +370,19 @@ impl<T: KickApi> AccountMiner<T> {
         live
     }
 
-    // ! The follow list serves only the followed channels watched while no
-    // listed streamer fills a points slot, when that option is on.
+    // ! The follow list serves the channel a campaign is watched on, and the followed channels
+    // watched while no listed streamer fills a points slot, each when its option is on.
     pub(super) async fn refresh_follows(&mut self, now: tokio::time::Instant) {
-        if !self.follows_fallback() {
+        let for_drops = self.settings.drops.followed_first && self.settings.farms_campaigns();
+        let fallback = self.follows_fallback();
+
+        if !fallback {
             self.followed_live.clear();
             self.followed_live_at = None;
+        }
+
+        if !for_drops && !fallback {
+            self.follows_retry.forget();
 
             return;
         }
@@ -384,23 +391,38 @@ impl<T: KickApi> AccountMiner<T> {
             .followed_at
             .is_none_or(|at| now.duration_since(at) >= FOLLOWS_INTERVAL)
         {
+            if !self.follows_retry.due(now) {
+                return;
+            }
+
             match self.client.followed_channels(FOLLOWS_MAX).await {
                 Ok(read) => {
                     self.followed = read.channels.into_iter().map(|c| c.slug).collect();
                     self.followed_at = Some(now);
                     self.followed_live_at = None;
+                    self.follows_retry.succeeded(now);
                 }
                 Err(error) => {
-                    self.handle_error(error).await;
+                    let problem = retried(&error).filter(|_| fallback);
+
+                    self.follows_retry.failed(now, FOLLOWS_INTERVAL, problem);
+
+                    // ! A Drop is watched all the same, on another channel.
+                    if fallback || error == Error::Unauthorized {
+                        self.handle_error(error).await;
+                    } else {
+                        tracing::info!(account = %self.login, %error, "the followed channels could not be read");
+                    }
 
                     return;
                 }
             }
         }
 
-        if self
-            .followed_live_at
-            .is_none_or(|at| now.duration_since(at) >= FOLLOWED_LIVE_INTERVAL)
+        if fallback
+            && self
+                .followed_live_at
+                .is_none_or(|at| now.duration_since(at) >= FOLLOWED_LIVE_INTERVAL)
         {
             self.refresh_followed_live(now).await;
         }

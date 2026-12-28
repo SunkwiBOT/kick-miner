@@ -47,6 +47,7 @@ strict_input!(FarmSettingsInput => FarmSettings {
 strict_input!(DropsSettingsInput => DropsSettings {
     auto_claim: bool,
     streamers_first: bool,
+    followed_first: bool,
 });
 
 strict_input!(ExclusionSidesInput => ExclusionSides {

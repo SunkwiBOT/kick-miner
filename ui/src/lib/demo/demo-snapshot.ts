@@ -159,6 +159,9 @@ const queueFor = (account: DemoAccountType): QueueItemType[] => {
         name: campaign.name,
         category: campaign.category,
         reason: index === 0 ? QueueReason.PRIORITY_CATEGORIES : QueueReason.LINKED,
+        followed_channel:
+          (account.settings.drops.followed_first && current?.campaign.id === campaign.id) ||
+          undefined,
         live_channels: campaign.live_channels.length,
         remaining_minutes: remainingMinutes,
         ends_at: campaign.ends_at,

@@ -113,6 +113,7 @@
   "badge_hint_paused": "Hiçbir şey izlemiyor",
   "badge_hint_quest_not_minable": "Kick bunun için Kick Miner'ın izleyebileceği bir kategori ya da kanal belirtmiyor",
   "badge_hint_queue_mining": "Şu anda izlenen kampanya",
+  "queue_followed_channel_hint": "Hesabın takip ettiği bir kanalda izleniyor. Bu kanal, ödülü veren diğer kanallardan önce seçildi.",
   "badge_hint_ready": "Kazanıldı. Yalnızca alınması gerekiyor.",
   "badge_hint_reason_ordered": "Toplama sırasına elle yerleştirildi",
   "badge_hint_sub_only": "Kampanya sırasında kategorideki bir kanala abone olmanızı ya da abonelik hediye etmenizi gerektirir. Devam eden bir abonelik ya da yenileme sayılmaz. Kick bunu saydığı anda Kick Miner izleme süresini toplar.",
@@ -429,6 +430,8 @@
   "drops_skip_hint": "Bitirmek için yeterli süre kalmadığında kampanyayı yok sayar.",
   "drops_streamers_first": "Drops'u Kanal Puanı kanallarımda izle",
   "drops_streamers_first_hint": "Bir kampanya için, Kanal Puanı için eklediğiniz ve onun kategorisini yayınlayan bir kanal diğerlerinden önce gelir: aynı kanal hem Drop'u ilerletir hem de Kanal Puanlarını kazandırır.",
+  "drops_followed_first": "Drops için hesabın takip ettiği bir kanalı tercih et",
+  "drops_followed_first_hint": "Ödülü veren kanallar arasında hesabın takip ettiği kanal diğerlerinden önce gelir. Yukarıdaki seçenek açıkken kendi kanallarınız yine ilk sıradadır. Kampanyanın en çok izlenen kanalları arasında aranır.",
   "streamer_predictions_timing": "Bahis zamanı",
   "bet_timing_at_open": "Oylama açılır açılmaz",
   "bet_timing_at_open_hint": "Oylama açılır açılmaz bahis yapar. Stratejilerin o anda az verisi olur. “{smart}” ve “{table}” önce kendi minimum bahisçi sayısına ulaşılmasını bekler.",
@@ -616,6 +619,7 @@
   "ev_stop_left_live_channels": "yayın artık kampanyanın canlı kanalları arasında değil",
   "ev_stop_nothing_to_watch": "Kick canlı gösteriyor ama izlenecek bir şey yok: daha sonra yeniden denenecek",
   "ev_stop_listed_live": "kanal listesindeki {next} canlı yayında",
+  "ev_stop_followed_live": "hesabın takip ettiği {next} canlı yayında",
   "ev_stop_comes_first": "önce {next} geliyor",
   "ev_stop_left_order": "kampanya toplama sırasından çıktı: bitti, yok sayıldı veya süresi doldu",
   "ev_stop_set_aside": "Kick bunu saymıyor: yeniden denenene kadar kenara alındı",
@@ -1946,6 +1950,16 @@
       }
     }
   ],
+  "overview_free_paused": [
+    {
+      "declarations": ["input count", "input formattedCount", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Listenizde kalan canlı kanallar duraklatıldığı için bir yer boş. Daha fazla ekleyin.",
+        "countPlural=*": "Listenizde kalan canlı kanallar duraklatıldığı için {formattedCount} yer boş. Daha fazla ekleyin."
+      }
+    }
+  ],
   "overview_free_title": [
     {
       "declarations": ["input count", "input formattedCount", "local countPlural = count: plural"],
@@ -1957,19 +1971,23 @@
     }
   ],
   "overview_idle_all": "Şimdilik izlenecek bir şey yok. Hiçbir Drops kampanyasının canlı kanalı yok ve listenizdeki hiçbir kanal canlı değil.",
+  "overview_idle_all_paused": "Şimdilik izlenecek bir şey yok. Hiçbir Drops kampanyasının canlı kanalı yok ve listenizde kalan canlı kanallar duraklatıldı.",
   "overview_reading": "Bu hesap Kick’te okunuyor.",
   "overview_unread": "Kick’te hiçbir şey okunamadı.",
   "overview_idle_unread": "Kick’te hiçbir şey okunamadı. Kick yanıt verir vermez bu hesabın kampanyaları ve canlı kanalları burada görünecek.",
   "overview_idle_drops": "Şimdilik izlenecek bir şey yok. Hiçbir Drops kampanyasının canlı kanalı yok.",
   "overview_idle_list_empty": "İzlenecek bir şey yok. Kanal listeniz boş.",
   "overview_idle_list_offline": "Şimdilik izlenecek bir şey yok. Listenizdeki hiçbir kanal canlı değil.",
+  "overview_idle_list_paused": "Şimdilik izlenecek bir şey yok. Listenizde kalan canlı kanallar duraklatıldı.",
   "overview_points_none_empty": "Kanal Puanı için kanal yok: kanal listeniz boş.",
   "overview_points_none_offline": "Şimdilik Kanal Puanı için kanal yok: listenizdeki hiçbir kanal canlı değil.",
+  "overview_points_none_paused": "Şimdilik Kanal Puanı için kanal yok: listenizde kalan canlı kanallar duraklatıldı.",
   "overview_manage_order": "Sırayı yönet",
   "overview_more_info": "Daha fazla bilgi",
   "overview_next": "Sonra",
   "overview_next_empty_drops": "Bu hesap için sırada başka Drops kampanyası yok.",
   "overview_next_empty_points": "Listenizdeki başka hiçbir kanal canlı değil.",
+  "overview_next_empty_paused": "Listenizde kalan canlı kanallar duraklatıldı.",
   "overview_now": "Şimdi",
   "overview_now_drop_earns": [
     {
@@ -1983,6 +2001,7 @@
   ],
   "overview_now_no_campaign": "Şu anda hiçbir Drops kampanyasının canlı kanalı yok.",
   "overview_now_no_channel": "Hiçbir Drops kampanyasının canlı kanalı yok ve listenizdeki hiçbir kanal canlı değil.",
+  "overview_now_no_channel_paused": "Hiçbir Drops kampanyasının canlı kanalı yok ve listenizde kalan canlı kanallar duraklatıldı.",
   "overview_now_stopped": "Şu anda hiçbir kanal izlenmiyor.",
   "overview_now_taken": [
     {

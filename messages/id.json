@@ -113,6 +113,7 @@
   "badge_hint_paused": "Tidak menonton apa pun",
   "badge_hint_quest_not_minable": "Kick tidak menyebutkan kategori atau channel yang bisa ditonton Kick Miner untuk ini",
   "badge_hint_queue_mining": "Kampanye yang sedang ditonton",
+  "queue_followed_channel_hint": "Kampanye ini ditonton di channel yang diikuti akun, dipilih sebelum channel lain yang memberi hadiah.",
   "badge_hint_ready": "Didapat. Tinggal diklaim.",
   "badge_hint_reason_ordered": "Ditempatkan manual di urutan farming",
   "badge_hint_sub_only": "Mengharuskan Anda berlangganan atau menghadiahkan langganan selama kampanye, di channel dalam kategori tersebut. Langganan yang sedang berjalan atau perpanjangan tidak dihitung. Begitu Kick menghitungnya, Kick Miner nge-farm waktu tontonnya.",
@@ -429,6 +430,8 @@
   "drops_skip_hint": "Melewati kampanye jika waktu yang tersisa tidak cukup untuk menyelesaikannya.",
   "drops_streamers_first": "Tonton Drops di channel poin channel saya",
   "drops_streamers_first_hint": "Untuk kampanye, channel yang Anda tambahkan untuk poin channel dan menyiarkan kategorinya didahulukan dari channel lain: channel yang sama memajukan Drop dan menghasilkan poin channel-nya.",
+  "drops_followed_first": "Untuk Drops, utamakan channel yang diikuti akun",
+  "drops_followed_first_hint": "Di antara channel yang memberi hadiah, channel yang diikuti akun didahulukan. Channel Anda sendiri tetap yang pertama jika opsi di atas aktif. Channel ini dicari di antara channel kampanye yang paling banyak ditonton.",
   "streamer_predictions_timing": "Kapan bertaruh",
   "bet_timing_at_open": "Begitu pemungutan suara dibuka",
   "bet_timing_at_open_hint": "Bertaruh begitu pemungutan suara dibuka. Saat itu strategi hanya punya sedikit data. \"{smart}\" dan \"{table}\" menunggu jumlah minimum petaruhnya terpenuhi dulu.",
@@ -616,6 +619,7 @@
   "ev_stop_left_live_channels": "siaran tidak lagi termasuk channel live kampanye",
   "ev_stop_nothing_to_watch": "Kick menampilkannya live, tetapi tidak ada yang bisa ditonton: dicoba lagi nanti",
   "ev_stop_listed_live": "{next} dari daftar channel sedang live",
+  "ev_stop_followed_live": "{next}, yang diikuti akun, sedang live",
   "ev_stop_comes_first": "{next} didahulukan",
   "ev_stop_left_order": "kampanye keluar dari urutan farming: selesai, diabaikan, atau waktunya habis",
   "ev_stop_set_aside": "Kick tidak mengkreditkannya: disisihkan sampai dicoba lagi",
@@ -1917,6 +1921,15 @@
       }
     }
   ],
+  "overview_free_paused": [
+    {
+      "declarations": ["input count", "input formattedCount", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=*": "{formattedCount} slot kosong karena channel live yang tersisa di daftar Anda sedang dijeda. Tambahkan lagi."
+      }
+    }
+  ],
   "overview_free_title": [
     {
       "declarations": ["input count", "input formattedCount", "local countPlural = count: plural"],
@@ -1927,19 +1940,23 @@
     }
   ],
   "overview_idle_all": "Belum ada yang bisa ditonton. Tidak ada kampanye Drops yang punya channel siaran langsung, dan tidak ada channel di daftar Anda yang siaran.",
+  "overview_idle_all_paused": "Belum ada yang bisa ditonton. Tidak ada kampanye Drops yang punya channel siaran langsung, dan channel live yang tersisa di daftar Anda sedang dijeda.",
   "overview_reading": "Akun ini sedang dibaca di Kick.",
   "overview_unread": "Tidak ada yang bisa dibaca di Kick.",
   "overview_idle_unread": "Tidak ada yang bisa dibaca di Kick. Kampanye dan channel live akun ini akan tampil di sini begitu Kick menjawab.",
   "overview_idle_drops": "Belum ada yang bisa ditonton. Tidak ada kampanye Drops yang punya channel siaran langsung.",
   "overview_idle_list_empty": "Tidak ada yang bisa ditonton. Daftar channel Anda kosong.",
   "overview_idle_list_offline": "Belum ada yang bisa ditonton. Tidak ada channel di daftar Anda yang siaran.",
+  "overview_idle_list_paused": "Belum ada yang bisa ditonton. Channel live yang tersisa di daftar Anda sedang dijeda.",
   "overview_points_none_empty": "Tidak ada channel untuk poin channel: daftar channel Anda kosong.",
   "overview_points_none_offline": "Belum ada channel untuk poin channel: tidak ada channel di daftar Anda yang siaran.",
+  "overview_points_none_paused": "Belum ada channel untuk poin channel: channel live yang tersisa di daftar Anda sedang dijeda.",
   "overview_manage_order": "Atur urutan",
   "overview_more_info": "Info lebih lanjut",
   "overview_next": "Berikutnya",
   "overview_next_empty_drops": "Tidak ada kampanye Drops lain yang akan datang untuk akun ini.",
   "overview_next_empty_points": "Tidak ada channel lain di daftar Anda yang siaran.",
+  "overview_next_empty_paused": "Channel live yang tersisa di daftar Anda sedang dijeda.",
   "overview_now": "Sekarang",
   "overview_now_drop_earns": [
     {
@@ -1952,6 +1969,7 @@
   ],
   "overview_now_no_campaign": "Saat ini tidak ada kampanye Drops yang punya channel siaran langsung.",
   "overview_now_no_channel": "Tidak ada kampanye Drops yang punya channel siaran langsung, dan tidak ada channel di daftar Anda yang siaran.",
+  "overview_now_no_channel_paused": "Tidak ada kampanye Drops yang punya channel siaran langsung, dan channel live yang tersisa di daftar Anda sedang dijeda.",
   "overview_now_stopped": "Saat ini tidak ada channel yang ditonton.",
   "overview_now_taken": [
     {

@@ -153,6 +153,7 @@
   "badge_hint_paused": "No ve nada",
   "badge_hint_quest_not_minable": "Kick no indica ninguna categoría ni canal que Kick Miner pueda ver para esto",
   "badge_hint_queue_mining": "Campaña que se está viendo ahora",
+  "queue_followed_channel_hint": "Se ve en un canal que la cuenta sigue, elegido antes que los demás que dan la recompensa.",
   "badge_hint_ready": "Ganada. Solo falta reclamarla.",
   "badge_hint_reason_ordered": "Colocada a mano en el orden de farmeo",
   "badge_hint_sub_only": "Requiere que te suscribas o regales una suscripción durante la campaña, en un canal de la categoría. Una suscripción ya en curso o una renovación no cuentan. En cuanto Kick la cuenta, Kick Miner farmea el tiempo de visualización.",
@@ -585,6 +586,8 @@
   "drops_skip_hint": "Ignora una campaña cuando no queda tiempo suficiente para terminarla.",
   "drops_streamers_first": "Ver los Drops en mis canales de puntos de canal",
   "drops_streamers_first_hint": "Para una campaña, un canal que has añadido para los puntos de canal y que emite su categoría va antes que otro: el mismo canal hace avanzar el Drop y gana sus puntos de canal.",
+  "drops_followed_first": "Para los Drops, preferir un canal que la cuenta sigue",
+  "drops_followed_first_hint": "Entre los canales que dan la recompensa, uno que la cuenta sigue va antes que los demás. Tus propios canales siguen primero con la opción de arriba activada. Se busca entre los canales más vistos de la campaña.",
   "streamer_predictions_timing": "Cuándo apostar",
   "bet_timing_at_open": "En cuanto se abre la votación",
   "bet_timing_at_open_hint": "Apuesta en cuanto se abre la votación. Las estrategias tienen entonces pocos datos. «{smart}» y «{table}» esperan primero a tener su mínimo de apostantes.",
@@ -894,6 +897,7 @@
   "ev_stop_left_live_channels": "el directo ya no está entre los canales en directo de la campaña",
   "ev_stop_nothing_to_watch": "Kick lo muestra en directo, pero no da nada que ver: se reintentará más tarde",
   "ev_stop_listed_live": "{next} de la lista de canales está en directo",
+  "ev_stop_followed_live": "{next}, que la cuenta sigue, está en directo",
   "ev_stop_comes_first": "{next} va primero",
   "ev_stop_left_order": "la campaña ha salido del orden de farmeo: terminada, ignorada o sin tiempo",
   "ev_stop_set_aside": "Kick no la acredita: apartada hasta reintentarla",
@@ -2316,6 +2320,16 @@
       }
     }
   ],
+  "overview_free_paused": [
+    {
+      "declarations": ["input count", "input formattedCount", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Una plaza está libre porque los canales en directo que quedan en tu lista están en pausa. Añade más.",
+        "countPlural=*": "{formattedCount} plazas están libres porque los canales en directo que quedan en tu lista están en pausa. Añade más."
+      }
+    }
+  ],
   "overview_free_title": [
     {
       "declarations": ["input count", "input formattedCount", "local countPlural = count: plural"],
@@ -2327,19 +2341,23 @@
     }
   ],
   "overview_idle_all": "Nada que ver por ahora. Ninguna campaña de Drops tiene un canal en directo, y ningún canal de tu lista está en directo.",
+  "overview_idle_all_paused": "Nada que ver por ahora. Ninguna campaña de Drops tiene un canal en directo, y los canales en directo que quedan en tu lista están en pausa.",
   "overview_reading": "Se está leyendo esta cuenta en Kick.",
   "overview_unread": "No se ha podido leer nada en Kick.",
   "overview_idle_unread": "No se ha podido leer nada en Kick. Las campañas y los canales en directo de esta cuenta aparecerán aquí en cuanto Kick responda.",
   "overview_idle_drops": "Nada que ver por ahora. Ninguna campaña de Drops tiene un canal en directo.",
   "overview_idle_list_empty": "Nada que ver. Tu lista de canales está vacía.",
   "overview_idle_list_offline": "Nada que ver por ahora. Ningún canal de tu lista está en directo.",
+  "overview_idle_list_paused": "Nada que ver por ahora. Los canales en directo que quedan en tu lista están en pausa.",
   "overview_points_none_empty": "Ningún canal para los puntos de canal: tu lista de canales está vacía.",
   "overview_points_none_offline": "Ningún canal para los puntos de canal por ahora: ningún canal de tu lista está en directo.",
+  "overview_points_none_paused": "Ningún canal para los puntos de canal por ahora: los canales en directo que quedan en tu lista están en pausa.",
   "overview_manage_order": "Gestionar el orden",
   "overview_more_info": "Más información",
   "overview_next": "Después",
   "overview_next_empty_drops": "Ninguna otra campaña de Drops por venir en esta cuenta.",
   "overview_next_empty_points": "Ningún otro canal de tu lista está en directo.",
+  "overview_next_empty_paused": "Los canales en directo que quedan en tu lista están en pausa.",
   "overview_now": "Ahora",
   "overview_now_drop_earns": [
     {
@@ -2353,6 +2371,7 @@
   ],
   "overview_now_no_campaign": "Por ahora ninguna campaña de Drops tiene un canal en directo.",
   "overview_now_no_channel": "Ninguna campaña de Drops tiene un canal en directo, y ningún canal de tu lista está en directo.",
+  "overview_now_no_channel_paused": "Ninguna campaña de Drops tiene un canal en directo, y los canales en directo que quedan en tu lista están en pausa.",
   "overview_now_stopped": "Ningún canal en reproducción por ahora.",
   "overview_now_taken": [
     {

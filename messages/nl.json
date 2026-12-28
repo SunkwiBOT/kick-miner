@@ -153,6 +153,7 @@
   "badge_hint_paused": "Kijkt nergens naar",
   "badge_hint_quest_not_minable": "Kick noemt geen categorie of kanaal waar Kick Miner hiervoor naar kan kijken",
   "badge_hint_queue_mining": "Campagne die nu bekeken wordt",
+  "queue_followed_channel_hint": "Ze wordt bekeken op een kanaal dat het account volgt, gekozen vóór de andere die de beloning geven.",
   "badge_hint_ready": "Verdiend. Hoeft alleen nog geclaimd te worden.",
   "badge_hint_reason_ordered": "Met de hand in de farmvolgorde gezet",
   "badge_hint_sub_only": "Vereist dat je tijdens de campagne een abonnement neemt of cadeau doet op een kanaal in de categorie. Een lopend abonnement of een verlenging telt niet. Zodra Kick het telt, farmt Kick Miner de kijktijd.",
@@ -582,6 +583,8 @@
   "drops_skip_hint": "Slaat een campagne over als er te weinig tijd over is om die af te maken.",
   "drops_streamers_first": "Drops kijken op mijn kanalen voor kanaalpunten",
   "drops_streamers_first_hint": "Voor een campagne gaat een kanaal dat je voor kanaalpunten hebt toegevoegd en dat haar categorie streamt voor een ander kanaal: hetzelfde kanaal laat de Drop vorderen en levert zijn kanaalpunten op.",
+  "drops_followed_first": "Voor Drops liever een kanaal dat het account volgt",
+  "drops_followed_first_hint": "Van de kanalen die de beloning geven, gaat een kanaal dat het account volgt voor de andere. Je eigen kanalen blijven eerst als de optie hierboven aanstaat. Er wordt gezocht onder de meest bekeken kanalen van de campagne.",
   "streamer_predictions_timing": "Wanneer inzetten",
   "bet_timing_at_open": "Zodra de stemming opent",
   "bet_timing_at_open_hint": "Zet in zodra de stemming opent. De strategieën hebben dan weinig gegevens. \"{smart}\" en \"{table}\" wachten eerst op hun minimale aantal inzetters.",
@@ -891,6 +894,7 @@
   "ev_stop_left_live_channels": "de stream hoort niet meer bij de livekanalen van de campagne",
   "ev_stop_nothing_to_watch": "Kick toont het als live, maar er is niets te bekijken: later opnieuw geprobeerd",
   "ev_stop_listed_live": "{next} uit de kanaallijst is live",
+  "ev_stop_followed_live": "{next}, dat het account volgt, is live",
   "ev_stop_comes_first": "{next} gaat voor",
   "ev_stop_left_order": "de campagne is uit de farmvolgorde: klaar, genegeerd of verlopen",
   "ev_stop_set_aside": "Kick schrijft hem niet bij: opzijgezet tot de volgende poging",
@@ -2313,6 +2317,16 @@
       }
     }
   ],
+  "overview_free_paused": [
+    {
+      "declarations": ["input count", "input formattedCount", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Er is een plek vrij omdat de overige live kanalen uit je lijst gepauzeerd zijn. Voeg er meer toe.",
+        "countPlural=*": "Er zijn {formattedCount} plekken vrij omdat de overige live kanalen uit je lijst gepauzeerd zijn. Voeg er meer toe."
+      }
+    }
+  ],
   "overview_free_title": [
     {
       "declarations": ["input count", "input formattedCount", "local countPlural = count: plural"],
@@ -2324,19 +2338,23 @@
     }
   ],
   "overview_idle_all": "Nu niets te kijken. Geen Drops-campagne heeft een live kanaal, en geen kanaal uit je lijst is live.",
+  "overview_idle_all_paused": "Nu niets te kijken. Geen Drops-campagne heeft een live kanaal, en de overige live kanalen uit je lijst zijn gepauzeerd.",
   "overview_reading": "Dit account wordt nu op Kick gelezen.",
   "overview_unread": "Er kon niets op Kick worden gelezen.",
   "overview_idle_unread": "Er kon niets op Kick worden gelezen. De campagnes en livekanalen van dit account verschijnen hier zodra Kick antwoordt.",
   "overview_idle_drops": "Nu niets te kijken. Geen Drops-campagne heeft een live kanaal.",
   "overview_idle_list_empty": "Niets te kijken. Je kanaallijst is leeg.",
   "overview_idle_list_offline": "Nu niets te kijken. Geen kanaal uit je lijst is live.",
+  "overview_idle_list_paused": "Nu niets te kijken. De overige live kanalen uit je lijst zijn gepauzeerd.",
   "overview_points_none_empty": "Geen kanaal voor kanaalpunten: je kanaallijst is leeg.",
   "overview_points_none_offline": "Nu geen kanaal voor kanaalpunten: geen kanaal uit je lijst is live.",
+  "overview_points_none_paused": "Nu geen kanaal voor kanaalpunten: de overige live kanalen uit je lijst zijn gepauzeerd.",
   "overview_manage_order": "Volgorde beheren",
   "overview_more_info": "Meer info",
   "overview_next": "Hierna",
   "overview_next_empty_drops": "Geen andere Drops-campagne op komst voor dit account.",
   "overview_next_empty_points": "Geen ander kanaal uit je lijst is live.",
+  "overview_next_empty_paused": "De overige live kanalen uit je lijst zijn gepauzeerd.",
   "overview_now": "Nu",
   "overview_now_drop_earns": [
     {
@@ -2350,6 +2368,7 @@
   ],
   "overview_now_no_campaign": "Geen Drops-campagne heeft nu een live kanaal.",
   "overview_now_no_channel": "Geen Drops-campagne heeft een live kanaal, en geen kanaal uit je lijst is live.",
+  "overview_now_no_channel_paused": "Geen Drops-campagne heeft een live kanaal, en de overige live kanalen uit je lijst zijn gepauzeerd.",
   "overview_now_stopped": "Er wordt nu geen kanaal bekeken.",
   "overview_now_taken": [
     {

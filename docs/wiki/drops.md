@@ -43,7 +43,10 @@ minutes are left to watch.
 <a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/drops-order.avif"><img src="../media/en/drops-order.avif" alt="The farming order, then “What to farm, in order”"></a>
 
 “Watch Drops on my channels for channel points” watches your own channels when their stream counts
-for the campaign. A campaign Kick does not credit for 30 minutes of real watching is set aside and
+for the campaign. Under it, “For Drops, prefer a channel the account follows”, off by default, puts a
+followed channel right after yours and before the others that give the reward. It is looked for among
+the campaign's most watched channels (100 at most), and the first 1,000 channels the account follows
+count. A campaign Kick does not credit for 30 minutes of real watching is set aside and
 tried again after 6 hours, after 1 hour when it ends within 24 hours, never after its end; the
 queue says why a campaign waits. A campaign that is skipped shows in the queue too, dimmed, at the
 place it would have: “Skipped campaigns” opens the ones of that place. Its “Why?” says what keeps it out and names the setting that decides, with a button that opens it.

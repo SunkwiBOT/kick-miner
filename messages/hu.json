@@ -113,6 +113,7 @@
   "badge_hint_paused": "Semmit sem néz",
   "badge_hint_quest_not_minable": "A Kick nem nevez meg olyan kategóriát vagy csatornát, amelyet a Kick Miner ehhez nézhetne",
   "badge_hint_queue_mining": "Éppen nézett kampány",
+  "queue_followed_channel_hint": "A fiók által követett csatornán nézi, amelyet a jutalmat adó többi csatorna elé választott.",
   "badge_hint_ready": "Megszerezve. Már csak be kell gyűjteni.",
   "badge_hint_reason_ordered": "Kézzel elhelyezve a gyűjtési sorrendben",
   "badge_hint_sub_only": "Az kell hozzá, hogy a kampány alatt előfizess vagy előfizetést ajándékozz a kategória egyik csatornáján. Egy már futó előfizetés vagy egy megújítás nem számít. Amint a Kick beszámítja, a Kick Miner gyűjti a nézési időt.",
@@ -429,6 +430,8 @@
   "drops_skip_hint": "Kihagy egy kampányt, ha már nincs elég idő a befejezésére.",
   "drops_streamers_first": "Dropok nézése a csatornapontokhoz felvett csatornáimon",
   "drops_streamers_first_hint": "Egy kampánynál a csatornapontokhoz felvett, a kategóriáját sugárzó csatorna megelőz egy másikat: ugyanaz a csatorna viszi előre a Dropot és gyűjti a csatornapontjait.",
+  "drops_followed_first": "Dropokhoz a fiók által követett csatorna előnyben",
+  "drops_followed_first_hint": "A jutalmat adó csatornák közül a fiók által követett megelőzi a többit. A saját csatornáid továbbra is elöl vannak, ha a fenti beállítás be van kapcsolva. A kampány legnézettebb csatornái között keresi.",
   "streamer_predictions_timing": "Fogadás időpontja",
   "bet_timing_at_open": "Amint megnyílik a szavazás",
   "bet_timing_at_open_hint": "Fogad, amint megnyílik a szavazás. A stratégiáknak ekkor még kevés adatuk van. A „{smart}” és a „{table}” előbb megvárja a fogadók minimális számát.",
@@ -616,6 +619,7 @@
   "ev_stop_left_live_channels": "a stream már nincs a kampány élő csatornái között",
   "ev_stop_nothing_to_watch": "a Kick élőként mutatja, de nem ad nézhető adást: később újrapróbáljuk",
   "ev_stop_listed_live": "a csatornalistáról {next} élőben van",
+  "ev_stop_followed_live": "a fiók által követett {next} élőben van",
   "ev_stop_comes_first": "{next} az első",
   "ev_stop_left_order": "a kampány kikerült a gyűjtési sorrendből: kész, figyelmen kívül hagyva vagy lejárt",
   "ev_stop_set_aside": "a Kick nem írja jóvá: félretéve a következő próbáig",
@@ -1946,6 +1950,16 @@
       }
     }
   ],
+  "overview_free_paused": [
+    {
+      "declarations": ["input count", "input formattedCount", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Egy hely szabad, mert a listád többi élő csatornája szünetel. Adj hozzá többet.",
+        "countPlural=*": "{formattedCount} hely szabad, mert a listád többi élő csatornája szünetel. Adj hozzá többet."
+      }
+    }
+  ],
   "overview_free_title": [
     {
       "declarations": ["input count", "input formattedCount", "local countPlural = count: plural"],
@@ -1957,19 +1971,23 @@
     }
   ],
   "overview_idle_all": "Jelenleg nincs mit nézni. Egyik Drops-kampánynak sincs élő csatornája, és a listád egyik csatornája sem élő.",
+  "overview_idle_all_paused": "Jelenleg nincs mit nézni. Egyik Drops-kampánynak sincs élő csatornája, és a listád többi élő csatornája szünetel.",
   "overview_reading": "A fiók beolvasása a Kicken folyamatban van.",
   "overview_unread": "A Kicken semmit sem sikerült beolvasni.",
   "overview_idle_unread": "A Kicken semmit sem sikerült beolvasni. A fiók kampányai és élő csatornái itt jelennek meg, amint a Kick válaszol.",
   "overview_idle_drops": "Jelenleg nincs mit nézni. Egyik Drops-kampánynak sincs élő csatornája.",
   "overview_idle_list_empty": "Nincs mit nézni. Üres a csatornalistád.",
   "overview_idle_list_offline": "Jelenleg nincs mit nézni. A listád egyik csatornája sem élő.",
+  "overview_idle_list_paused": "Jelenleg nincs mit nézni. A listád többi élő csatornája szünetel.",
   "overview_points_none_empty": "Nincs csatorna a csatornapontokhoz: üres a csatornalistád.",
   "overview_points_none_offline": "Jelenleg nincs csatorna a csatornapontokhoz: a listád egyik csatornája sem élő.",
+  "overview_points_none_paused": "Jelenleg nincs csatorna a csatornapontokhoz: a listád többi élő csatornája szünetel.",
   "overview_manage_order": "Sorrend kezelése",
   "overview_more_info": "További információ",
   "overview_next": "Utána",
   "overview_next_empty_drops": "Ennél a fióknál nincs több várható Drops-kampány.",
   "overview_next_empty_points": "A listád egyetlen másik csatornája sem élő.",
+  "overview_next_empty_paused": "A listád többi élő csatornája szünetel.",
   "overview_now": "Most",
   "overview_now_drop_earns": [
     {
@@ -1983,6 +2001,7 @@
   ],
   "overview_now_no_campaign": "Jelenleg egyik Drops-kampánynak sincs élő csatornája.",
   "overview_now_no_channel": "Egyik Drops-kampánynak sincs élő csatornája, és a listád egyik csatornája sem élő.",
+  "overview_now_no_channel_paused": "Egyik Drops-kampánynak sincs élő csatornája, és a listád többi élő csatornája szünetel.",
   "overview_now_stopped": "Jelenleg egy csatornát sem néz.",
   "overview_now_taken": [
     {

@@ -8,6 +8,7 @@ export type QueueItemType = {
   name: string;
   category: CategoryType;
   reason: QueueReason;
+  followed_channel?: boolean;
   live_channels: number;
   remaining_minutes: number;
   ends_at: string;

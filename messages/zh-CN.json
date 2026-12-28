@@ -113,6 +113,7 @@
   "badge_hint_paused": "不观看任何内容",
   "badge_hint_quest_not_minable": "Kick 没有为此指明 Kick Miner 可以观看的类别或频道",
   "badge_hint_queue_mining": "正在观看的活动",
+  "queue_followed_channel_hint": "正在账号关注的频道上观看，它先于其他能获得奖励的频道被选中。",
   "badge_hint_ready": "已获得。只需领取。",
   "badge_hint_reason_ordered": "已手动放入刷取顺序",
   "badge_hint_sub_only": "需要你在活动期间于该类别的频道订阅或赠送订阅。已有的订阅或续订都不算。Kick 一旦计入，Kick Miner 就会刷取观看时长。",
@@ -429,6 +430,8 @@
   "drops_skip_hint": "剩余时间不足以完成时跳过该活动。",
   "drops_streamers_first": "在我的频道点数频道上观看掉宝",
   "drops_streamers_first_hint": "对于一个活动，你为频道点数添加的、正在直播其分类的频道优先于其他频道：同一个频道既推进掉宝，又赚取它的频道点数。",
+  "drops_followed_first": "掉宝优先选择账号关注的频道",
+  "drops_followed_first_hint": "在能获得奖励的频道中，账号关注的频道排在其他频道之前。上面的选项开启时，你自己的频道仍排在最前。会在该活动观众最多的频道中查找。",
   "streamer_predictions_timing": "下注时机",
   "bet_timing_at_open": "投票开放后立即",
   "bet_timing_at_open_hint": "投票一开放就下注。此时策略可用的数据很少。“{smart}”和“{table}”会先等待下注人数达到各自的最低要求。",
@@ -616,6 +619,7 @@
   "ev_stop_left_live_channels": "直播已不在活动的直播频道中",
   "ev_stop_nothing_to_watch": "Kick 显示其正在直播，但没有可观看的内容：稍后重试",
   "ev_stop_listed_live": "频道列表中的 {next} 正在直播",
+  "ev_stop_followed_live": "账号关注的 {next} 正在直播",
   "ev_stop_comes_first": "{next} 优先",
   "ev_stop_left_order": "活动已离开刷取顺序：已完成、被忽略或已过期",
   "ev_stop_set_aside": "Kick 未计入：暂时搁置，稍后重试",
@@ -1917,6 +1921,15 @@
       }
     }
   ],
+  "overview_free_paused": [
+    {
+      "declarations": ["input count", "input formattedCount", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=*": "由于你的列表中其余正在直播的频道已暂停，有 {formattedCount} 个位置空闲。添加更多频道。"
+      }
+    }
+  ],
   "overview_free_title": [
     {
       "declarations": ["input count", "input formattedCount", "local countPlural = count: plural"],
@@ -1927,19 +1940,23 @@
     }
   ],
   "overview_idle_all": "目前没有可观看的内容。没有任何掉宝活动有直播中的频道，你的列表中也没有频道在直播。",
+  "overview_idle_all_paused": "目前没有可观看的内容。没有任何掉宝活动有直播中的频道，你的列表中其余正在直播的频道已暂停。",
   "overview_reading": "正在从 Kick 读取此账号。",
   "overview_unread": "无法从 Kick 读取任何内容。",
   "overview_idle_unread": "无法从 Kick 读取任何内容。Kick 恢复响应后，此账号的活动和直播中的频道会显示在这里。",
   "overview_idle_drops": "目前没有可观看的内容。没有任何掉宝活动有直播中的频道。",
   "overview_idle_list_empty": "没有可观看的内容。你的频道列表为空。",
   "overview_idle_list_offline": "目前没有可观看的内容。你的列表中没有频道在直播。",
+  "overview_idle_list_paused": "目前没有可观看的内容。你的列表中其余正在直播的频道已暂停。",
   "overview_points_none_empty": "没有用于频道点数的频道：你的频道列表为空。",
   "overview_points_none_offline": "目前没有用于频道点数的频道：你的列表中没有频道在直播。",
+  "overview_points_none_paused": "目前没有用于频道点数的频道：你的列表中其余正在直播的频道已暂停。",
   "overview_manage_order": "管理顺序",
   "overview_more_info": "了解更多",
   "overview_next": "接下来",
   "overview_next_empty_drops": "此账号接下来没有其他掉宝活动。",
   "overview_next_empty_points": "你的列表中没有其他频道在直播。",
+  "overview_next_empty_paused": "你的列表中其余正在直播的频道已暂停。",
   "overview_now": "现在",
   "overview_now_drop_earns": [
     {
@@ -1952,6 +1969,7 @@
   ],
   "overview_now_no_campaign": "目前没有任何掉宝活动有直播中的频道。",
   "overview_now_no_channel": "没有任何掉宝活动有直播中的频道，你的列表中也没有频道在直播。",
+  "overview_now_no_channel_paused": "没有任何掉宝活动有直播中的频道，你的列表中其余正在直播的频道已暂停。",
   "overview_now_stopped": "目前没有观看任何频道。",
   "overview_now_taken": [
     {

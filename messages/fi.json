@@ -140,6 +140,7 @@
   "badge_hint_paused": "Ei katso mitään",
   "badge_hint_quest_not_minable": "Kick ei nimeä kategoriaa tai kanavaa, jota Kick Miner voisi katsoa sitä varten",
   "badge_hint_queue_mining": "Kampanja, jota katsotaan juuri nyt",
+  "queue_followed_channel_hint": "Sitä katsotaan kanavalla, jota tili seuraa. Se valittiin ennen muita palkinnon antavia kanavia.",
   "badge_hint_ready": "Ansaittu. Se pitää vain lunastaa.",
   "badge_hint_reason_ordered": "Asetettu käsin keräysjärjestykseen",
   "badge_hint_sub_only": "Vaatii, että tilaat tai lahjoitat tilauksen kampanjan aikana jollakin kategorian kanavalla. Jo käynnissä oleva tilaus tai uusinta ei kelpaa. Kun Kick laskee sen, Kick Miner kerää katseluajan.",
@@ -560,6 +561,8 @@
   "drops_skip_hint": "Ohittaa kampanjan, jos aikaa ei ole tarpeeksi sen suorittamiseen.",
   "drops_streamers_first": "Katso Dropseja kanavapistekanavillani",
   "drops_streamers_first_hint": "Kampanjassa kanava, jonka lisäsit kanavapisteitä varten ja joka striimaa sen kategoriaa, menee muiden edelle: sama kanava edistää droppia ja kerryttää kanavapisteitään.",
+  "drops_followed_first": "Suosi Dropseissa tilin seuraamaa kanavaa",
+  "drops_followed_first_hint": "Palkinnon antavista kanavista tilin seuraama kanava menee muiden edelle. Omat kanavasi ovat yhä ensimmäisinä, kun yllä oleva asetus on päällä. Sitä etsitään kampanjan katsotuimpien kanavien joukosta.",
   "streamer_predictions_timing": "Panostuksen ajankohta",
   "bet_timing_at_open": "Heti kun äänestys avautuu",
   "bet_timing_at_open_hint": "Panostaa heti, kun äänestys avautuu. Strategioilla on silloin vähän tietoa. ”{smart}” ja ”{table}” odottavat ensin, että niiden vähimmäismäärä panostajia täyttyy.",
@@ -869,6 +872,7 @@
   "ev_stop_left_live_channels": "lähetys ei ole enää kampanjan livekanavien joukossa",
   "ev_stop_nothing_to_watch": "Kick näyttää sen livenä, mutta katsottavaa ei ole: yritetään myöhemmin uudelleen",
   "ev_stop_listed_live": "{next} kanavalistalta on livenä",
+  "ev_stop_followed_live": "{next}, jota tili seuraa, on livenä",
   "ev_stop_comes_first": "{next} on ensin vuorossa",
   "ev_stop_left_order": "kampanja poistui keräysjärjestyksestä: valmis, ohitettu tai aika loppui",
   "ev_stop_set_aside": "Kick ei hyvitä sitä: siirretty sivuun uuteen yritykseen asti",
@@ -2278,6 +2282,16 @@
       }
     }
   ],
+  "overview_free_paused": [
+    {
+      "declarations": ["input count", "input formattedCount", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Yksi paikka on vapaana, koska listasi jäljellä olevat livekanavat ovat tauolla. Lisää kanavia.",
+        "countPlural=*": "{formattedCount} paikkaa on vapaana, koska listasi jäljellä olevat livekanavat ovat tauolla. Lisää kanavia."
+      }
+    }
+  ],
   "overview_free_title": [
     {
       "declarations": ["input count", "input formattedCount", "local countPlural = count: plural"],
@@ -2289,19 +2303,23 @@
     }
   ],
   "overview_idle_all": "Ei katsottavaa juuri nyt. Millään Drops-kampanjalla ei ole livekanavaa, eikä mikään listasi kanava ole livenä.",
+  "overview_idle_all_paused": "Ei katsottavaa juuri nyt. Millään Drops-kampanjalla ei ole livekanavaa, ja listasi jäljellä olevat livekanavat ovat tauolla.",
   "overview_reading": "Tätä tiliä luetaan parhaillaan Kickistä.",
   "overview_unread": "Kickistä ei saatu luettua mitään.",
   "overview_idle_unread": "Kickistä ei saatu luettua mitään. Tämän tilin kampanjat ja livekanavat näkyvät täällä heti, kun Kick vastaa.",
   "overview_idle_drops": "Ei katsottavaa juuri nyt. Millään Drops-kampanjalla ei ole livekanavaa.",
   "overview_idle_list_empty": "Ei katsottavaa. Kanavalistasi on tyhjä.",
   "overview_idle_list_offline": "Ei katsottavaa juuri nyt. Mikään listasi kanava ei ole livenä.",
+  "overview_idle_list_paused": "Ei katsottavaa juuri nyt. Listasi jäljellä olevat livekanavat ovat tauolla.",
   "overview_points_none_empty": "Ei kanavaa kanavapisteille: kanavalistasi on tyhjä.",
   "overview_points_none_offline": "Ei kanavaa kanavapisteille juuri nyt: mikään listasi kanava ei ole livenä.",
+  "overview_points_none_paused": "Ei kanavaa kanavapisteille juuri nyt: listasi jäljellä olevat livekanavat ovat tauolla.",
   "overview_manage_order": "Hallitse järjestystä",
   "overview_more_info": "Lisätietoja",
   "overview_next": "Seuraavaksi",
   "overview_next_empty_drops": "Tälle tilille ei ole tulossa muita Drops-kampanjoita.",
   "overview_next_empty_points": "Mikään muu listasi kanava ei ole livenä.",
+  "overview_next_empty_paused": "Listasi jäljellä olevat livekanavat ovat tauolla.",
   "overview_now": "Nyt",
   "overview_now_drop_earns": [
     {
@@ -2315,6 +2333,7 @@
   ],
   "overview_now_no_campaign": "Juuri nyt millään Drops-kampanjalla ei ole livekanavaa.",
   "overview_now_no_channel": "Millään Drops-kampanjalla ei ole livekanavaa, eikä mikään listasi kanava ole livenä.",
+  "overview_now_no_channel_paused": "Millään Drops-kampanjalla ei ole livekanavaa, ja listasi jäljellä olevat livekanavat ovat tauolla.",
   "overview_now_stopped": "Mitään kanavaa ei katsota juuri nyt.",
   "overview_now_taken": [
     {

@@ -10,6 +10,9 @@ import { t } from "../lib/i18n/i18n.svelte";
 // ! Kick gives a campaign no picture of its own: its `image_url` is its category's.
 export const campaignOwnImage: (campaign: CampaignType) => string | undefined = () => undefined;
 
+export const campaignOwnChannelsText: (campaign: CampaignType) => string | undefined = () =>
+  undefined;
+
 export const campaignLinkUrl = (campaign: CampaignType): string | undefined => campaign.connect_url;
 
 export const campaignProgress = (

@@ -109,6 +109,11 @@ pub struct QueueItem {
     #[serde(default)]
     pub category: Category,
     pub reason: QueueReason,
+    // ! Watched on a channel the account follows, taken before the others for it
+    // (`DropsSettings::followed_first`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(as = "Option<bool>", optional)]
+    pub followed_channel: bool,
     pub live_channels: usize,
     pub remaining_minutes: u32,
     pub ends_at: Timestamp,

@@ -220,63 +220,85 @@ pub enum ChannelSwitch {
     Gone,
     // ! A channel of the streamer list, with "My streamers first" on.
     Listed,
+    // ! A channel the account follows, with « prefer a channel the account follows » on.
+    Followed,
 }
 
-fn listed(settings: &AccountSettings, channel: &Channel) -> bool {
-    settings.drops.streamers_first
+// ! What ranks a stream above another for a campaign, the strongest last.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub(super) enum ChannelRank {
+    Other,
+    Followed,
+    Listed,
+}
+
+pub(super) fn channel_rank(input: &FarmInput<'_>, channel: &Channel) -> ChannelRank {
+    let settings = input.settings;
+    let listed = settings.drops.streamers_first
         && settings
             .channel_points
             .streamers
             .iter()
-            .any(|s| s.enabled && s.login == channel.login)
+            .any(|s| s.enabled && s.login == channel.login);
+
+    if listed {
+        ChannelRank::Listed
+    } else if settings.drops.followed_first && input.followed.contains(channel.login.as_str()) {
+        ChannelRank::Followed
+    } else {
+        ChannelRank::Other
+    }
 }
 
 // ! The watched stream stays while it is live in the campaign's category: a
 // stream of the same rank never takes its place, and a fallback stream gives
-// way only to one of the streamer list (it earns channel points too).
+// way only to one of the streamer list (it earns channel points too) or one
+// the account follows.
 pub(super) fn pick_channel<'a>(
-    settings: &AccountSettings,
+    input: &FarmInput<'_>,
     campaign: &Campaign,
     live: &'a [Channel],
     watching: Option<&str>,
-    spread_rank: usize,
-    own_channel: Option<&str>,
 ) -> Option<&'a Channel> {
     let eligible: Vec<&Channel> = live
         .iter()
-        .filter(|c| {
-            c.live
-                && !own_channel.is_some_and(|own| c.id.eq_ignore_ascii_case(own))
-                && streams_for(campaign, c)
-        })
+        .filter(|c| c.live && !input.is_own(c) && streams_for(campaign, c))
         .collect();
 
-    let best_kind = eligible.iter().map(|c| listed(settings, c)).max()?;
+    let best_rank = eligible.iter().map(|c| channel_rank(input, c)).max()?;
     let tied: Vec<&Channel> = eligible
         .iter()
         .copied()
-        .filter(|c| listed(settings, c) == best_kind)
+        .filter(|c| channel_rank(input, c) == best_rank)
         .collect();
-    let best = *tied.get(super::spread::spread_start_index(spread_rank, tied.len()))?;
+    let best = *tied.get(super::spread::spread_start_index(
+        input.spread_rank,
+        tied.len(),
+    ))?;
 
     watching
         .and_then(|id| eligible.iter().copied().find(|c| c.id == id))
-        .filter(|current| listed(settings, current) == best_kind)
+        .filter(|current| channel_rank(input, current) == best_rank)
         .or(Some(best))
 }
 
 pub(super) fn channel_switch(
-    settings: &AccountSettings,
+    input: &FarmInput<'_>,
     campaign: &Campaign,
     live: &[Channel],
     watched: &str,
+    next: &Channel,
 ) -> ChannelSwitch {
     let current = live
         .iter()
-        .find(|c| c.id == watched && c.live && streams_for(campaign, c));
+        .find(|c| c.id == watched && c.live && streams_for(campaign, c))
+        .map(|current| channel_rank(input, current));
 
-    match current {
-        Some(current) if !listed(settings, current) => ChannelSwitch::Listed,
+    match (current, channel_rank(input, next)) {
+        (Some(current), ChannelRank::Listed) if current < ChannelRank::Listed => {
+            ChannelSwitch::Listed
+        }
+        (Some(ChannelRank::Other), ChannelRank::Followed) => ChannelSwitch::Followed,
         _ => ChannelSwitch::Gone,
     }
 }

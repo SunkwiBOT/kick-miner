@@ -113,6 +113,7 @@
   "badge_hint_paused": "Không xem gì",
   "badge_hint_quest_not_minable": "Kick không nêu danh mục hay kênh nào mà Kick Miner có thể xem cho mục này",
   "badge_hint_queue_mining": "Chiến dịch đang được xem",
+  "queue_followed_channel_hint": "Chiến dịch được xem trên một kênh mà tài khoản theo dõi, được chọn trước các kênh khác có phần thưởng.",
   "badge_hint_ready": "Đã đạt. Chỉ cần nhận.",
   "badge_hint_reason_ordered": "Được đặt thủ công trong thứ tự farm",
   "badge_hint_sub_only": "Cần bạn đăng ký hoặc tặng một lượt đăng ký trong thời gian chiến dịch, trên một kênh thuộc danh mục. Lượt đăng ký đang có hay gia hạn đều không tính. Khi Kick ghi nhận, Kick Miner sẽ farm thời gian xem.",
@@ -429,6 +430,8 @@
   "drops_skip_hint": "Bỏ qua chiến dịch khi không còn đủ thời gian để hoàn thành.",
   "drops_streamers_first": "Xem Quà tặng trên các kênh điểm kênh của tôi",
   "drops_streamers_first_hint": "Với một chiến dịch, kênh bạn đã thêm để lấy điểm kênh và đang phát danh mục đó được ưu tiên hơn kênh khác: cùng một kênh vừa giúp Quà tặng tiến triển vừa kiếm điểm kênh của nó.",
+  "drops_followed_first": "Với Quà tặng, ưu tiên kênh mà tài khoản theo dõi",
+  "drops_followed_first_hint": "Trong các kênh có phần thưởng, kênh mà tài khoản theo dõi được ưu tiên trước các kênh khác. Kênh của riêng bạn vẫn đứng đầu khi tùy chọn ở trên đang bật. Kênh được tìm trong số các kênh có nhiều người xem nhất của chiến dịch.",
   "streamer_predictions_timing": "Thời điểm cược",
   "bet_timing_at_open": "Ngay khi bình chọn mở",
   "bet_timing_at_open_hint": "Cược ngay khi bình chọn mở. Lúc đó các chiến lược có ít dữ liệu. \"{smart}\" và \"{table}\" sẽ chờ đủ số người cược tối thiểu của mình trước.",
@@ -616,6 +619,7 @@
   "ev_stop_left_live_channels": "buổi phát không còn trong các kênh đang phát của chiến dịch",
   "ev_stop_nothing_to_watch": "Kick hiển thị đang phát trực tiếp nhưng không có gì để xem: sẽ thử lại sau",
   "ev_stop_listed_live": "{next} trong danh sách kênh đang phát trực tiếp",
+  "ev_stop_followed_live": "{next}, kênh mà tài khoản theo dõi, đang phát trực tiếp",
   "ev_stop_comes_first": "{next} được ưu tiên trước",
   "ev_stop_left_order": "chiến dịch đã rời thứ tự farm: đã xong, bị bỏ qua hoặc hết thời gian",
   "ev_stop_set_aside": "Kick không ghi nhận: tạm gác lại đến lần thử sau",
@@ -1917,6 +1921,15 @@
       }
     }
   ],
+  "overview_free_paused": [
+    {
+      "declarations": ["input count", "input formattedCount", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=*": "Có {formattedCount} chỗ trống vì các kênh đang phát còn lại trong danh sách của bạn đang tạm dừng. Thêm kênh."
+      }
+    }
+  ],
   "overview_free_title": [
     {
       "declarations": ["input count", "input formattedCount", "local countPlural = count: plural"],
@@ -1927,19 +1940,23 @@
     }
   ],
   "overview_idle_all": "Hiện chưa có gì để xem. Không có chiến dịch Quà tặng nào có kênh đang phát trực tiếp, và không kênh nào trong danh sách của bạn đang phát.",
+  "overview_idle_all_paused": "Hiện chưa có gì để xem. Không có chiến dịch Quà tặng nào có kênh đang phát trực tiếp, và các kênh đang phát còn lại trong danh sách của bạn đang tạm dừng.",
   "overview_reading": "Đang đọc tài khoản này trên Kick.",
   "overview_unread": "Không đọc được gì trên Kick.",
   "overview_idle_unread": "Không đọc được gì trên Kick. Các chiến dịch và kênh đang phát trực tiếp của tài khoản này sẽ hiện ở đây ngay khi Kick phản hồi.",
   "overview_idle_drops": "Hiện chưa có gì để xem. Không có chiến dịch Quà tặng nào có kênh đang phát trực tiếp.",
   "overview_idle_list_empty": "Không có gì để xem. Danh sách kênh của bạn đang trống.",
   "overview_idle_list_offline": "Hiện chưa có gì để xem. Không kênh nào trong danh sách của bạn đang phát.",
+  "overview_idle_list_paused": "Hiện chưa có gì để xem. Các kênh đang phát còn lại trong danh sách của bạn đang tạm dừng.",
   "overview_points_none_empty": "Không có kênh nào để nhận điểm kênh: danh sách kênh của bạn đang trống.",
   "overview_points_none_offline": "Hiện chưa có kênh nào để nhận điểm kênh: không kênh nào trong danh sách của bạn đang phát.",
+  "overview_points_none_paused": "Hiện chưa có kênh nào để nhận điểm kênh: các kênh đang phát còn lại trong danh sách của bạn đang tạm dừng.",
   "overview_manage_order": "Quản lý thứ tự",
   "overview_more_info": "Thêm thông tin",
   "overview_next": "Tiếp theo",
   "overview_next_empty_drops": "Không có chiến dịch Quà tặng nào khác sắp tới cho tài khoản này.",
   "overview_next_empty_points": "Không có kênh nào khác trong danh sách của bạn đang phát.",
+  "overview_next_empty_paused": "Các kênh đang phát còn lại trong danh sách của bạn đang tạm dừng.",
   "overview_now": "Hiện tại",
   "overview_now_drop_earns": [
     {
@@ -1952,6 +1969,7 @@
   ],
   "overview_now_no_campaign": "Hiện không có chiến dịch Quà tặng nào có kênh đang phát trực tiếp.",
   "overview_now_no_channel": "Không có chiến dịch Quà tặng nào có kênh đang phát trực tiếp, và không kênh nào trong danh sách của bạn đang phát.",
+  "overview_now_no_channel_paused": "Không có chiến dịch Quà tặng nào có kênh đang phát trực tiếp, và các kênh đang phát còn lại trong danh sách của bạn đang tạm dừng.",
   "overview_now_stopped": "Hiện không xem kênh nào.",
   "overview_now_taken": [
     {

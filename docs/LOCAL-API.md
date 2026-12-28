@@ -899,7 +899,8 @@ it, built from its `farm` settings (below):
 
 - `queue`: the campaigns farmed, in order (`QueueItemType`). `reason` is
   `ORDERED` for a campaign placed by hand, else the `FarmRowKind` of the row
-  that took it.
+  that took it. `followed_channel`, present and `true` only on the campaign farmed, says
+  its channel was taken for being one the account follows (`drops.followed_first`).
 - `left_out`: every other campaign the account could see, in the same order. `position` is
   where it would go in `queue`: the index of the campaign it would come before, the length of
   `queue` for one after them all. Each has its `reason`
@@ -1199,6 +1200,7 @@ a row other than `LINKED` or `UNLINKED`, or a missing row kind is refused
 |---|---|---|---|
 | `auto_claim` | `boolean` | `accounts:write`, + `drops:write` to turn on | Claim finished Drops as soon as Kick allows, those waiting in the inventory included |
 | `streamers_first` | `boolean` | `accounts:write` | A listed channel streaming a campaign's category comes before an unknown one |
+| `followed_first` | `boolean` | `accounts:write` | Among the channels that give the Drop, one the account follows comes before the others, after a listed one while `streamers_first` is on (off by default) |
 
 #### `ExclusionsType`
 

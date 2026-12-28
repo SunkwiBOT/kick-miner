@@ -156,6 +156,7 @@
   "badge_hint_paused": "Nic nesleduje",
   "badge_hint_quest_not_minable": "Kick k tomu neuvádí žádnou kategorii ani kanál, které by Kick Miner mohl sledovat",
   "badge_hint_queue_mining": "Kampaň, která se právě sleduje",
+  "queue_followed_channel_hint": "Sleduje se na kanálu, který účet sleduje, vybraném před ostatními, které dávají odměnu.",
   "badge_hint_ready": "Získáno. Stačí vyzvednout.",
   "badge_hint_reason_ordered": "Ručně zařazená v pořadí farmění",
   "badge_hint_sub_only": "Vyžaduje, abyste si během kampaně předplatili nebo darovali předplatné na kanálu z dané kategorie. Už běžící předplatné ani prodloužení se nepočítají. Jakmile ho Kick započítá, Kick Miner farmí čas sledování.",
@@ -614,6 +615,8 @@
   "drops_skip_hint": "Vynechá kampaň, když nezbývá dost času na její dokončení.",
   "drops_streamers_first": "Sledovat Drops na mých kanálech pro body kanálu",
   "drops_streamers_first_hint": "U kampaně má kanál, který jste přidali pro body kanálu a který vysílá její kategorii, přednost před jiným: stejný kanál posouvá Drop a zároveň získává své body kanálu.",
+  "drops_followed_first": "U Dropů upřednostnit kanál, který účet sleduje",
+  "drops_followed_first_hint": "Z kanálů, které dávají odměnu, jde ten, který účet sleduje, před ostatními. Vaše vlastní kanály zůstávají první, když je volba výše zapnutá. Hledá se mezi nejsledovanějšími kanály kampaně.",
   "streamer_predictions_timing": "Kdy vsadit",
   "bet_timing_at_open": "Hned po otevření hlasování",
   "bet_timing_at_open_hint": "Vsadí, jakmile se hlasování otevře. Strategie mají tehdy málo dat. „{smart}“ a „{table}“ nejdřív čekají na svůj minimální počet sázejících.",
@@ -943,6 +946,7 @@
   "ev_stop_left_live_channels": "stream už není mezi živými kanály kampaně",
   "ev_stop_nothing_to_watch": "Kick ho ukazuje živě, ale není co sledovat: nový pokus později",
   "ev_stop_listed_live": "{next} ze seznamu kanálů vysílá živě",
+  "ev_stop_followed_live": "{next}, který účet sleduje, vysílá živě",
   "ev_stop_comes_first": "{next} má přednost",
   "ev_stop_left_order": "kampaň opustila pořadí farmění: hotová, ignorovaná nebo bez času",
   "ev_stop_set_aside": "Kick ji nepřipisuje: odložena do dalšího pokusu",
@@ -2386,6 +2390,17 @@
       }
     }
   ],
+  "overview_free_paused": [
+    {
+      "declarations": ["input count", "input formattedCount", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Jedno místo je volné, protože zbývající vysílající kanály z vašeho seznamu jsou pozastavené. Přidejte další.",
+        "countPlural=few": "{formattedCount} místa jsou volná, protože zbývající vysílající kanály z vašeho seznamu jsou pozastavené. Přidejte další.",
+        "countPlural=*": "{formattedCount} míst je volných, protože zbývající vysílající kanály z vašeho seznamu jsou pozastavené. Přidejte další."
+      }
+    }
+  ],
   "overview_free_title": [
     {
       "declarations": ["input count", "input formattedCount", "local countPlural = count: plural"],
@@ -2398,19 +2413,23 @@
     }
   ],
   "overview_idle_all": "Zatím není co sledovat. Žádná kampaň Drops nemá kanál naživo a žádný kanál z vašeho seznamu nevysílá.",
+  "overview_idle_all_paused": "Zatím není co sledovat. Žádná kampaň Drops nemá kanál naživo a zbývající vysílající kanály z vašeho seznamu jsou pozastavené.",
   "overview_reading": "Tento účet se právě čte na Kicku.",
   "overview_unread": "Na Kicku se nepodařilo nic přečíst.",
   "overview_idle_unread": "Na Kicku se nepodařilo nic přečíst. Kampaně a živé kanály tohoto účtu se tu zobrazí, jakmile Kick odpoví.",
   "overview_idle_drops": "Zatím není co sledovat. Žádná kampaň Drops nemá kanál naživo.",
   "overview_idle_list_empty": "Není co sledovat. Váš seznam kanálů je prázdný.",
   "overview_idle_list_offline": "Zatím není co sledovat. Žádný kanál z vašeho seznamu nevysílá.",
+  "overview_idle_list_paused": "Zatím není co sledovat. Zbývající vysílající kanály z vašeho seznamu jsou pozastavené.",
   "overview_points_none_empty": "Žádný kanál pro body kanálu: váš seznam kanálů je prázdný.",
   "overview_points_none_offline": "Zatím žádný kanál pro body kanálu: žádný kanál z vašeho seznamu nevysílá.",
+  "overview_points_none_paused": "Zatím žádný kanál pro body kanálu: zbývající vysílající kanály z vašeho seznamu jsou pozastavené.",
   "overview_manage_order": "Spravovat pořadí",
   "overview_more_info": "Další informace",
   "overview_next": "Potom",
   "overview_next_empty_drops": "Pro tento účet nečeká žádná další kampaň Drops.",
   "overview_next_empty_points": "Žádný další kanál z vašeho seznamu nevysílá.",
+  "overview_next_empty_paused": "Zbývající vysílající kanály z vašeho seznamu jsou pozastavené.",
   "overview_now": "Teď",
   "overview_now_drop_earns": [
     {
@@ -2425,6 +2444,7 @@
   ],
   "overview_now_no_campaign": "Momentálně žádná kampaň Drops nemá kanál naživo.",
   "overview_now_no_channel": "Žádná kampaň Drops nemá kanál naživo a žádný kanál z vašeho seznamu nevysílá.",
+  "overview_now_no_channel_paused": "Žádná kampaň Drops nemá kanál naživo a zbývající vysílající kanály z vašeho seznamu jsou pozastavené.",
   "overview_now_stopped": "Momentálně se nesleduje žádný kanál.",
   "overview_now_taken": [
     {

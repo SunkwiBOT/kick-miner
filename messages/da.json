@@ -153,6 +153,7 @@
   "badge_hint_paused": "Ser intet",
   "badge_hint_quest_not_minable": "Kick angiver ingen kategori eller kanal, som Kick Miner kan se for det",
   "badge_hint_queue_mining": "Kampagne, der ses lige nu",
+  "queue_followed_channel_hint": "Den ses på en kanal, kontoen følger, valgt før de andre, der giver belønningen.",
   "badge_hint_ready": "Optjent. Mangler kun at blive hentet.",
   "badge_hint_reason_ordered": "Placeret manuelt i farming-rækkefølgen",
   "badge_hint_sub_only": "Kræver, at du abonnerer eller giver et abonnement i gave under kampagnen, på en kanal i kategorien. Et igangværende abonnement eller en fornyelse tæller ikke. Så snart Kick tæller det, farmer Kick Miner seertiden.",
@@ -582,6 +583,8 @@
   "drops_skip_hint": "Ignorerer en kampagne, når der ikke er tid nok tilbage til at gøre den færdig.",
   "drops_streamers_first": "Se Drops på mine kanaler til kanalpoint",
   "drops_streamers_first_hint": "For en kampagne kommer en kanal, du har tilføjet til kanalpoint, og som sender dens kategori, før en anden: den samme kanal får Droppet til at gå fremad og tjener sine kanalpoint.",
+  "drops_followed_first": "Foretræk en kanal, kontoen følger, til Drops",
+  "drops_followed_first_hint": "Blandt de kanaler, der giver belønningen, kommer en, som kontoen følger, før de andre. Dine egne kanaler kommer stadig først, når indstillingen ovenfor er slået til. Den findes blandt kampagnens mest sete kanaler.",
   "streamer_predictions_timing": "Hvornår der satses",
   "bet_timing_at_open": "Så snart afstemningen åbner",
   "bet_timing_at_open_hint": "Satser, så snart afstemningen åbner. Strategierne har da kun få data. »{smart}« og »{table}« venter først på deres minimum af deltagere.",
@@ -769,6 +772,7 @@
   "ev_stop_left_live_channels": "streamen er ikke længere blandt kampagnens livekanaler",
   "ev_stop_nothing_to_watch": "Kick viser den som live, men der er intet at se: prøves igen senere",
   "ev_stop_listed_live": "{next} fra kanallisten er live",
+  "ev_stop_followed_live": "{next}, som kontoen følger, er live",
   "ev_stop_comes_first": "{next} kommer først",
   "ev_stop_left_order": "kampagnen forlod farming-rækkefølgen: færdig, ignoreret eller uden tid",
   "ev_stop_set_aside": "Kick krediterer den ikke: lagt til side, til den prøves igen",
@@ -2182,6 +2186,16 @@
       }
     }
   ],
+  "overview_free_paused": [
+    {
+      "declarations": ["input count", "input formattedCount", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "En plads er ledig, fordi de resterende live-kanaler på din liste er sat på pause. Tilføj flere.",
+        "countPlural=*": "{formattedCount} pladser er ledige, fordi de resterende live-kanaler på din liste er sat på pause. Tilføj flere."
+      }
+    }
+  ],
   "overview_free_title": [
     {
       "declarations": ["input count", "input formattedCount", "local countPlural = count: plural"],
@@ -2193,19 +2207,23 @@
     }
   ],
   "overview_idle_all": "Intet at se lige nu. Ingen Drops-kampagne har en livekanal, og ingen kanal på din liste er live.",
+  "overview_idle_all_paused": "Intet at se lige nu. Ingen Drops-kampagne har en livekanal, og de resterende live-kanaler på din liste er sat på pause.",
   "overview_reading": "Denne konto læses på Kick lige nu.",
   "overview_unread": "Intet kunne læses på Kick.",
   "overview_idle_unread": "Intet kunne læses på Kick. Kontoens kampagner og livekanaler vises her, så snart Kick svarer.",
   "overview_idle_drops": "Intet at se lige nu. Ingen Drops-kampagne har en livekanal.",
   "overview_idle_list_empty": "Intet at se. Din kanalliste er tom.",
   "overview_idle_list_offline": "Intet at se lige nu. Ingen kanal på din liste er live.",
+  "overview_idle_list_paused": "Intet at se lige nu. De resterende live-kanaler på din liste er sat på pause.",
   "overview_points_none_empty": "Ingen kanal til kanalpoint: din kanalliste er tom.",
   "overview_points_none_offline": "Ingen kanal til kanalpoint lige nu: ingen kanal på din liste er live.",
+  "overview_points_none_paused": "Ingen kanal til kanalpoint lige nu: de resterende live-kanaler på din liste er sat på pause.",
   "overview_manage_order": "Administrer rækkefølgen",
   "overview_more_info": "Mere info",
   "overview_next": "Derefter",
   "overview_next_empty_drops": "Ingen anden Drops-kampagne på vej for denne konto.",
   "overview_next_empty_points": "Ingen anden kanal på din liste er live.",
+  "overview_next_empty_paused": "De resterende live-kanaler på din liste er sat på pause.",
   "overview_now": "Nu",
   "overview_now_drop_earns": [
     {
@@ -2219,6 +2237,7 @@
   ],
   "overview_now_no_campaign": "Lige nu har ingen Drops-kampagne en livekanal.",
   "overview_now_no_channel": "Ingen Drops-kampagne har en livekanal, og ingen kanal på din liste er live.",
+  "overview_now_no_channel_paused": "Ingen Drops-kampagne har en livekanal, og de resterende live-kanaler på din liste er sat på pause.",
   "overview_now_stopped": "Ingen kanal ses lige nu.",
   "overview_now_taken": [
     {

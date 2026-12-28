@@ -153,6 +153,7 @@
   "badge_hint_paused": "Ne regarde rien",
   "badge_hint_quest_not_minable": "Kick n’indique aucune catégorie ni chaîne que Kick Miner peut regarder pour cela",
   "badge_hint_queue_mining": "Campagne en cours de visionnage",
+  "queue_followed_channel_hint": "Elle est regardée sur une chaîne que le compte suit, choisie avant les autres qui donnent la récompense.",
   "badge_hint_ready": "Gagné. Il ne reste qu’à le récupérer.",
   "badge_hint_reason_ordered": "Placée à la main dans l’ordre de farm",
   "badge_hint_sub_only": "Demande de vous abonner ou d’offrir un abonnement pendant la campagne, sur une chaîne de la catégorie. Un abonnement déjà en cours ou un renouvellement ne comptent pas. Dès que Kick le compte, Kick Miner farme le temps de visionnage.",
@@ -585,6 +586,8 @@
   "drops_skip_hint": "Ignore une campagne lorsqu’il ne reste pas assez de temps pour la terminer.",
   "drops_streamers_first": "Regarder les Drops sur mes chaînes de points de chaîne",
   "drops_streamers_first_hint": "Pour une campagne, une chaîne que vous avez ajoutée pour les points de chaîne et qui diffuse sa catégorie passe avant une autre : la même chaîne fait avancer le Drop et gagne ses points de chaîne.",
+  "drops_followed_first": "Pour les Drops, préférer une chaîne que le compte suit",
+  "drops_followed_first_hint": "Parmi les chaînes qui donnent la récompense, une chaîne que le compte suit passe avant les autres. Vos propres chaînes restent en premier avec l’option ci-dessus activée. Elle est cherchée parmi les chaînes les plus regardées de la campagne.",
   "streamer_predictions_timing": "Moment du pari",
   "bet_timing_at_open": "Dès l’ouverture du vote",
   "bet_timing_at_open_hint": "Parie dès que le vote s’ouvre. Les stratégies disposent alors de peu de données. « {smart} » et « {table} » attendent d’abord leur minimum de parieurs.",
@@ -894,6 +897,7 @@
   "ev_stop_left_live_channels": "le stream ne fait plus partie des chaînes en direct de la campagne",
   "ev_stop_nothing_to_watch": "Kick l’affiche en direct mais ne donne rien à regarder : nouvel essai plus tard",
   "ev_stop_listed_live": "{next} de la liste de chaînes est en direct",
+  "ev_stop_followed_live": "{next}, que le compte suit, est en direct",
   "ev_stop_comes_first": "{next} passe d’abord",
   "ev_stop_left_order": "la campagne a quitté l’ordre de farm : terminée, ignorée ou sans temps restant",
   "ev_stop_set_aside": "Kick ne la crédite pas : mise de côté jusqu’au prochain essai",
@@ -2316,6 +2320,16 @@
       }
     }
   ],
+  "overview_free_paused": [
+    {
+      "declarations": ["input count", "input formattedCount", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Une place est libre car les chaînes en direct restantes de votre liste sont en pause. Ajoutez-en d’autres.",
+        "countPlural=*": "{formattedCount} places sont libres car les chaînes en direct restantes de votre liste sont en pause. Ajoutez-en d’autres."
+      }
+    }
+  ],
   "overview_free_title": [
     {
       "declarations": ["input count", "input formattedCount", "local countPlural = count: plural"],
@@ -2327,19 +2341,23 @@
     }
   ],
   "overview_idle_all": "Rien à regarder pour l’instant. Aucune campagne Drops n’a de chaîne en direct, et aucune chaîne de votre liste n’est en direct.",
+  "overview_idle_all_paused": "Rien à regarder pour l’instant. Aucune campagne Drops n’a de chaîne en direct, et les chaînes en direct restantes de votre liste sont en pause.",
   "overview_reading": "La lecture de ce compte sur Kick est en cours.",
   "overview_unread": "Rien n’a pu être lu sur Kick.",
   "overview_idle_unread": "Rien n’a pu être lu sur Kick. Les campagnes et les chaînes en direct de ce compte s’afficheront ici dès que Kick répondra.",
   "overview_idle_drops": "Rien à regarder pour l’instant. Aucune campagne Drops n’a de chaîne en direct.",
   "overview_idle_list_empty": "Rien à regarder. Votre liste de chaînes est vide.",
   "overview_idle_list_offline": "Rien à regarder pour l’instant. Aucune chaîne de votre liste n’est en direct.",
+  "overview_idle_list_paused": "Rien à regarder pour l’instant. Les chaînes en direct restantes de votre liste sont en pause.",
   "overview_points_none_empty": "Aucune chaîne pour les points de chaîne : votre liste de chaînes est vide.",
   "overview_points_none_offline": "Aucune chaîne pour les points de chaîne pour l’instant : aucune chaîne de votre liste n’est en direct.",
+  "overview_points_none_paused": "Aucune chaîne pour les points de chaîne pour l’instant : les chaînes en direct restantes de votre liste sont en pause.",
   "overview_manage_order": "Gérer l’ordre",
   "overview_more_info": "Plus d’infos",
   "overview_next": "Ensuite",
   "overview_next_empty_drops": "Aucune autre campagne Drops à venir pour ce compte.",
   "overview_next_empty_points": "Aucune autre chaîne de votre liste n’est en direct.",
+  "overview_next_empty_paused": "Les chaînes en direct restantes de votre liste sont en pause.",
   "overview_now": "Maintenant",
   "overview_now_drop_earns": [
     {
@@ -2353,6 +2371,7 @@
   ],
   "overview_now_no_campaign": "Aucune campagne Drops n’a de chaîne en direct pour l’instant.",
   "overview_now_no_channel": "Aucune campagne Drops n’a de chaîne en direct, et aucune chaîne de votre liste n’est en direct.",
+  "overview_now_no_channel_paused": "Aucune campagne Drops n’a de chaîne en direct, et les chaînes en direct restantes de votre liste sont en pause.",
   "overview_now_stopped": "Aucune chaîne regardée pour l’instant.",
   "overview_now_taken": [
     {

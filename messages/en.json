@@ -153,6 +153,7 @@
   "badge_hint_paused": "Watches nothing",
   "badge_hint_quest_not_minable": "Kick names no category or channel Kick Miner can watch for it",
   "badge_hint_queue_mining": "Campaign being watched right now",
+  "queue_followed_channel_hint": "It is watched on a channel the account follows, chosen before the others that give the reward.",
   "badge_hint_ready": "Earned. It only needs to be claimed.",
   "badge_hint_reason_ordered": "Placed by hand in the farming order",
   "badge_hint_sub_only": "Needs you to subscribe or gift a subscription during the campaign, on a channel in the category. A subscription already running or a renewal does not count. Once Kick counts it, Kick Miner farms the watch time.",
@@ -582,6 +583,8 @@
   "drops_skip_hint": "Ignores a campaign when there is not enough time left to finish it.",
   "drops_streamers_first": "Watch Drops on my channels for channel points",
   "drops_streamers_first_hint": "For a campaign, a channel you added for channel points that streams its category comes before another one: the same channel moves the Drop forward and earns its channel points.",
+  "drops_followed_first": "For Drops, prefer a channel the account follows",
+  "drops_followed_first_hint": "Among the channels that give the reward, one the account follows comes before the others. Your own channels still come first with the option above on. It is looked for among the campaign's most watched channels.",
   "streamer_predictions_timing": "When to bet",
   "bet_timing_at_open": "As soon as voting opens",
   "bet_timing_at_open_hint": "Bets as soon as voting opens. The strategies have little data then. “{smart}” and “{table}” first wait for their minimum of bettors.",
@@ -891,6 +894,7 @@
   "ev_stop_left_live_channels": "the stream left the campaign's live channels",
   "ev_stop_nothing_to_watch": "Kick shows it live but gives nothing to watch: tried again later",
   "ev_stop_listed_live": "{next} of the channel list is live",
+  "ev_stop_followed_live": "{next}, which the account follows, is live",
   "ev_stop_comes_first": "{next} comes first",
   "ev_stop_left_order": "the campaign left the farming order: done, ignored or out of time",
   "ev_stop_set_aside": "Kick is not crediting it: set aside until it is retried",
@@ -2313,6 +2317,16 @@
       }
     }
   ],
+  "overview_free_paused": [
+    {
+      "declarations": ["input count", "input formattedCount", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "One place is free because the live channels left in your list are paused. Add more.",
+        "countPlural=*": "{formattedCount} places are free because the live channels left in your list are paused. Add more."
+      }
+    }
+  ],
   "overview_free_title": [
     {
       "declarations": ["input count", "input formattedCount", "local countPlural = count: plural"],
@@ -2324,19 +2338,23 @@
     }
   ],
   "overview_idle_all": "Nothing to watch for now. No Drops campaign has a live channel, and no channel of your list is live.",
+  "overview_idle_all_paused": "Nothing to watch for now. No Drops campaign has a live channel, and the live channels left in your list are paused.",
   "overview_reading": "This account is being read on Kick.",
   "overview_unread": "Nothing could be read on Kick.",
   "overview_idle_unread": "Nothing could be read on Kick. This account’s campaigns and live channels will show here as soon as Kick answers.",
   "overview_idle_drops": "Nothing to watch for now. No Drops campaign has a live channel.",
   "overview_idle_list_empty": "Nothing to watch. Your channel list is empty.",
   "overview_idle_list_offline": "Nothing to watch for now. No channel of your list is live.",
+  "overview_idle_list_paused": "Nothing to watch for now. The live channels left in your list are paused.",
   "overview_points_none_empty": "No channel for channel points: your channel list is empty.",
   "overview_points_none_offline": "No channel for channel points for now: no channel of your list is live.",
+  "overview_points_none_paused": "No channel for channel points for now: the live channels left in your list are paused.",
   "overview_manage_order": "Manage the order",
   "overview_more_info": "More info",
   "overview_next": "Next",
   "overview_next_empty_drops": "No other Drops campaign to come for this account.",
   "overview_next_empty_points": "No other channel of your list is live.",
+  "overview_next_empty_paused": "The live channels left in your list are paused.",
   "overview_now": "Now",
   "overview_now_drop_earns": [
     {
@@ -2350,6 +2368,7 @@
   ],
   "overview_now_no_campaign": "No Drops campaign has a live channel for now.",
   "overview_now_no_channel": "No Drops campaign has a live channel, and no channel of your list is live.",
+  "overview_now_no_channel_paused": "No Drops campaign has a live channel, and the live channels left in your list are paused.",
   "overview_now_stopped": "No channel watched for now.",
   "overview_now_taken": [
     {

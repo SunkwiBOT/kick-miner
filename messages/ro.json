@@ -157,6 +157,7 @@
   "badge_hint_paused": "Nu vizionează nimic",
   "badge_hint_quest_not_minable": "Kick nu indică nicio categorie sau canal pe care Kick Miner să le poată viziona pentru asta",
   "badge_hint_queue_mining": "Campanie vizionată acum",
+  "queue_followed_channel_hint": "E vizionată pe un canal urmărit de cont, ales înaintea celorlalte care dau recompensa.",
   "badge_hint_ready": "Câștigat. Mai trebuie doar revendicat.",
   "badge_hint_reason_ordered": "Plasată manual în ordinea de colectare",
   "badge_hint_sub_only": "Necesită să te abonezi sau să oferi un abonament cadou în timpul campaniei, pe un canal din categorie. Un abonament deja activ sau o reînnoire nu contează. Imediat ce Kick îl numără, Kick Miner colectează timpul de vizionare.",
@@ -596,6 +597,8 @@
   "drops_skip_hint": "Ignoră o campanie când nu mai rămâne destul timp ca să fie terminată.",
   "drops_streamers_first": "Urmărește Dropurile pe canalele mele pentru puncte de canal",
   "drops_streamers_first_hint": "Pentru o campanie, un canal pe care l-ai adăugat pentru puncte de canal și care transmite categoria ei vine înaintea altuia: același canal avansează Dropul și câștigă punctele sale de canal.",
+  "drops_followed_first": "Pentru Dropuri, preferă un canal urmărit de cont",
+  "drops_followed_first_hint": "Dintre canalele care dau recompensa, unul urmărit de cont trece înaintea celorlalte. Canalele tale rămân primele când opțiunea de mai sus e activată. Este căutat printre cele mai urmărite canale ale campaniei.",
   "streamer_predictions_timing": "Momentul pariului",
   "bet_timing_at_open": "Imediat ce se deschide votul",
   "bet_timing_at_open_hint": "Pariază imediat ce se deschide votul. Strategiile au atunci puține date. „{smart}” și „{table}” așteaptă mai întâi numărul lor minim de pariori.",
@@ -925,6 +928,7 @@
   "ev_stop_left_live_channels": "transmisiunea nu mai e printre canalele live ale campaniei",
   "ev_stop_nothing_to_watch": "Kick îl arată live, dar nu oferă nimic de urmărit: se reîncearcă mai târziu",
   "ev_stop_listed_live": "{next} din lista de canale e live",
+  "ev_stop_followed_live": "{next}, urmărit de cont, e live",
   "ev_stop_comes_first": "{next} are prioritate",
   "ev_stop_left_order": "campania a ieșit din ordinea de colectare: terminată, ignorată sau fără timp",
   "ev_stop_set_aside": "Kick nu o creditează: lăsată deoparte până la o nouă încercare",
@@ -2368,6 +2372,17 @@
       }
     }
   ],
+  "overview_free_paused": [
+    {
+      "declarations": ["input count", "input formattedCount", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Un loc este liber pentru că canalele live rămase în lista ta sunt în pauză. Adaugă altele.",
+        "countPlural=few": "{formattedCount} locuri sunt libere pentru că canalele live rămase în lista ta sunt în pauză. Adaugă altele.",
+        "countPlural=*": "{formattedCount} de locuri sunt libere pentru că canalele live rămase în lista ta sunt în pauză. Adaugă altele."
+      }
+    }
+  ],
   "overview_free_title": [
     {
       "declarations": ["input count", "input formattedCount", "local countPlural = count: plural"],
@@ -2380,19 +2395,23 @@
     }
   ],
   "overview_idle_all": "Deocamdată nimic de vizionat. Nicio campanie de Dropuri nu are un canal live, iar niciun canal din lista ta nu este live.",
+  "overview_idle_all_paused": "Deocamdată nimic de vizionat. Nicio campanie de Dropuri nu are un canal live, iar canalele live rămase în lista ta sunt în pauză.",
   "overview_reading": "Acest cont este citit acum pe Kick.",
   "overview_unread": "Nu s-a putut citi nimic pe Kick.",
   "overview_idle_unread": "Nu s-a putut citi nimic pe Kick. Campaniile și canalele live ale acestui cont vor apărea aici de îndată ce Kick răspunde.",
   "overview_idle_drops": "Deocamdată nimic de vizionat. Nicio campanie de Dropuri nu are un canal live.",
   "overview_idle_list_empty": "Nimic de vizionat. Lista ta de canale este goală.",
   "overview_idle_list_offline": "Deocamdată nimic de vizionat. Niciun canal din lista ta nu este live.",
+  "overview_idle_list_paused": "Deocamdată nimic de vizionat. Canalele live rămase în lista ta sunt în pauză.",
   "overview_points_none_empty": "Niciun canal pentru punctele de canal: lista ta de canale este goală.",
   "overview_points_none_offline": "Deocamdată niciun canal pentru punctele de canal: niciun canal din lista ta nu este live.",
+  "overview_points_none_paused": "Deocamdată niciun canal pentru punctele de canal: canalele live rămase în lista ta sunt în pauză.",
   "overview_manage_order": "Gestionează ordinea",
   "overview_more_info": "Mai multe informații",
   "overview_next": "Urmează",
   "overview_next_empty_drops": "Nicio altă campanie de Dropuri nu urmează pentru acest cont.",
   "overview_next_empty_points": "Niciun alt canal din lista ta nu este live.",
+  "overview_next_empty_paused": "Canalele live rămase în lista ta sunt în pauză.",
   "overview_now": "Acum",
   "overview_now_drop_earns": [
     {
@@ -2407,6 +2426,7 @@
   ],
   "overview_now_no_campaign": "Deocamdată nicio campanie de Dropuri nu are un canal live.",
   "overview_now_no_channel": "Nicio campanie de Dropuri nu are un canal live, iar niciun canal din lista ta nu este live.",
+  "overview_now_no_channel_paused": "Nicio campanie de Dropuri nu are un canal live, iar canalele live rămase în lista ta sunt în pauză.",
   "overview_now_stopped": "Niciun canal vizionat deocamdată.",
   "overview_now_taken": [
     {
