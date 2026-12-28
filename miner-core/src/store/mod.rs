@@ -6,6 +6,7 @@ mod predictions;
 mod requests;
 mod site_account;
 
+pub(crate) use accounts::chosen_avatar;
 pub use accounts::{AccountRecord, AccountSource, Credential};
 pub use history::{HistoryCurveFilter, HistoryExportFilter, HistoryFilter, HistoryStatsFilter};
 
@@ -74,7 +75,8 @@ CREATE TABLE IF NOT EXISTS account (
     settings     TEXT NOT NULL,
     position     INTEGER NOT NULL,
     created_at   INTEGER NOT NULL,
-    nickname     TEXT
+    nickname     TEXT,
+    avatar_seed  TEXT
 ) STRICT;
 
 CREATE TABLE IF NOT EXISTS credential (
@@ -290,16 +292,18 @@ fn back_up_and_check_version(dir: &Path, connection: &Connection, app_version: &
     }
 }
 
-// ! The releases before the nickname created the table without its column.
-fn add_account_nickname(connection: &Connection) -> Result<()> {
-    let present: bool = connection.query_row(
-        "SELECT EXISTS(SELECT 1 FROM pragma_table_info('account') WHERE name = 'nickname')",
-        [],
-        |row| row.get(0),
-    )?;
+// ! The releases before the nickname or the chosen picture created the table without its column.
+fn add_account_columns(connection: &Connection) -> Result<()> {
+    for column in ["nickname", "avatar_seed"] {
+        let present: bool = connection.query_row(
+            "SELECT EXISTS(SELECT 1 FROM pragma_table_info('account') WHERE name = ?1)",
+            [column],
+            |row| row.get(0),
+        )?;
 
-    if !present {
-        connection.execute_batch("ALTER TABLE account ADD COLUMN nickname TEXT")?;
+        if !present {
+            connection.execute_batch(&format!("ALTER TABLE account ADD COLUMN {column} TEXT"))?;
+        }
     }
 
     Ok(())
@@ -338,7 +342,7 @@ impl Store {
         connection.execute_batch(SCHEMA)?;
         connection.execute_batch(miner_kit::predictions::store::SCHEMA)?;
         connection.execute_batch(miner_kit::predictions::journal::SCHEMA)?;
-        add_account_nickname(&connection)?;
+        add_account_columns(&connection)?;
 
         let settings_key = SettingsKey::load_or_create(dir).map_err(|error| {
             use miner_kit::settings_key::SettingsKeyError;

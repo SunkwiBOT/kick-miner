@@ -1,3 +1,4 @@
+import { chosenAvatar } from "../accounts/chosen-avatar";
 import { demoRestartStrategy, demoResumeBetting } from "./demo-betting";
 import { followPinnedOnly } from "../accounts/farm.utils";
 import { PLATFORM_FARM_ROWS } from "../../platform/farm";
@@ -165,6 +166,16 @@ export const handleCommand = (command: CommandType): void => {
 
       if (account) {
         account.nickname = command.nickname?.trim() || undefined;
+      }
+
+      break;
+    }
+
+    case "SET_ACCOUNT_AVATAR": {
+      const account = demo.accounts.find((a) => a.id === command.account_id);
+
+      if (account) {
+        account.chosen_avatar = command.seed ? chosenAvatar(command.seed) : undefined;
       }
 
       break;

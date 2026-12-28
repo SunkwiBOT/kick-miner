@@ -1,3 +1,4 @@
+import type { ChosenAvatarType } from "../bindings/ChosenAvatarType";
 import type { FarmRowKind } from "../bindings/FarmRowKind";
 import type { GlobalSettingsType } from "../bindings/GlobalSettingsType";
 import type { AccountSettingsType } from "../bindings/AccountSettingsType";
@@ -31,6 +32,7 @@ export type DemoAccountType = {
   login: string;
   displayName: string;
   nickname?: string;
+  chosen_avatar?: ChosenAvatarType;
   rowsSetAside?: FarmRowKind[];
   avatarUrl?: string;
   source: AccountSource;

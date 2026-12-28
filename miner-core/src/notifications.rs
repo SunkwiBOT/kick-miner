@@ -653,6 +653,7 @@ fn notice_of(event: MinerEvent, voice: &Voice, lead: Option<String>, layout: Lay
                 .clone()
                 .or_else(|| context.account_name.clone()),
             account_avatar: context.account_avatar.clone(),
+            account_chosen_avatar: context.account_chosen_avatar.clone(),
             channel: context.channel.clone(),
             channel_name: context.channel_name.clone(),
             category: context.category.clone(),
@@ -769,6 +770,7 @@ fn named(mut event: MinerEvent, sample: &NotificationSample) -> MinerEvent {
         .account_avatar
         .clone()
         .or_else(|| Some(kit::TEST_PICTURE_URL.to_owned()));
+    context.account_chosen_avatar = sample.account_chosen_avatar.clone();
 
     if context.channel.is_some() && context.channel == sample.channel {
         context.channel_name = sample.channel_name.clone();
@@ -790,6 +792,7 @@ fn sample_for(key: &str, language: &'static str, sample: &NotificationSample) ->
             .clone()
             .or_else(|| name("notify_test_account")),
         account_avatar: sample.account_avatar.clone().or_else(logo),
+        account_chosen_avatar: sample.account_chosen_avatar.clone(),
         ..EventContext::default()
     };
     let channel = EventContext {

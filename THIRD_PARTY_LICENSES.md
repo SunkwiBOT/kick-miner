@@ -34,6 +34,15 @@ built into the desktop app and the Docker image, and ships the fonts, the icons 
 - Copyright (c) 2023 Hunter Johnston, CokaKoala and shadcn. Licence: MIT,
   [text below](#mit-license-shadcn-svelte).
 
+## Account pictures
+
+- The pictures the app draws at random for an account are DiceBear's
+  [Identicon](https://www.dicebear.com/styles/identicon) (CC0-1.0), drawn from a seed by the rules
+  of `@dicebear/core`, Copyright (c) 2026 Florian Körner, under the MIT licence,
+  [text below](#mit-license-dicebear). The drawing itself is written again in
+  [miner-kit](https://github.com/SunkwiBOT/miner-kit)'s `src/chosen_avatar.rs` and
+  `ui/src/lib/accounts/chosen-avatar.ts`.
+
 ## Brand marks
 
 - The Discord and Telegram marks in [miner-kit](https://github.com/SunkwiBOT/miner-kit)'s `ui/src/components/ui/Icon.svelte` and the
@@ -197,6 +206,32 @@ airplay, alert-circle, alert-octagon, alert-triangle, aperture, arrow-down-circl
 The MIT License (MIT) (for the icons listed above)
 
 Copyright (c) 2013-present Cole Bemis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### MIT License (DiceBear)
+
+```text
+MIT License
+
+Copyright (c) 2026 Florian Körner
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

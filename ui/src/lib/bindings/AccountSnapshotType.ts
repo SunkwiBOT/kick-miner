@@ -6,6 +6,7 @@ import type { AccountStatsType } from "./AccountStatsType";
 import type { AccountStatus } from "./AccountStatus";
 import type { CampaignProgressType } from "./CampaignProgressType";
 import type { CampaignType } from "./CampaignType";
+import type { ChosenAvatarType } from "./ChosenAvatarType";
 import type { ErrorApiMessage } from "./ErrorApiMessage";
 import type { FailingReadType } from "./FailingReadType";
 import type { FarmRowKind } from "./FarmRowKind";
@@ -23,6 +24,7 @@ export type AccountSnapshotType = {
   own_channel?: string;
   display_name: string;
   nickname?: string;
+  chosen_avatar?: ChosenAvatarType;
   source: AccountSource;
   avatar_url?: string;
   settings: AccountSettingsType;

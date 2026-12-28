@@ -2,6 +2,7 @@ use std::collections::HashMap;
 
 use jiff::Timestamp;
 use miner_kit::account::status::AccountState;
+use miner_kit::chosen_avatar::ChosenAvatar;
 use miner_kit::follow_sync::FollowSyncView;
 use miner_kit::predictions;
 use miner_kit::read_retry::FailingRead;
@@ -147,6 +148,11 @@ pub struct AccountSnapshot {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub nickname: Option<String>,
+    // ! The picture the user drew for the account, shown for `avatar_url` inside the app, set as the
+    // nickname is.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub chosen_avatar: Option<ChosenAvatar>,
     pub source: AccountSource,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]

@@ -119,6 +119,7 @@ impl<T: KickApi> AccountMiner<T> {
             own_channel: Some(self.own_channel.clone()),
             display_name: self.display_name.clone(),
             nickname: None,
+            chosen_avatar: None,
             source: self.source,
             avatar_url: self.avatar_url.clone(),
             settings: self.settings.clone(),

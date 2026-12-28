@@ -100,6 +100,7 @@ impl Manager {
 
                     account.settings = record.settings.clone();
                     account.nickname = record.nickname.clone();
+                    account.chosen_avatar = record.chosen_avatar();
                     account.source = record.source;
                     account.capacity = crate::scheduler::capacity(
                         &account.settings,
@@ -119,6 +120,7 @@ impl Manager {
                         own_channel: None,
                         display_name: record.display_name.clone(),
                         nickname: record.nickname.clone(),
+                        chosen_avatar: record.chosen_avatar(),
                         source: record.source,
                         avatar_url: record.avatar_url.clone(),
                         settings: record.settings.clone(),
@@ -263,6 +265,9 @@ impl Manager {
                 account_id,
                 nickname,
             } => self.set_account_nickname(&account_id, nickname.as_deref())?,
+            Command::SetAccountAvatar { account_id, seed } => {
+                self.set_account_avatar(&account_id, seed.as_deref())?
+            }
             Command::ResumeBetting { account_id, login } => {
                 self.resume_betting(&account_id, &login).await?
             }

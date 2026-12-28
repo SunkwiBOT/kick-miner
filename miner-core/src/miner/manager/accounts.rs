@@ -2,6 +2,8 @@
 
 use super::*;
 
+use miner_kit::chosen_avatar::Drawing;
+
 impl Manager {
     pub(super) async fn spawn_all_accounts(self: &Arc<Self>) {
         let Ok(vault) = self.vault() else {
@@ -376,6 +378,17 @@ impl Manager {
 
         self.store
             .save_account_nickname(account_id, nickname.as_deref())?;
+        self.changed.notify_waiters();
+
+        Ok(())
+    }
+
+    pub fn set_account_avatar(&self, account_id: &str, seed: Option<&str>) -> Result<()> {
+        if let Some(seed) = seed {
+            Drawing::new(seed).map_err(|error| Error::InvalidRequest(error.to_string()))?;
+        }
+
+        self.store.save_account_avatar(account_id, seed)?;
         self.changed.notify_waiters();
 
         Ok(())

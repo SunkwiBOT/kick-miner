@@ -38,6 +38,13 @@ campaign and channel.
 
 <a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/accounts-mining.avif"><img src="../media/en/accounts-mining.avif" alt="Every account farming, on the Home page"></a>
 
+**A nickname and a picture for each account.** On the account's settings page, or in the Home page's
+selection mode, the pencil gives it a nickname and the picture button draws one: “Shuffle” draws
+another, until you save. Both replace Kick's own in the app and in your notifications; nothing
+changes on Kick, and “Use the Kick picture” brings it back. The app draws the picture itself, with no
+request. Discord takes the picture of a message's sender from the Internet only: there, a drawn
+picture shows beside the account's name at the bottom of the message, and the app's logo at the top.
+
 A change made on one account offers “**Apply to other accounts**”: only that change is made again
 on the accounts you tick.
 

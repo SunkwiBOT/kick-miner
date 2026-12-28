@@ -6,6 +6,7 @@ use crate::config::FarmRowKind;
 use crate::error::ErrorCode;
 use crate::scheduler::{ExcludedBy, PointsPause, PointsReason, QueueBlock};
 use miner_kit::account::site_events::SiteEventDetail;
+use miner_kit::chosen_avatar::ChosenAvatar;
 use miner_kit::predictions::{BetResult, Skip};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default, Hash, TS)]
@@ -341,6 +342,9 @@ pub struct EventContext {
     pub account_name: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub account_nickname: Option<String>,
+    // ! The picture the user drew for the account; `account_avatar`, the platform's own.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub account_chosen_avatar: Option<ChosenAvatar>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub miner: Option<MinerKind>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -588,6 +592,7 @@ impl MinerEvent {
 
         context.account_name = None;
         context.account_nickname = None;
+        context.account_chosen_avatar = None;
         context.account_avatar = None;
         context.channel_name = None;
         context.avatar = None;

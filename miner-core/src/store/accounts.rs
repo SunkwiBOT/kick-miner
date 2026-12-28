@@ -14,6 +14,7 @@ use super::{foreign_data, json_error, Store};
 use crate::config::AccountSettings;
 use crate::error::{Error, Result};
 use crate::kick::auth::Session;
+use miner_kit::chosen_avatar::ChosenAvatar;
 use miner_kit::follow_sync::FollowSyncState;
 use miner_kit::predictions::store::{PRUNE_ACCOUNT_SQL, SNAPSHOTS_OF_ACCOUNT_SQL};
 use miner_kit::vault::{Row, Sealed, Vault};
@@ -57,6 +58,10 @@ pub struct AccountRecord {
     // notifications: written by `save_account_nickname` alone, never by a sign-in or a profile read.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub nickname: Option<String>,
+    // ! The seed of the picture the user drew for it, shown and written likewise
+    // (`save_account_avatar`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub avatar_seed: Option<String>,
     pub settings: AccountSettings,
     pub position: i64,
     pub created_at: Timestamp,
@@ -93,6 +98,18 @@ struct AccountRow {
     position: i64,
     created_at: i64,
     nickname: Option<String>,
+    avatar_seed: Option<String>,
+}
+
+impl AccountRecord {
+    pub fn chosen_avatar(&self) -> Option<ChosenAvatar> {
+        chosen_avatar(self.avatar_seed.as_deref())
+    }
+}
+
+// ! A seed of another make, which only a newer version could have written, is no picture.
+pub(crate) fn chosen_avatar(seed: Option<&str>) -> Option<ChosenAvatar> {
+    ChosenAvatar::new(seed?).ok()
 }
 
 impl AccountRow {
@@ -106,6 +123,7 @@ impl AccountRow {
             position: row.get(5)?,
             created_at: row.get(6)?,
             nickname: row.get(7)?,
+            avatar_seed: row.get(8)?,
         })
     }
 
@@ -121,6 +139,7 @@ impl AccountRow {
             display_name: self.display_name,
             avatar_url: self.avatar_url,
             nickname: self.nickname,
+            avatar_seed: self.avatar_seed,
             settings,
             position: self.position,
             created_at,
@@ -173,7 +192,7 @@ impl Store {
         let connection = self.lock();
         let mut statement = connection
             .prepare(
-                "SELECT id, login, display_name, avatar_url, settings, position, created_at, nickname FROM account ORDER BY position, created_at",
+                "SELECT id, login, display_name, avatar_url, settings, position, created_at, nickname, avatar_seed FROM account ORDER BY position, created_at",
             )
             .map_err(|error| foreign_data("the account table", error))?;
         let rows = statement
@@ -222,7 +241,7 @@ impl Store {
         let row = self
             .lock()
             .query_row(
-                "SELECT id, login, display_name, avatar_url, settings, position, created_at, nickname FROM account WHERE id = ?1",
+                "SELECT id, login, display_name, avatar_url, settings, position, created_at, nickname, avatar_seed FROM account WHERE id = ?1",
                 [id],
                 AccountRow::read,
             )
@@ -301,9 +320,22 @@ impl Store {
     }
 
     pub fn save_account_nickname(&self, id: &str, nickname: Option<&str>) -> Result<()> {
+        self.save_account_column(id, "nickname", nickname)
+    }
+
+    pub fn save_account_avatar(&self, id: &str, seed: Option<&str>) -> Result<()> {
+        self.save_account_column(id, "avatar_seed", seed)
+    }
+
+    fn save_account_column(
+        &self,
+        id: &str,
+        column: &'static str,
+        value: Option<&str>,
+    ) -> Result<()> {
         let changed = self.lock().execute(
-            "UPDATE account SET nickname = ?2 WHERE id = ?1",
-            params![id, nickname],
+            &format!("UPDATE account SET {column} = ?2 WHERE id = ?1"),
+            params![id, value],
         )?;
 
         if changed == 0 {
@@ -313,14 +345,17 @@ impl Store {
         Ok(())
     }
 
-    pub fn account_nickname(&self, id: &str) -> Result<Option<String>> {
+    // ! The nickname and the picture's seed the user gave the account.
+    pub fn account_looks(&self, id: &str) -> Result<(Option<String>, Option<String>)> {
         Ok(self
             .lock()
-            .query_row("SELECT nickname FROM account WHERE id = ?1", [id], |row| {
-                row.get::<_, Option<String>>(0)
-            })
+            .query_row(
+                "SELECT nickname, avatar_seed FROM account WHERE id = ?1",
+                [id],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
             .optional()?
-            .flatten())
+            .unwrap_or_default())
     }
 
     // ! The account's own names and picture as Kick shows them now: the settings stay as saved.

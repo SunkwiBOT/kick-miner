@@ -27,6 +27,7 @@ export type CommandType =
   | { command: "RESTART_VIRTUAL_STRATEGY"; account_id: string; login: string; strategy_id: string }
   | { command: "DISMISS_NOTICE"; account_id: string; notice: NoticeKey }
   | { command: "SET_ACCOUNT_NICKNAME"; account_id: string; nickname: string | null }
+  | { command: "SET_ACCOUNT_AVATAR"; account_id: string; seed: string | null }
   | { command: "CANCEL_ACCOUNT_SIGN_IN" }
   | { command: "SIGN_OUT_ACCOUNT" }
   | { command: "SET_MINER_NAME"; name: string | null };

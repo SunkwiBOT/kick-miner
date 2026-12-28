@@ -402,6 +402,7 @@ impl<T: KickApi> AccountMiner<T> {
             own_channel: None,
             display_name: record.display_name.clone(),
             nickname: None,
+            chosen_avatar: None,
             source: record.source,
             avatar_url: record.avatar_url.clone(),
             settings: record.settings.clone(),

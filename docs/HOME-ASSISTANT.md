@@ -134,6 +134,7 @@ Its data:
 | `device_id` | The account's device, when it is shown in Home Assistant |
 | `account_id`, `account` | The account's Kick id and login |
 | `account_nickname` | The account's nickname in the app, when it has one |
+| `account_chosen_avatar` | The picture chosen for the account in the app, when it has one: its `image` is a `data:` address a card can show |
 | `title`, `detail` | The journal line, as in the dashboard |
 | `at` | When the entry was written |
 | … | The entry's context: `campaign_name`, `drop_name`, `category`, `channel`, `level`, `reward`, `challenge_name`, `version`… |
