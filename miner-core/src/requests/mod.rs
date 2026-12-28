@@ -6,8 +6,8 @@ use ts_rs::TS;
 use crate::store::Store;
 
 pub use miner_kit::requests::{
-    address_target, bucket_end, bucket_of, host_target, url_target, RequestCursor, RequestGroup,
-    RequestOutcome, RequestSource, SocketEvent, BUCKET_MINUTES, LIVE_CAPACITY, REPORT_MAX,
+    address_target, bucket_end, bucket_of, url_target, RequestCursor, RequestGroup, RequestOutcome,
+    RequestSource, SocketEvent, BUCKET_MINUTES, LIVE_CAPACITY, REPORT_MAX,
 };
 
 pub type RequestLog = miner_kit::requests::RequestLog<RequestKind>;

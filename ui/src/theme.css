@@ -3,10 +3,10 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "./theme-tokens.css";
-@import "../../vendor/miner-kit/ui/src/theme-base.css";
+@import "../../node_modules/miner-kit/ui/src/theme-base.css";
 
-/* ! The shared dashboard's classes: its files live in the vendored kit. */
-@source "../../vendor/miner-kit/ui/src";
+/* ! The shared dashboard's classes: its files live in the miner-kit package. */
+@source "../../node_modules/miner-kit/ui/src";
 
 @font-face {
   font-family: "text-security-disc";

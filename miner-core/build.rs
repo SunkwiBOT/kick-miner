@@ -16,7 +16,7 @@ fn main() {
     let root = PathBuf::from(env::var("CARGO_MANIFEST_DIR").expect("set by cargo"));
     let folder = root.join("../messages");
     // ! The kit's notifications ask the app for their own words too.
-    let sources = [root.join("src"), root.join("../vendor/miner-kit/src")];
+    let sources = [root.join("src"), root.join("../node_modules/miner-kit/src")];
     println!("cargo:rerun-if-changed={}", folder.display());
 
     let mut named = BTreeSet::new();

@@ -23,7 +23,6 @@
   "ignorePatterns": [
     "ui/src/lib/paraglide/**",
     "ui/src/lib/components/ui/**",
-    "vendor/miner-kit/ui/src/lib/components/ui/**",
     "ui/dist/**",
     "target/**",
     "src-tauri/gen/**",

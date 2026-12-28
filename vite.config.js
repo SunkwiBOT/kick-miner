@@ -2,9 +2,9 @@ import { svelte } from "@sveltejs/vite-plugin-svelte";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "vite";
 import { paraglideVitePlugin } from "@inlang/paraglide-js";
-import { uiOverlay } from "./vendor/miner-kit/ui/overlay.js";
-import { buildVersion } from "./vendor/miner-kit/ui/build-version.mjs";
-import { offlinePage } from "./vendor/miner-kit/ui/offline-page.mjs";
+import { uiOverlay } from "miner-kit/ui/overlay.js";
+import { buildVersion } from "miner-kit/ui/build-version.mjs";
+import { offlinePage } from "miner-kit/ui/offline-page.mjs";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -84,7 +84,7 @@ export default defineConfig(({ mode }) => ({
     }),
     uiOverlay([
       fileURLToPath(new URL("./ui/src", import.meta.url)),
-      fileURLToPath(new URL("./vendor/miner-kit/ui/src", import.meta.url)),
+      fileURLToPath(new URL("./node_modules/miner-kit/ui/src", import.meta.url)),
     ]),
     tailwindcss(),
     svelte(),
@@ -106,15 +106,15 @@ export default defineConfig(({ mode }) => ({
         new URL(
           mode === "demo"
             ? "./ui/src/lib/demo/demo-backend.ts"
-            : "./vendor/miner-kit/ui/src/lib/demo/demo-noop.ts",
+            : "./node_modules/miner-kit/ui/src/lib/demo/demo-noop.ts",
           import.meta.url,
         ),
       ),
       "$demo-banner": fileURLToPath(
         new URL(
           mode === "demo"
-            ? "./vendor/miner-kit/ui/src/components/layout/DemoBanner.svelte"
-            : "./vendor/miner-kit/ui/src/components/layout/NoopBanner.svelte",
+            ? "./node_modules/miner-kit/ui/src/components/layout/DemoBanner.svelte"
+            : "./node_modules/miner-kit/ui/src/components/layout/NoopBanner.svelte",
           import.meta.url,
         ),
       ),

@@ -1,6 +1,8 @@
+# ! miner-kit is one npm package holding this crate and the dashboard's shared files, so both are
+# always the same version: `npm ci` comes before any cargo command.
 [workspace]
 resolver = "2"
-members = ["miner-core", "miner-server", "src-tauri", "vendor/miner-kit"]
+members = ["miner-core", "miner-server", "src-tauri", "node_modules/miner-kit"]
 
 [workspace.package]
 version = "0.0.0"
@@ -11,7 +13,7 @@ repository = "https://github.com/SunkwiBOT/kick-miner"
 
 [workspace.dependencies]
 miner-core = { path = "miner-core" }
-miner-kit = { path = "vendor/miner-kit" }
+miner-kit = { path = "node_modules/miner-kit" }
 anyhow = "1"
 thiserror = "2"
 serde = { version = "1", features = ["derive"] }
@@ -29,8 +31,6 @@ base64 = "0.23"
 rand = "0.10"
 hex = "0.4"
 rusqlite = { version = "0.44", features = ["bundled"] }
-aes-gcm = "0.11"
-argon2 = "0.6"
 zeroize = { version = "1", features = ["derive"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
@@ -41,8 +41,6 @@ tower-http = { version = "0.7", features = ["compression-gzip", "set-header"] }
 rust-embed = { version = "8", features = ["interpolate-folder-path"] }
 mime_guess = "2"
 subtle = "2"
-sha2 = "0.11"
-hmac = "0.13"
 semver = "1"
 ts-rs = { version = "12", features = ["jiff-impl", "no-serde-warnings"] }
 sys-locale = "0.3"

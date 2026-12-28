@@ -39,7 +39,7 @@ The dashboard calls the same backend two ways, through `transport`
 - **In a browser** (server, Docker, Home Assistant, remote access): the HTTP routes, with the
   session cookie the sign-in form sets.
 - **In the desktop window**: Tauri commands (`TauriCommand`,
-  `vendor/miner-kit/ui/src/lib/api/api.constants.ts` and `ui/src/platform/api.ts`), handled in
+  [miner-kit](https://github.com/SunkwiBOT/miner-kit)'s `ui/src/lib/api/api.constants.ts` and `ui/src/platform/api.ts`), handled in
   `src-tauri/src/commands.rs` by the same `Manager` methods as the routes, with the same
   request and answer types. `ROUTES` maps each command that has a route to it.
 

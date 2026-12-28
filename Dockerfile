@@ -6,7 +6,7 @@ FROM --platform=$BUILDPLATFORM docker.io/library/node:26-alpine@sha256:5f34ae846
 
 WORKDIR /build
 
-COPY package.json package-lock.json ./
+COPY package.json package-lock.json .npmrc ./
 
 RUN npm ci --no-audit --no-fund
 
@@ -14,7 +14,6 @@ COPY vite.config.js ./
 COPY project.inlang ./project.inlang
 COPY messages ./messages
 COPY ui ./ui
-COPY vendor/miner-kit/ui ./vendor/miner-kit/ui
 # ! « Add an account » reads Miner Connect's session format, address and logo.
 COPY miner-connect ./miner-connect
 
@@ -37,7 +36,7 @@ WORKDIR /build
 COPY Cargo.toml Cargo.lock ./
 COPY messages ./messages
 COPY miner-core ./miner-core
-COPY vendor ./vendor
+COPY --from=dashboard /build/node_modules/miner-kit ./node_modules/miner-kit
 COPY miner-server ./miner-server
 COPY src-tauri/Cargo.toml ./src-tauri/Cargo.toml
 

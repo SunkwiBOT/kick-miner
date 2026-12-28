@@ -5,7 +5,7 @@
 // turns through them as it does through the user's own accounts) and each account's latest event
 // of a kind in the demo Journal, as the miner tells them. The files hold no moment nor version of
 // their own: the demo puts its own in (`VERSION_MARKER`, an empty `timestamp`).
-// Usage, from the app's root: `npm run demo:previews` (`vendor/miner-kit/ui/demo-previews.mjs`
+// Usage, from the app's root: `npm run demo:previews` (`node_modules/miner-kit/ui/demo-previews.mjs`
 // writes the data file it reads).
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
