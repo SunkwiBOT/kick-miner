@@ -141,10 +141,12 @@ impl<T: KickApi> AccountMiner<T> {
     // ! A claim Kick refused or never delivered, or a drop watched to the end that waits for the
     // game account's link.
     fn drop_problem(&self, campaign: &Campaign, drop: &TimedDrop) -> Option<ProblemCode> {
-        self.claims.claim_problem(&drop.id).or_else(|| {
-            (drop.claimable && !drop.claimed && !campaign.claims_delivered())
-                .then_some(ProblemCode::AccountLinkRequired)
-        })
+        self.claims
+            .claim_problem(&campaign.id, &drop.id)
+            .or_else(|| {
+                (drop.claimable && !drop.claimed && !campaign.claims_delivered())
+                    .then_some(ProblemCode::AccountLinkRequired)
+            })
     }
 
     // ! With « Unlinked categories » off, a publisher account left unlinked is the user's choice, no

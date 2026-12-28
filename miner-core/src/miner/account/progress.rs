@@ -118,15 +118,25 @@ impl<T: KickApi> AccountMiner<T> {
                     drop.claimed = drop.claimed || progress.claimed;
                 }
 
-                if self.claims.drops.contains(&drop.id) {
+                if self.claims.claimed(&campaign.id, &drop.id) {
                     drop.claimed = true;
                 }
 
                 drop.claimable = drop.is_claimable();
             }
 
+            let progress_linked = campaign.drops.iter().find_map(|drop| {
+                self.progress
+                    .get(&(campaign.id.clone(), drop.id.clone()))?
+                    .linked
+            });
+
+            campaign.linked = progress_linked;
+
+            // ! A claim that went through proves the link, whatever the progress says; one refused
+            // for it holds only until the progress shows the account linked since.
             if let Some((linked, connect_url)) = self.linked_state.get(&campaign.id) {
-                campaign.linked = Some(*linked);
+                campaign.linked = Some(*linked || progress_linked == Some(true));
 
                 if campaign.connect_url.is_none() {
                     campaign.connect_url.clone_from(connect_url);

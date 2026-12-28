@@ -83,11 +83,15 @@ const INVENTORY_MANUAL_GAP: jiff::SignedDuration = jiff::SignedDuration::from_mi
 const GAMIFICATION_INTERVAL: Duration = Duration::from_secs(5 * 60);
 const POINTS_INTERVAL: Duration = Duration::from_secs(5 * 60);
 const FOLLOWS_INTERVAL: Duration = Duration::from_secs(30 * 60);
-// ! How often the live followed channels are read, and among how many of
-// them: Kick has no batch read, so each is one channel request, and the
-// reading stops once the account's slots could all be filled.
+// ! How often the live followed channels are read: the reading stops once the
+// account's slots could all be filled.
 const FOLLOWED_LIVE_INTERVAL: Duration = Duration::from_secs(5 * 60);
-const FOLLOWED_LIVE_MAX: usize = 50;
+// ! How many channels one look for a live one reads at most, among the followed ones or those a
+// campaign allows: Kick has no batch read, so each is one request. Fewer for a campaign: every
+// campaign of every account looks at the same time while the catalogue is down, and the next look
+// goes on from there.
+const CHANNEL_READS_MAX: usize = 50;
+const ALLOWED_READS_MAX: usize = 10;
 const REFUSAL_RECHECK_GAP: Duration = Duration::from_secs(60);
 // ! Minutes of watch time Kick credited to a campaign's watch without its own
 // progress counter moving, before it is set aside for the account.
@@ -259,9 +263,9 @@ struct AccountMiner<T> {
     passes: u64,
     stats: AccountStats,
     campaigns: HashMap<String, Campaign>,
-    // ! Learned from a claim's own answer, since Kick's public catalogue
-    // never says whether a campaign is linked: kept across catalogue
-    // refreshes until the link state changes (a fresh claim says otherwise).
+    // ! Learned from a claim's own answer, on top of what the account's progress
+    // says of a started campaign: kept across catalogue refreshes until the link
+    // state changes (a fresh claim or progress says otherwise).
     linked_state: HashMap<String, (bool, Option<String>)>,
     progress: HashMap<(String, String), DropProgress>,
     progress_at: Option<tokio::time::Instant>,
@@ -297,6 +301,8 @@ struct AccountMiner<T> {
     // campaign the catalogue has no fresh list for. Read times on the
     // servers' clock, like the catalogue's.
     category_reads: HashMap<String, drops_api::CampaignChannels>,
+    // ! By campaign, where the next lookup of its allowed channels goes on.
+    allowed_reads: HashMap<String, usize>,
     idle_checked_at: Option<tokio::time::Instant>,
     channels_at: Option<tokio::time::Instant>,
     channels_retry: ReadRetry,
@@ -504,6 +510,7 @@ impl<T: KickApi> AccountMiner<T> {
             drops_watch_read: None,
             refused_reads: HashMap::new(),
             category_reads: HashMap::new(),
+            allowed_reads: HashMap::new(),
             idle_checked_at: None,
             channels_at: None,
             channels_retry: ReadRetry::default(),
@@ -1135,6 +1142,8 @@ impl<T: KickApi> AccountMiner<T> {
     fn forget_stale_state(&mut self) {
         self.claims.forget_stale(&self.campaigns);
         self.campaign_channels
+            .retain(|campaign_id, _| self.campaigns.contains_key(campaign_id));
+        self.allowed_reads
             .retain(|campaign_id, _| self.campaigns.contains_key(campaign_id));
     }
 

@@ -7,6 +7,11 @@ pub(crate) fn store_key(account_id: &str) -> String {
     format!("ready_drops:{account_id}")
 }
 
+// ! A drop's id is its reward's: two campaigns can give the same one, each its own gain.
+fn waiting_key(campaign_id: &str, drop_id: &str) -> String {
+    format!("{campaign_id}/{drop_id}")
+}
+
 impl<T: KickApi> AccountMiner<T> {
     // ! Only for an account that leaves its Drops to its user: one claimed by the miner itself
     // is told once claimed.
@@ -21,10 +26,12 @@ impl<T: KickApi> AccountMiner<T> {
         let campaigns = &self.campaigns;
         let before = self.ready_drops.clone();
         let notices = self.ready_drops.read(now, mode, &waiting, |key| {
-            campaigns
-                .values()
-                .flat_map(|campaign| &campaign.drops)
-                .any(|drop| drop.id == key && drop.claimed)
+            campaigns.values().any(|campaign| {
+                campaign
+                    .drops
+                    .iter()
+                    .any(|drop| drop.claimed && waiting_key(&campaign.id, &drop.id) == key)
+            })
         });
         let events: Vec<MinerEvent> = notices
             .iter()
@@ -61,7 +68,7 @@ impl<T: KickApi> AccountMiner<T> {
                 wanted
                     .filter(|drop| drop.claimable)
                     .map(move |drop| WaitingDrop {
-                        key: drop.id.clone(),
+                        key: waiting_key(&campaign.id, &drop.id),
                         campaign_id: campaign.id.clone(),
                         drop_id: drop.id.clone(),
                         ends_at: campaign.ends_at,

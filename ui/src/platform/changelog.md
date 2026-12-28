@@ -9,6 +9,7 @@ Every release of Kick Miner, newest first, with the same notes as its GitHub rel
 - Kick Miner is now under the AGPL-3.0 licence. The version number at the bottom of the menu opens the source of the version you run.
 
 ### Fixes
+- When two campaigns give the same reward, each keeps its own claim. A reward claimed by hand stays to claim until Kick delivers it.
 - Buttons and names are no longer cut on phones, and the top bar stays on one line on a laptop.
 
 ## v1.2.0

@@ -104,7 +104,8 @@ impl<T: KickApi> AccountMiner<T> {
 
     // ! The first campaign of the mining order waiting for a live channel the
     // catalogue has no fresh list for: one lookup of its category on Kick,
-    // kept as long as a catalogue list is trusted.
+    // then of its own channels when it allows only some, kept as long as a
+    // catalogue list is trusted.
     async fn read_category_live(&mut self) -> Result<()> {
         // ! Every read time aged here is on the servers' clock: the
         // catalogue's own, and this account's reads stamped to match.
@@ -134,11 +135,12 @@ impl<T: KickApi> AccountMiner<T> {
                         .is_some_and(|entry| fresh(entry.read_at))
                 })
                 .and_then(|item| self.campaigns.get(&item.campaign_id))
-                .map(|campaign| (campaign.id.clone(), campaign.category.clone()))
+                .cloned()
         };
-        let Some((campaign_id, category)) = target else {
+        let Some(campaign) = target else {
             return Ok(());
         };
+        let category = &campaign.category;
 
         match self
             .client
@@ -146,7 +148,7 @@ impl<T: KickApi> AccountMiner<T> {
             .await
         {
             Ok(found) => {
-                let channels = found
+                let mut channels: Vec<Channel> = found
                     .into_iter()
                     .map(|live| {
                         let mut channel = live_channel(live);
@@ -155,10 +157,18 @@ impl<T: KickApi> AccountMiner<T> {
 
                         channel
                     })
+                    .filter(|channel| scheduler::streams_for(&campaign, channel))
                     .collect();
 
+                if !channels
+                    .iter()
+                    .any(|channel| self.serves(&campaign, channel))
+                {
+                    channels.extend(self.live_allowed_channel(&campaign).await?);
+                }
+
                 self.category_reads.insert(
-                    campaign_id,
+                    campaign.id,
                     drops_api::CampaignChannels {
                         read_at: now,
                         channels,
@@ -172,6 +182,51 @@ impl<T: KickApi> AccountMiner<T> {
         }
 
         Ok(())
+    }
+
+    fn serves(&self, campaign: &Campaign, channel: &Channel) -> bool {
+        channel.live
+            && scheduler::streams_for(campaign, channel)
+            && !channel.id.eq_ignore_ascii_case(&self.own_channel)
+            && !self.unwatchable.contains_key(&channel.login)
+            && !self
+                .cooled_channels
+                .contains_key(&(campaign.id.clone(), channel.id.clone()))
+    }
+
+    // ! A campaign kept to a few channels, none of them among the most viewed of its category:
+    // Kick has no batch read, so they are read one by one until one is live for it. Each lookup
+    // goes on from the last channel read, so a long list is covered by the next ones.
+    async fn live_allowed_channel(&mut self, campaign: &Campaign) -> Result<Option<Channel>> {
+        let allowed = &campaign.allowed_channels;
+        let from = self
+            .allowed_reads
+            .get(&campaign.id)
+            .copied()
+            .unwrap_or_default();
+
+        for index in (from..from + allowed.len().min(ALLOWED_READS_MAX)).map(|i| i % allowed.len())
+        {
+            let login = &allowed[index];
+
+            self.allowed_reads.insert(campaign.id.clone(), index + 1);
+
+            match self.client.channel(login).await {
+                Ok(read) => {
+                    let channel = to_domain_channel(&read);
+
+                    if self.serves(campaign, &channel) {
+                        return Ok(Some(channel));
+                    }
+                }
+                Err(Error::Unauthorized) => return Err(Error::Unauthorized),
+                Err(error) => {
+                    tracing::debug!(account = %self.login, channel = %login, %error, "allowed channel lookup failed");
+                }
+            }
+        }
+
+        Ok(None)
     }
 
     // ! A listed streamer is read above already; any other stream the Drops
@@ -371,7 +426,7 @@ impl<T: KickApi> AccountMiner<T> {
             .filter(|login| {
                 !listed.contains(login.as_str()) && !self.unwatchable.contains_key(*login)
             })
-            .take(FOLLOWED_LIVE_MAX)
+            .take(CHANNEL_READS_MAX)
             .cloned()
             .collect();
         let wanted = self.settings.slots();

@@ -47,41 +47,61 @@ fn next_retry(now: Timestamp, attempts: u32) -> Timestamp {
     }
 }
 
+// ! (campaign id, reward id), as Kick's own claim and progress name a Drop: a reward's id alone may
+// be shared by two campaigns, each with its own progress and claim.
+type DropKey = (String, String);
+
+fn key(campaign_id: &str, drop_id: &str) -> DropKey {
+    (campaign_id.to_owned(), drop_id.to_owned())
+}
+
+fn known(campaigns: &HashMap<String, Campaign>, (campaign_id, drop_id): &DropKey) -> bool {
+    campaigns
+        .get(campaign_id)
+        .is_some_and(|campaign| campaign.drops.iter().any(|drop| &drop.id == drop_id))
+}
+
 #[derive(Default)]
 pub(super) struct ClaimRegistry {
-    pub drops: HashSet<String>,
-    refused: HashMap<String, Refusal>,
+    drops: HashSet<DropKey>,
+    refused: HashMap<DropKey, Refusal>,
     // ! Counted separately from `Refusal` itself, which is replaced wholesale
     // on every retry: this one only grows, so the delay keeps lengthening.
-    attempts: HashMap<String, u32>,
+    attempts: HashMap<DropKey, u32>,
     pub finished: HashSet<String>,
     // ! An unlinked campaign's drop never becomes `claimed`: told once, not every tick.
-    told_unlinked: HashSet<String>,
-    failed: HashMap<String, FailedClaim>,
+    told_unlinked: HashSet<DropKey>,
+    failed: HashMap<DropKey, FailedClaim>,
     // ! Drops whose last claim Kick answered with a refusal (`Error::ClaimRefused`), until one goes
     // through.
-    rejected: HashSet<String>,
+    rejected: HashSet<DropKey>,
 }
 
 impl ClaimRegistry {
-    pub fn note_claimed(&mut self, drop_id: &str) {
-        self.drops.insert(drop_id.to_owned());
-        self.refused.remove(drop_id);
-        self.attempts.remove(drop_id);
-        self.failed.remove(drop_id);
-        self.rejected.remove(drop_id);
+    pub fn claimed(&self, campaign_id: &str, drop_id: &str) -> bool {
+        self.drops.contains(&key(campaign_id, drop_id))
     }
 
-    pub fn claim_due(&self, drop_id: &str, now: Instant) -> bool {
+    pub fn note_claimed(&mut self, campaign_id: &str, drop_id: &str) {
+        let drop = key(campaign_id, drop_id);
+
+        self.refused.remove(&drop);
+        self.attempts.remove(&drop);
+        self.failed.remove(&drop);
+        self.rejected.remove(&drop);
+        self.drops.insert(drop);
+    }
+
+    pub fn claim_due(&self, campaign_id: &str, drop_id: &str, now: Instant) -> bool {
         self.failed
-            .get(drop_id)
+            .get(&key(campaign_id, drop_id))
             .is_none_or(|failed| now >= failed.retry_at)
     }
 
-    pub fn claim_failed(&mut self, drop_id: &str, now: Instant) {
+    pub fn claim_failed(&mut self, campaign_id: &str, drop_id: &str, now: Instant) {
         let failed = self
             .failed
-            .entry(drop_id.to_owned())
+            .entry(key(campaign_id, drop_id))
             .or_insert(FailedClaim {
                 failures: 0,
                 retry_at: now,
@@ -96,44 +116,34 @@ impl ClaimRegistry {
         failed.retry_at = now + wait;
     }
 
-    pub fn claim_answered(&mut self, drop_id: &str) {
-        self.failed.remove(drop_id);
-        self.rejected.remove(drop_id);
+    pub fn claim_answered(&mut self, campaign_id: &str, drop_id: &str) {
+        let drop = key(campaign_id, drop_id);
+
+        self.failed.remove(&drop);
+        self.rejected.remove(&drop);
     }
 
-    pub fn claim_rejected(&mut self, drop_id: &str) {
-        self.rejected.insert(drop_id.to_owned());
+    pub fn claim_rejected(&mut self, campaign_id: &str, drop_id: &str) {
+        self.rejected.insert(key(campaign_id, drop_id));
     }
 
     // ! Drops and campaigns the account no longer reads are never asked about again.
     pub fn forget_stale(&mut self, campaigns: &HashMap<String, Campaign>) {
-        let known = |drop_id: &String| {
-            campaigns
-                .values()
-                .any(|c| c.drops.iter().any(|d| &d.id == drop_id))
-        };
-
-        self.drops.retain(known);
+        self.drops.retain(|drop| known(campaigns, drop));
         self.finished
             .retain(|campaign_id| campaigns.contains_key(campaign_id));
     }
 
     pub fn forget_stale_failures(&mut self, campaigns: &HashMap<String, Campaign>) {
-        let known = |drop_id: &String| {
-            campaigns
-                .values()
-                .any(|c| c.drops.iter().any(|d| &d.id == drop_id))
-        };
-
-        self.failed.retain(|drop_id, _| known(drop_id));
-        self.rejected.retain(known);
+        self.failed.retain(|drop, _| known(campaigns, drop));
+        self.rejected.retain(|drop| known(campaigns, drop));
     }
 
     // ! Whether a refused or unconfirmed drop is due for another attempt:
     // not refused at all, or its backoff has elapsed.
-    pub fn due_for_retry(&self, drop_id: &str, now: Timestamp) -> bool {
+    pub fn due_for_retry(&self, campaign_id: &str, drop_id: &str, now: Timestamp) -> bool {
         self.refused
-            .get(drop_id)
+            .get(&key(campaign_id, drop_id))
             .is_none_or(|refusal| now >= refusal.next_retry_at)
     }
 
@@ -142,17 +152,18 @@ impl ClaimRegistry {
     // changed since: see `forget_stale_refusals`).
     pub fn refuse(
         &mut self,
+        campaign_id: &str,
         drop_id: &str,
         linked: Option<bool>,
         kind: RefusalKind,
         now: Timestamp,
     ) -> bool {
-        let attempts = self.attempts.entry(drop_id.to_owned()).or_insert(0);
+        let attempts = self.attempts.entry(key(campaign_id, drop_id)).or_insert(0);
         *attempts += 1;
 
         self.refused
             .insert(
-                drop_id.to_owned(),
+                key(campaign_id, drop_id),
                 Refusal {
                     linked,
                     next_retry_at: next_retry(now, *attempts),
@@ -164,28 +175,32 @@ impl ClaimRegistry {
 
     // ! What keeps a drop's claim from reaching the account, as the site's sheet names it. A claim
     // Kick took but never shows reads as refused: Kick has no inventory of its own to miss it in.
-    pub fn claim_problem(&self, drop_id: &str) -> Option<ProblemCode> {
-        match self.refused.get(drop_id).map(|refusal| refusal.kind) {
+    pub fn claim_problem(&self, campaign_id: &str, drop_id: &str) -> Option<ProblemCode> {
+        match self
+            .refused
+            .get(&key(campaign_id, drop_id))
+            .map(|refusal| refusal.kind)
+        {
             Some(RefusalKind::NeedsLink) => Some(ProblemCode::AccountLinkRequired),
             Some(RefusalKind::Refused | RefusalKind::Unconfirmed) => {
                 Some(ProblemCode::ClaimRefused)
             }
             None => self
                 .rejected
-                .contains(drop_id)
+                .contains(&key(campaign_id, drop_id))
                 .then_some(ProblemCode::ClaimRefused),
         }
     }
 
     pub fn forget_stale_refusals(&mut self, campaigns: &HashMap<String, Campaign>) {
-        self.refused.retain(|drop_id, refusal| {
-            let still_matches = campaigns
-                .values()
-                .find(|c| c.drops.iter().any(|d| &d.id == drop_id))
-                .is_some_and(|c| c.linked == refusal.linked);
+        self.refused.retain(|drop, refusal| {
+            let still_matches = known(campaigns, drop)
+                && campaigns
+                    .get(&drop.0)
+                    .is_some_and(|campaign| campaign.linked == refusal.linked);
 
             if !still_matches {
-                self.attempts.remove(drop_id);
+                self.attempts.remove(drop);
             }
 
             still_matches
@@ -193,9 +208,10 @@ impl ClaimRegistry {
     }
 
     pub fn refused_drops(&self) -> Vec<String> {
-        let mut ids: Vec<String> = self.refused.keys().cloned().collect();
+        let mut ids: Vec<String> = self.refused.keys().map(|(_, id)| id.clone()).collect();
 
         ids.sort();
+        ids.dedup();
 
         ids
     }
@@ -204,15 +220,11 @@ impl ClaimRegistry {
         self.finished.insert(campaign_id.to_owned())
     }
 
-    pub fn tell_unlinked(&mut self, drop_id: &str) -> bool {
-        self.told_unlinked.insert(drop_id.to_owned())
+    pub fn tell_unlinked(&mut self, campaign_id: &str, drop_id: &str) -> bool {
+        self.told_unlinked.insert(key(campaign_id, drop_id))
     }
 
     pub fn forget_stale_told_unlinked(&mut self, campaigns: &HashMap<String, Campaign>) {
-        self.told_unlinked.retain(|drop_id| {
-            campaigns
-                .values()
-                .any(|c| c.drops.iter().any(|d| &d.id == drop_id))
-        });
+        self.told_unlinked.retain(|drop| known(campaigns, drop));
     }
 }

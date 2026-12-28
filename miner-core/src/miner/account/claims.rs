@@ -43,9 +43,11 @@ impl<T: KickApi> AccountMiner<T> {
         let now = Timestamp::now();
 
         for (campaign_id, campaign_name, drop_id, drop_name) in claimable {
-            if self.claims.drops.contains(&drop_id)
-                || !self.claims.due_for_retry(&drop_id, now)
-                || !self.claims.claim_due(&drop_id, tokio::time::Instant::now())
+            if self.claims.claimed(&campaign_id, &drop_id)
+                || !self.claims.due_for_retry(&campaign_id, &drop_id, now)
+                || !self
+                    .claims
+                    .claim_due(&campaign_id, &drop_id, tokio::time::Instant::now())
             {
                 continue;
             }
@@ -53,7 +55,7 @@ impl<T: KickApi> AccountMiner<T> {
             let answer = self.client.claim_drop(&drop_id, &campaign_id).await;
 
             if answer.is_ok() {
-                self.claims.claim_answered(&drop_id);
+                self.claims.claim_answered(&campaign_id, &drop_id);
             }
 
             match answer {
@@ -84,17 +86,17 @@ impl<T: KickApi> AccountMiner<T> {
 
                     if self
                         .claims
-                        .refuse(&drop_id, linked, RefusalKind::Refused, now)
+                        .refuse(&campaign_id, &drop_id, linked, RefusalKind::Refused, now)
                     {
                         self.tell_refused(&campaign_id, &drop_id, &status);
                     }
                 }
                 Err(error) => {
                     self.claims
-                        .claim_failed(&drop_id, tokio::time::Instant::now());
+                        .claim_failed(&campaign_id, &drop_id, tokio::time::Instant::now());
 
                     if matches!(error, Error::ClaimRefused(_)) {
-                        self.claims.claim_rejected(&drop_id);
+                        self.claims.claim_rejected(&campaign_id, &drop_id);
                     }
 
                     self.handle_error(error).await;
@@ -115,19 +117,18 @@ impl<T: KickApi> AccountMiner<T> {
     }
 
     pub(super) async fn claim_drop_id(&mut self, drop_id: &str) -> Result<()> {
-        let Some((campaign_id, campaign_name, drop_name)) =
-            self.campaigns.values().find_map(|campaign| {
-                campaign
-                    .drops
-                    .iter()
-                    .find(|drop| drop.id == drop_id)
-                    .map(|drop| {
-                        (
-                            campaign.id.clone(),
-                            campaign.name.clone(),
-                            drop.name.clone(),
-                        )
-                    })
+        let Some((campaign_id, campaign_name, drop_name)) = self
+            .campaigns
+            .values()
+            .flat_map(|campaign| campaign.drops.iter().map(move |drop| (campaign, drop)))
+            .filter(|(_, drop)| drop.id == drop_id)
+            .max_by_key(|(_, drop)| drop.claimable && !drop.claimed)
+            .map(|(campaign, drop)| {
+                (
+                    campaign.id.clone(),
+                    campaign.name.clone(),
+                    drop.name.clone(),
+                )
             })
         else {
             return Err(Error::InvalidRequest("drop not found".into()));
@@ -179,10 +180,15 @@ impl<T: KickApi> AccountMiner<T> {
             campaign_id.to_owned(),
             (false, Some(connect_url.to_owned())),
         );
-        self.claims
-            .refuse(drop_id, linked, RefusalKind::NeedsLink, Timestamp::now());
+        self.claims.refuse(
+            campaign_id,
+            drop_id,
+            linked,
+            RefusalKind::NeedsLink,
+            Timestamp::now(),
+        );
 
-        if self.claims.tell_unlinked(drop_id) && !self.told_unlinked_before(drop_id) {
+        if self.claims.tell_unlinked(campaign_id, drop_id) && !self.told_unlinked_before(drop_id) {
             self.tell_unlinked(campaign_id, campaign_name, drop_id, drop_name, connect_url);
         }
     }
@@ -211,11 +217,11 @@ impl<T: KickApi> AccountMiner<T> {
             drop.claimed = true;
         }
 
-        if self.claims.drops.contains(drop_id) {
+        if self.claims.claimed(campaign_id, drop_id) {
             return;
         }
 
-        self.claims.note_claimed(drop_id);
+        self.claims.note_claimed(campaign_id, drop_id);
         self.drop_dates.insert(drop_id.to_owned(), Timestamp::now());
         self.linked_state
             .insert(campaign_id.to_owned(), (true, None));
@@ -228,10 +234,13 @@ impl<T: KickApi> AccountMiner<T> {
     fn claim_unconfirmed(&mut self, campaign_id: &str, drop_id: &str) {
         let linked = self.campaigns.get(campaign_id).and_then(|c| c.linked);
 
-        if self
-            .claims
-            .refuse(drop_id, linked, RefusalKind::Unconfirmed, Timestamp::now())
-        {
+        if self.claims.refuse(
+            campaign_id,
+            drop_id,
+            linked,
+            RefusalKind::Unconfirmed,
+            Timestamp::now(),
+        ) {
             self.tell_refused(campaign_id, drop_id, UNCONFIRMED_CLAIM);
         }
     }

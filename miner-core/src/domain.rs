@@ -257,8 +257,8 @@ impl Campaign {
         self.linked != Some(false)
     }
 
-    // ! `linked` stays unknown for a campaign the account never claimed from,
-    // from the public catalogue, until a claim attempt tells it either way.
+    // ! `linked` stays unknown for a campaign the account never started, from the
+    // public catalogue, until its progress or a claim attempt tells it either way.
     pub fn link_standing(&self) -> LinkStanding {
         match self.linked {
             Some(true) => LinkStanding::Ready,

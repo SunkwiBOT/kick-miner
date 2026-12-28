@@ -13,6 +13,8 @@ pub struct DropProgress {
     pub reward_id: String,
     pub progress_minutes: u32,
     pub claimed: bool,
+    // ! Its campaign's publisher account; none where Kick asks for no link or does not say.
+    pub linked: Option<bool>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -53,6 +55,7 @@ fn parse_campaign_progress(campaign: &Value) -> Vec<DropProgress> {
     let Some(campaign_id) = text(&campaign["id"]) else {
         return Vec::new();
     };
+    let linked = parse_linked(campaign);
 
     campaign["rewards"]
         .as_array()
@@ -68,11 +71,20 @@ fn parse_campaign_progress(campaign: &Value) -> Vec<DropProgress> {
                         reward_id: text(&reward["id"])?,
                         progress_minutes: saturated((fraction * required).round() as u64),
                         claimed: reward["claimed"].as_bool().unwrap_or(false),
+                        linked,
                     })
                 })
                 .collect()
         })
         .unwrap_or_default()
+}
+
+// ! `user_app_connected` is also `false` on Kick's own campaigns, which need no link: their
+// `connect_url` is empty.
+fn parse_linked(campaign: &Value) -> Option<bool> {
+    let connected = campaign["user_app_connected"].as_bool()?;
+
+    (connected || text(&campaign["connect_url"]).is_some()).then_some(connected)
 }
 
 // ! Sent once, win or lose: `KickHttp::send(mutate=true)` never resends it.
