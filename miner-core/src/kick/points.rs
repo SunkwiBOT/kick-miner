@@ -28,14 +28,16 @@ pub async fn balance(
         )
         .await
     {
-        Ok(body) => Ok(parse_balance(&body)),
+        Ok(body) => parse_balance(&body).map(Some),
         Err(Error::Status(status)) if status == StatusCode::NOT_FOUND => Ok(None),
         Err(error) => Err(error),
     }
 }
 
-fn parse_balance(body: &serde_json::Value) -> Option<i64> {
-    unwrap_data(body)["points"].as_i64()
+fn parse_balance(body: &serde_json::Value) -> Result<i64> {
+    unwrap_data(body)["points"]
+        .as_i64()
+        .ok_or_else(|| Error::InvalidResponse("no channel points balance".into()))
 }
 
 // ! Kick's `/me` schema is undocumented: every key this is known to surface

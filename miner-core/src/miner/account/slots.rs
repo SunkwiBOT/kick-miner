@@ -9,6 +9,7 @@ impl<T: KickApi> AccountMiner<T> {
         setaside::expire(&mut self.set_aside, now);
         self.check_milestones(now);
         self.cooled_channels.retain(|_, until| *until > now);
+        self.unwatchable.retain(|_, until| *until > now);
 
         let aside = setaside::active(&self.set_aside, now);
         let retried: Vec<(String, String)> = self
@@ -38,6 +39,7 @@ impl<T: KickApi> AccountMiner<T> {
         let followed: Vec<(&Channel, StreamerSettings)> = if self.follows_fallback() {
             self.followed_live
                 .iter()
+                .filter(|channel| !self.unwatchable.contains_key(&channel.login))
                 .map(|channel| (channel, StreamerSettings::new(&channel.login)))
                 .collect()
         } else {
@@ -51,7 +53,10 @@ impl<T: KickApi> AccountMiner<T> {
             .map(|settings| StreamerState {
                 settings,
                 tier: self.watch_tier(settings),
-                channel: self.channels_cache.get(&settings.login),
+                channel: self
+                    .channels_cache
+                    .get(&settings.login)
+                    .filter(|channel| !self.unwatchable.contains_key(&channel.login)),
                 points: self
                     .streamer_points
                     .get(&settings.login)
@@ -172,6 +177,10 @@ impl<T: KickApi> AccountMiner<T> {
     // ! The idle stream is read on the channel reads' schedule, a failed read
     // keeping the last one: an unanswered question confirms nothing.
     async fn still_live(&mut self, slot: &ActiveSlot) -> bool {
+        if self.unwatchable.contains_key(&slot.channel.login) {
+            return false;
+        }
+
         let refused = |miner: &Self, channel: &Channel| {
             scheduler::idle_refused(
                 &miner.settings,
@@ -199,8 +208,14 @@ impl<T: KickApi> AccountMiner<T> {
                 let read = channels::to_domain_channel(&channel);
 
                 self.idle_checked_at = Some(now);
+                self.channel_known(&slot.channel.login);
 
                 read.live && slot.matches_broadcast(&read) && !refused(self, &read)
+            }
+            Err(error) if error.not_found() => {
+                self.idle_checked_at = Some(now);
+
+                !self.channel_missing(&slot.channel.login)
             }
             Err(error) => {
                 tracing::debug!(account = %self.login, channel = %slot.channel.login, %error, "idle stream lookup failed");
@@ -317,6 +332,10 @@ impl<T: KickApi> AccountMiner<T> {
         wanted: &[scheduler::Slot],
         switch: Option<scheduler::ChannelSwitch>,
     ) -> Stop {
+        if self.unwatchable.contains_key(&slot.channel.login) {
+            return Stop::new(StopReason::NothingToWatch);
+        }
+
         if let Some(paused) = self
             .points_paused
             .iter()
@@ -325,7 +344,7 @@ impl<T: KickApi> AccountMiner<T> {
             return Stop::new(match paused.pause {
                 PointsPause::DropsSession => StopReason::PointsDropsSession,
                 PointsPause::Excluded => StopReason::PointsExcluded,
-                PointsPause::OwnChannel => StopReason::PlanChanged,
+                PointsPause::OwnChannel | PointsPause::PointsOff => StopReason::PlanChanged,
             });
         }
 
@@ -517,6 +536,9 @@ impl<T: KickApi> AccountMiner<T> {
             (PointsPause::Excluded, _) => format!(
                 "Channel points paused on {login}: it streams {name}, which this account ignores for channel points"
             ),
+            (PointsPause::PointsOff, _) => format!(
+                "Channel points paused on {login}: the channel turned them off, it is watched again once they are back"
+            ),
             (PointsPause::OwnChannel, _) => format!(
                 "{login} is never farmed: it is this account's own channel, where Kick credits neither channel points nor Drops"
             ),
@@ -637,6 +659,13 @@ impl<T: KickApi> AccountMiner<T> {
                 let since = *self.slots[index]
                     .no_live_since
                     .get_or_insert_with(tokio::time::Instant::now);
+
+                if since.elapsed() >= UNWATCHABLE_AFTER {
+                    self.leave_unwatchable(index);
+
+                    return;
+                }
+
                 let error = Error::InvalidResponse("no live named".into());
 
                 if self.socket_failures_last(index, &error.to_string())
@@ -646,14 +675,35 @@ impl<T: KickApi> AccountMiner<T> {
                 }
             }
             ViewerEvent::Failed(error) => {
+                self.slots[index].no_live_since = None;
                 self.socket_failed(index, ErrorCode::WatchSocketUnreachable, &error.to_string());
             }
             ViewerEvent::Blocked(address) => {
+                self.slots[index].no_live_since = None;
+
                 let cause = format!("{} answers {address}", WatchSocketHost::Websockets.name());
 
                 self.socket_failed(index, ErrorCode::WatchSocketBlocked, &cause);
             }
         }
+    }
+
+    // ! Kick says the channel live on one address and names no live on the one a watch needs, as for
+    // a stream blocked in the viewer's country: nothing is ever credited there. The next plan takes
+    // another channel, and this one is tried again after the cooldown.
+    fn leave_unwatchable(&mut self, index: usize) {
+        let channel = &self.slots[index].channel;
+
+        tracing::info!(
+            account = %self.login,
+            channel = %channel.display_name,
+            "Leaving a channel said live without a live to watch",
+        );
+        self.unwatchable
+            .insert(channel.login.clone(), Timestamp::now() + CHANNEL_COOLDOWN);
+        // ! The live followed channels were read only until the slots could be filled.
+        self.followed_live_at = None;
+        self.watch_socket_problem = None;
     }
 
     // ! Shown while it lasts and told nowhere, as any read that keeps failing.

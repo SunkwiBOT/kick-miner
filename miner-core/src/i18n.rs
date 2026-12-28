@@ -2,7 +2,7 @@ use crate::api::{ForwardedHeader, WatchSocketHost};
 use crate::config::FarmRowKind;
 use crate::error::ErrorCode;
 use crate::events::{EventContext, EventKind, MinerEvent, MinerKind, Notice, PauseReason};
-use crate::scheduler::PointsReason;
+use crate::scheduler::{PointsPause, PointsReason};
 use jiff::Timestamp;
 use miner_kit::predictions::{BetResult, Skip};
 
@@ -740,6 +740,9 @@ pub fn event_text(language: &str, event: &MinerEvent) -> String {
         EventKind::Info => match context.notice {
             Some(Notice::SessionValidAgain) => say("ev_session_valid_again", &[]),
             Some(Notice::BetFailed | Notice::ClockSkew) => None,
+            Some(Notice::ChannelGone) => {
+                channel.and_then(|channel| say("ev_channel_gone", &[("channel", channel)]))
+            }
             Some(Notice::GoalResumed) => match (channel, context.balance, context.required) {
                 (Some(channel), Some(balance), Some(goal)) => say(
                     "ev_goal_resumed",
@@ -751,6 +754,9 @@ pub fn event_text(language: &str, event: &MinerEvent) -> String {
                 ),
                 _ => None,
             },
+            None if context.points_pause == Some(PointsPause::PointsOff) => {
+                channel.and_then(|channel| say("ev_points_paused_off", &[("channel", channel)]))
+            }
             None => None,
         },
     };

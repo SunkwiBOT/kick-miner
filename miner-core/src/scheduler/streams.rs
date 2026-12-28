@@ -34,6 +34,8 @@ pub enum WatchTier {
     Alone,
     // ! A reached milestone set to `STOP`: not watched for its points.
     Stopped,
+    // ! Read without channel points: not watched for them.
+    PointsOff,
     Followed,
 }
 
@@ -49,6 +51,8 @@ pub enum PointsPause {
     Excluded,
     // ! The account's own channel: Kick credits neither points nor Drops on it.
     OwnChannel,
+    // ! The channel has its channel points off: watching it earns nothing.
+    PointsOff,
 }
 
 impl PointsPause {
@@ -57,6 +61,7 @@ impl PointsPause {
             Self::DropsSession => "a Drops campaign is farmed on a channel watched alone",
             Self::Excluded => "an exclusion covers it on the channel points side",
             Self::OwnChannel => "it is the account's own channel",
+            Self::PointsOff => "the channel turned its channel points off",
         }
     }
 }
@@ -329,7 +334,7 @@ pub fn rank_streamers<'a>(
         .iter()
         .enumerate()
         .filter(|(_, s)| match s.tier {
-            WatchTier::Stopped => false,
+            WatchTier::Stopped | WatchTier::PointsOff => false,
             WatchTier::Alone => !others_live,
             _ => true,
         })
@@ -349,7 +354,9 @@ pub fn rank_streamers<'a>(
 
                     (0, reason.unwrap_or(PointsReason::ListOrder))
                 }
-                WatchTier::Alone | WatchTier::Stopped => (1, PointsReason::MilestoneReached),
+                WatchTier::Alone | WatchTier::Stopped | WatchTier::PointsOff => {
+                    (1, PointsReason::MilestoneReached)
+                }
                 WatchTier::Followed => (2, PointsReason::Followed),
             };
 

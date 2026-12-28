@@ -14,6 +14,10 @@ impl<T: KickApi> AccountMiner<T> {
     // ! Where the streamer's reached milestones put it in the points order:
     // the strongest of their actions.
     pub(super) fn watch_tier(&self, streamer: &StreamerSettings) -> WatchTier {
+        if !self.may_earn_points(&streamer.login) {
+            return WatchTier::PointsOff;
+        }
+
         let action = streamer
             .milestones
             .iter()
@@ -29,16 +33,15 @@ impl<T: KickApi> AccountMiner<T> {
         }
     }
 
+    // ! False once the channel was read without channel points.
+    pub(super) fn may_earn_points(&self, login: &str) -> bool {
+        !self.points_off.contains(login)
+    }
+
     // ! A channel points goal of the user's not reached yet, on a channel not read without channel
     // points: watching it would never bring the goal closer.
     pub(super) fn goal_pending(&self, streamer: &StreamerSettings) -> bool {
-        let may_earn = !self.points_at.contains_key(&streamer.login)
-            || self
-                .streamer_points
-                .get(&streamer.login)
-                .is_some_and(|points| points.enabled);
-
-        may_earn
+        self.may_earn_points(&streamer.login)
             && streamer.milestones.iter().any(|milestone| {
                 milestone.kind == MilestoneKind::Points
                     && self.reached(&streamer.login, milestone).is_none()

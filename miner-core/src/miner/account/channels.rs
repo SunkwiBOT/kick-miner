@@ -69,11 +69,17 @@ impl<T: KickApi> AccountMiner<T> {
                         self.publish(event);
                     }
 
+                    self.channel_known(login);
                     self.channels_cache.insert(login.clone(), domain);
                     self.chatroom_ids.insert(login.clone(), channel.chatroom_id);
                     self.channel_ids.insert(login.clone(), channel.id);
                 }
                 Err(Error::Unauthorized) => return Err(Error::Unauthorized),
+                Err(error) if error.not_found() => {
+                    if self.channel_missing(login) {
+                        self.channel_gone(login);
+                    }
+                }
                 Err(error) => {
                     tracing::debug!(account = %self.login, channel = %login, %error, "channel lookup failed");
                 }
@@ -83,6 +89,13 @@ impl<T: KickApi> AccountMiner<T> {
         self.channels_cache
             .retain(|login, _| logins.contains(login));
         self.chatroom_ids.retain(|login, _| logins.contains(login));
+        self.points_off.retain(|login| logins.contains(login));
+
+        let followed = &self.followed;
+
+        self.points_refusals
+            .retain(|login, _| logins.contains(login) || followed.contains(login));
+        self.forget_unlisted_gone(&logins);
         self.channel_ids.retain(|login, _| logins.contains(login));
 
         self.read_drops_watch(&logins).await?;
@@ -163,7 +176,8 @@ impl<T: KickApi> AccountMiner<T> {
 
     // ! A listed streamer is read above already; any other stream the Drops
     // slot watches is read here, on the same schedule. A failed read keeps the
-    // last one: an unanswered question confirms nothing.
+    // last one: an unanswered question confirms nothing. A channel Kick says
+    // twice it does not know streams no more.
     async fn read_drops_watch(&mut self, listed: &[String]) -> Result<()> {
         let Some(login) = self
             .drops_watch()
@@ -184,8 +198,21 @@ impl<T: KickApi> AccountMiner<T> {
         }
 
         match self.client.channel(&login).await {
-            Ok(channel) => self.drops_watch_read = Some(to_domain_channel(&channel)),
+            Ok(channel) => {
+                self.channel_known(&login);
+                self.drops_watch_read = Some(to_domain_channel(&channel));
+            }
             Err(Error::Unauthorized) => return Err(Error::Unauthorized),
+            Err(error) if error.not_found() => {
+                if self.channel_missing(&login) {
+                    self.drops_watch_read = self.drops_watch().map(|(_, channel)| Channel {
+                        live: false,
+                        ..channel.clone()
+                    });
+                    self.refused_reads
+                        .insert(login, self.context.clock.corrected_now());
+                }
+            }
             Err(error) => {
                 tracing::debug!(account = %self.login, channel = %login, %error, "watched stream lookup failed");
             }
@@ -274,13 +301,14 @@ impl<T: KickApi> AccountMiner<T> {
             }
         }
 
-        // ! A channel just rotated off a campaign for crediting nothing stays
-        // out of its live list until the cooldown passes.
+        // ! A channel just rotated off a campaign for crediting nothing, or left
+        // for having no live to watch, stays out until the cooldown passes.
         for (campaign_id, list) in live.iter_mut() {
             list.retain(|channel| {
-                !self
-                    .cooled_channels
-                    .contains_key(&(campaign_id.clone(), channel.id.clone()))
+                !self.unwatchable.contains_key(&channel.login)
+                    && !self
+                        .cooled_channels
+                        .contains_key(&(campaign_id.clone(), channel.id.clone()))
             });
         }
 
@@ -340,7 +368,9 @@ impl<T: KickApi> AccountMiner<T> {
         let candidates: Vec<String> = self
             .followed
             .iter()
-            .filter(|login| !listed.contains(login.as_str()))
+            .filter(|login| {
+                !listed.contains(login.as_str()) && !self.unwatchable.contains_key(*login)
+            })
             .take(FOLLOWED_LIVE_MAX)
             .cloned()
             .collect();
@@ -356,8 +386,28 @@ impl<T: KickApi> AccountMiner<T> {
                 Ok(channel) => {
                     let channel = to_domain_channel(&channel);
 
-                    if channel.live {
-                        live.push(channel);
+                    if channel.live
+                        && !scheduler::points_refused(
+                            &self.settings,
+                            self.campaigns.values(),
+                            &channel,
+                            Timestamp::now(),
+                        )
+                    {
+                        match self.client.points_balance(&login).await {
+                            Ok(None) if self.points_refused(&login) => {}
+                            Err(Error::Unauthorized) => {
+                                self.handle_error(Error::Unauthorized).await;
+
+                                return;
+                            }
+                            Ok(Some(_)) => {
+                                self.points_answered(&login);
+                                live.push(channel);
+                            }
+                            // ! One whose answer is lost, or refused once, keeps its place.
+                            Ok(None) | Err(_) => live.push(channel),
+                        }
                     }
                 }
                 Err(Error::Unauthorized) => {
@@ -381,6 +431,7 @@ impl<T: KickApi> AccountMiner<T> {
         let now = Timestamp::now();
         let allowed = |channel: &Channel| {
             !channel.id.eq_ignore_ascii_case(&self.own_channel)
+                && !self.unwatchable.contains_key(&channel.login)
                 && !scheduler::idle_refused(&self.settings, self.campaigns.values(), channel, now)
         };
 

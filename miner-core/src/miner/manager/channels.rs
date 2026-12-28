@@ -1,4 +1,7 @@
+use std::future::Future;
+
 use super::*;
+use crate::kick::channels::Channel as KickChannel;
 
 impl Manager {
     // ! Answers the code to show right away; the wait for the user's approval
@@ -14,9 +17,9 @@ impl Manager {
         let login = crate::logins::normalize_login(login)
             .ok_or_else(|| Error::UnknownChannel(login.to_owned()))?;
 
-        match crate::kick::channels::channel(&*self.http()?, None, &login, None).await {
+        match find_channel(&*self.http()?, &login).await {
             Ok(channel) => Ok(to_domain_channel(channel)),
-            Err(error) if absent(&error) => Err(Error::UnknownChannel(login)),
+            Err(error) if error.not_found() => Err(Error::UnknownChannel(login)),
             Err(error) => Err(error),
         }
     }
@@ -92,9 +95,7 @@ impl Manager {
             let login = login.clone();
 
             async move {
-                let read = crate::kick::channels::channel(&http, None, &login, None)
-                    .await
-                    .map(to_domain_channel);
+                let read = find_channel(&http, &login).await.map(to_domain_channel);
 
                 (login, read)
             }
@@ -107,8 +108,10 @@ impl Manager {
         // answer (rate limit, security check, timeout) is offered again.
         for (login, read) in reads {
             match read {
+                // ! The name and the address of one channel, both typed.
+                Ok(channel) if channels.iter().any(|known| known.login == channel.login) => {}
                 Ok(channel) => channels.push(channel),
-                Err(error) if absent(&error) => missing.push(login),
+                Err(error) if error.not_found() => missing.push(login),
                 Err(error) => {
                     tracing::debug!(channel = %login, %error, "channel lookup unanswered");
                     unchecked.push(login);
@@ -267,6 +270,30 @@ impl Manager {
     }
 }
 
-pub(super) fn absent(error: &Error) -> bool {
-    matches!(error, Error::Status(status) if *status == reqwest::StatusCode::NOT_FOUND)
+async fn find_channel(http: &KickHttp, login: &str) -> Result<KickChannel> {
+    by_name_or_address(login, |slug| async move {
+        crate::kick::channels::channel(http, None, &slug, None).await
+    })
+    .await
+}
+
+// ! Kick can show a channel `better_voice` that lives at `better-voice`, while others keep the
+// `_` in their address: the hyphen is only tried once the name itself is no address, and kept
+// only when that channel's own name is the one asked for.
+pub(super) async fn by_name_or_address<F: Future<Output = Result<KickChannel>>>(
+    login: &str,
+    read: impl Fn(String) -> F,
+) -> Result<KickChannel> {
+    match read(login.to_owned()).await {
+        Err(error) if error.not_found() && login.contains('_') => {
+            let found = read(login.replace('_', "-")).await?;
+
+            if found.username.eq_ignore_ascii_case(login) {
+                Ok(found)
+            } else {
+                Err(error)
+            }
+        }
+        read => read,
+    }
 }

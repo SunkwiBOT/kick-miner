@@ -175,16 +175,16 @@ pub fn parse_prediction(value: &Value) -> Option<PredictionEvent> {
 }
 
 fn parse_outcome(value: &Value) -> Option<PredictionOutcome> {
+    let top_bets = || values(&value["top_users"]).filter_map(|user| user["amount"].as_i64());
+
     Some(PredictionOutcome {
         id: text(&value["id"])?,
         title: decode_html_entities(&text(&value["title"]).unwrap_or_default()).into_owned(),
         color: String::new(),
         total_users: value["vote_count"].as_i64().unwrap_or(0),
         total_points: value["total_vote_amount"].as_i64().unwrap_or(0),
-        top_points: values(&value["top_users"])
-            .filter_map(|user| user["amount"].as_i64())
-            .max()
-            .unwrap_or(0),
+        top_points: top_bets().max().unwrap_or(0),
+        top_sum: top_bets().sum(),
         percentage_users: 0.0,
         odds: 0.0,
         odds_percentage: 0.0,

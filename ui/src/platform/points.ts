@@ -34,6 +34,7 @@ export const PLATFORM_POINTS_PAUSE_HINTS: Record<PointsPause, () => string> = {
   [PointsPause.DROPS_SESSION]: () => t.badge_hint_points_paused_drops(),
   [PointsPause.EXCLUDED]: () => t.badge_hint_points_paused_excluded(),
   [PointsPause.OWN_CHANNEL]: () => t.own_channel_reason(),
+  [PointsPause.POINTS_OFF]: () => t.ev_points_paused_off_short(),
 };
 
 // ! Kick has no DropsAlerts support: no block under a streamer row.

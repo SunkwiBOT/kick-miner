@@ -349,6 +349,21 @@ pub fn plan<'a>(
             plan.own_channel_skipped = Some(own.login.clone());
         }
 
+        plan.points_paused.extend(
+            streamers
+                .iter()
+                .filter(|s| s.tier == WatchTier::PointsOff && s.settings.enabled)
+                .filter_map(|s| s.channel)
+                .filter(|channel| channel.live && !input.is_own(channel))
+                .map(|channel| PausedStreamer {
+                    login: channel.login.clone(),
+                    campaign_id: None,
+                    pause: PointsPause::PointsOff,
+                    excluded_by: None,
+                    matched: None,
+                }),
+        );
+
         for (channel, reason) in rank_streamers(settings, streamers) {
             if input.is_own(channel) {
                 continue;

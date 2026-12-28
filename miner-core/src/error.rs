@@ -206,6 +206,11 @@ impl ApiError {
 }
 
 impl Error {
+    // ! Kick has nothing at that address: no answer to ask for again, unlike any other failure.
+    pub fn not_found(&self) -> bool {
+        matches!(self, Error::Status(status) if *status == reqwest::StatusCode::NOT_FOUND)
+    }
+
     pub fn code(&self) -> ErrorCode {
         match self {
             Error::Network(_) | Error::Transport(_) => ErrorCode::NetworkError,

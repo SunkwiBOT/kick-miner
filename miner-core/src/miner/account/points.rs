@@ -30,6 +30,7 @@ impl<T: KickApi> AccountMiner<T> {
             match self.client.points_balance(login).await {
                 Ok(Some(balance)) => {
                     self.points_at.insert(login.clone(), now);
+                    self.points_answered(login);
 
                     let subscribed = self.client.points_subscribed(login).await.unwrap_or(false);
                     let previous = self
@@ -54,10 +55,20 @@ impl<T: KickApi> AccountMiner<T> {
                 }
                 Ok(None) => {
                     self.points_at.insert(login.clone(), now);
-                    self.streamer_points
-                        .entry(login.clone())
-                        .or_default()
-                        .enabled = false;
+
+                    if self.points_refused(login) {
+                        self.points_off.insert(login.clone());
+                        self.streamer_points
+                            .entry(login.clone())
+                            .or_default()
+                            .enabled = false;
+                    }
+                }
+                // ! An answer that names no balance says nothing of the channel.
+                Err(Error::InvalidResponse(error)) => {
+                    self.points_at.insert(login.clone(), now);
+
+                    tracing::debug!(account = %self.login, channel = %login, %error, "channel points not read");
                 }
                 // ! A failed read waits its interval like a good one: asked again at every pass,
                 // every listed channel would go on knocking at a refusal.
@@ -71,6 +82,25 @@ impl<T: KickApi> AccountMiner<T> {
                 return;
             }
         }
+    }
+
+    pub(super) fn points_answered(&mut self, login: &str) {
+        self.points_refusals.remove(login);
+        self.points_off.remove(login);
+    }
+
+    // ! `true` once Kick said twice in a row that the channel has no channel points: it says the
+    // same of a channel it does not know, whose answers are not counted.
+    pub(super) fn points_refused(&mut self, login: &str) -> bool {
+        if self.missing_channels.contains_key(login) {
+            return false;
+        }
+
+        let reads = self.points_refusals.entry(login.to_owned()).or_default();
+
+        *reads = reads.saturating_add(1);
+
+        *reads >= gone::CONFIRMED_AFTER
     }
 
     fn note_balance_change(&mut self, login: &str, delta: i64, balance: i64) {

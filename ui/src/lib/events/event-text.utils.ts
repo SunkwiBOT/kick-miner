@@ -441,6 +441,10 @@ export const eventText = (
           });
         }
 
+        if (channel && context.notice === Notice.CHANNEL_GONE) {
+          return t.ev_channel_gone({ channel });
+        }
+
         if (campaign && context.queue_block === QueueBlock.NO_LIVE_CHANNEL) {
           return t.ev_campaign_no_live_channel({ campaign });
         }
@@ -453,6 +457,10 @@ export const eventText = (
           return pick([t.ev_points_paused_excluded_short, t.ev_points_paused_excluded], {
             campaign,
           });
+        }
+
+        if (context.points_pause === PointsPause.POINTS_OFF) {
+          return pick([t.ev_points_paused_off_short, t.ev_points_paused_off], {});
         }
 
         if (context.points_pause === PointsPause.OWN_CHANNEL) {

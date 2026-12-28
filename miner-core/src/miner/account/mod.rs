@@ -4,6 +4,7 @@ mod channels;
 mod chat;
 mod claims;
 mod gamification;
+mod gone;
 mod milestones;
 mod points;
 mod progress;
@@ -17,9 +18,10 @@ mod slots;
 mod snapshot;
 mod unlinked;
 
+pub(crate) use gone::store_key as gone_channels_key;
 pub(crate) use ready::store_key as ready_drops_key;
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -96,6 +98,8 @@ const PROGRESS_STALL_MINUTES: u32 = 30;
 // after every live channel had its turn.
 const CHANNEL_STALL_MINUTES: u32 = 10;
 const CHANNEL_COOLDOWN: SignedDuration = SignedDuration::from_secs(30 * 60);
+// ! A channel said live whose live cannot be found for this long is left for another one.
+const UNWATCHABLE_AFTER: Duration = Duration::from_secs(CHANNEL_STALL_MINUTES as u64 * 60);
 // ! Failures of a slot's watch in a row, nothing credited in between, before the account
 // shows it as its problem: one failure is a hiccup the backoff absorbs.
 const WATCH_SOCKET_FAILURES_MAX: u32 = 3;
@@ -202,6 +206,30 @@ pub struct AccountContext {
     pub logs: miner_kit::logs::LogBuffer,
 }
 
+// ! What an account keeps over restarts as one setting each: unreadable, it starts over.
+struct Kept<'a> {
+    store: &'a Store,
+    login: &'a str,
+}
+
+impl Kept<'_> {
+    fn read<S: serde::de::DeserializeOwned + Default>(&self, key: &str, what: &str) -> S {
+        self.store
+            .get_setting(key)
+            .map_err(|error| error.to_string())
+            .and_then(|stored| {
+                stored.map_or(Ok(S::default()), |text| {
+                    serde_json::from_str(&text).map_err(|error| error.to_string())
+                })
+            })
+            .unwrap_or_else(|error| {
+                tracing::warn!(account = %self.login, %error, "{what} could not be read");
+
+                S::default()
+            })
+    }
+}
+
 struct AccountMiner<T> {
     id: String,
     login: String,
@@ -218,6 +246,9 @@ struct AccountMiner<T> {
     // ! Campaigns already told as not farmed until their game account is linked.
     unlinked_told: HashSet<String>,
     ready_drops: ReadyDrops,
+    // ! « No such channel » answers in a row, by login; the listed ones confirmed so were told.
+    missing_channels: HashMap<String, u8>,
+    gone_channels: BTreeSet<String>,
     // ! Why nothing is credited: the viewer socket does not hold, or the live it would watch cannot
     // be read. Kept until watch time is credited again.
     watch_socket_problem: Option<ErrorCode>,
@@ -244,6 +275,8 @@ struct AccountMiner<T> {
     // ! A channel rotated off a Drop for crediting nothing: kept out of that
     // campaign's live list until the cooldown passes.
     cooled_channels: HashMap<(String, String), Timestamp>,
+    // ! By login, channels left for having no live to watch: out of every purpose until then.
+    unwatchable: HashMap<String, Timestamp>,
     channels_cache: HashMap<String, Channel>,
     // ! By login: Kick's own chatroom id for the channel, read with it; the chat socket
     // subscribes by this id, never by the channel id itself.
@@ -269,6 +302,9 @@ struct AccountMiner<T> {
     channels_retry: ReadRetry,
     streamer_points: HashMap<String, PointsState>,
     points_at: HashMap<String, tokio::time::Instant>,
+    // ! Read twice without channel points: a read that failed says nothing.
+    points_off: HashSet<String>,
+    points_refusals: HashMap<String, u8>,
     gamification: GamificationView,
     gamification_at: Option<tokio::time::Instant>,
     // ! In follow order.
@@ -417,21 +453,16 @@ impl<T: KickApi> AccountMiner<T> {
 
         let (viewer_events_tx, viewer_events) = mpsc::channel(256);
         let stats = context.stats.clone();
-        let ready_drops = context
-            .store
-            .get_setting(&ready::store_key(&record.id))
-            .map_err(|error| error.to_string())
-            .and_then(|stored| {
-                stored.map_or(Ok(ReadyDrops::default()), |text| {
-                    serde_json::from_str(&text).map_err(|error| error.to_string())
-                })
-            })
-            .unwrap_or_else(|error| {
-                tracing::warn!(account = %record.login, %error, "the Drops told as ready could not be read");
-
-                ReadyDrops::default()
-            });
-
+        let kept = Kept {
+            store: &context.store,
+            login: &record.login,
+        };
+        let ready_drops: ReadyDrops =
+            kept.read(&ready::store_key(&record.id), "the Drops told as ready");
+        let gone_channels: BTreeSet<String> = kept.read(
+            &gone::store_key(&record.id),
+            "the channels Kick no longer knows",
+        );
         let quiet_window = *context.quiet_window.borrow();
         let miner = Self {
             id: record.id,
@@ -448,6 +479,8 @@ impl<T: KickApi> AccountMiner<T> {
             noticed: HashMap::new(),
             unlinked_told: HashSet::new(),
             ready_drops,
+            missing_channels: HashMap::new(),
+            gone_channels,
             watch_socket_problem: None,
             watch_socket_told: None,
             watched_seconds: 0,
@@ -463,6 +496,7 @@ impl<T: KickApi> AccountMiner<T> {
             drop_credit_at: Timestamp::now(),
             sleep_watch: miner_kit::clock::SleepWatch::default(),
             cooled_channels: HashMap::new(),
+            unwatchable: HashMap::new(),
             channels_cache: HashMap::new(),
             chatroom_ids: HashMap::new(),
             channel_ids: HashMap::new(),
@@ -475,6 +509,8 @@ impl<T: KickApi> AccountMiner<T> {
             channels_retry: ReadRetry::default(),
             streamer_points: HashMap::new(),
             points_at: HashMap::new(),
+            points_off: HashSet::new(),
+            points_refusals: HashMap::new(),
             gamification: GamificationView::default(),
             gamification_at: None,
             followed: Vec::new(),

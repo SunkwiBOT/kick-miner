@@ -429,7 +429,8 @@ curl -s -H "Authorization: Bearer $TOKEN" http://127.0.0.1:8080/api/snapshot | j
 - **Permission:** `drops:read`
 - **Body:** `ChannelsLookupRequestType`: `{ "logins": […] }`, at most 500
 - **Answers:** `200` `ChannelsLookupResponseType`: the channels found, the logins Kick does not
-  know (`missing`) and those it could not check this time (`unchecked`)
+  know (`missing`) and those it could not check this time (`unchecked`). A channel's `login` is
+  its address on Kick: `better_voice` can answer `better-voice`
 - **Errors:** `400 INVALID_REQUEST` past 500 logins
 
 ```json
@@ -921,8 +922,9 @@ it, built from its `farm` settings (below):
   (`CATEGORY`), a whole word of its live title (`WORD`, the title is
   `channel.title`) or a campaign it streams ignored there (`IGNORED`), and
   `OWN_CHANNEL` when it is the account's own channel, where Kick credits
-  neither channel points nor Drops. The
-  channel keeps its place and comes back once its stream changes. The `INFO`
+  neither channel points nor Drops; `POINTS_OFF` when the channel has no
+  channel points. The channel keeps its place and comes back once its stream
+  or its channel points change. The `INFO`
   journal line telling it carries the same `context.points_pause` and
   `context.excluded_by`, with `context.category` or `context.word` for the
   category or word matched.

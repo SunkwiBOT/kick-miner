@@ -298,7 +298,7 @@ impl<T: KickApi> AccountMiner<T> {
 
     pub(super) fn stake_never_placed(&mut self, event_id: &str) {
         if let Err(error) = self.betting.never_placed(&self.context.store, event_id) {
-            self.betting_error("a refused stake could not be taken back", None, error);
+            self.betting_error("a stake never placed could not be taken back", None, error);
         }
     }
 
@@ -306,7 +306,7 @@ impl<T: KickApi> AccountMiner<T> {
         self.context.own_bets.refused(event_id, &self.id);
 
         if let Err(error) = self.betting.refused(&self.context.store, event_id) {
-            self.betting_error("a stake never placed could not be taken back", None, error);
+            self.betting_error("a refused stake could not be taken back", None, error);
         }
     }
 

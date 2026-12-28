@@ -252,6 +252,7 @@ pub enum StopReason {
     StreamRestarted,
     LeftCategory,
     LeftLiveChannels,
+    NothingToWatch,
     ListedLive,
     ComesFirst,
     LeftOrder,
@@ -272,6 +273,9 @@ impl StopReason {
             Self::StreamRestarted => "the stream restarted".to_owned(),
             Self::LeftCategory => "the stream left the campaign's category".to_owned(),
             Self::LeftLiveChannels => "the stream left the campaign's live channels".to_owned(),
+            Self::NothingToWatch => {
+                "Kick shows it live but gives nothing to watch: tried again later".to_owned()
+            }
             Self::ListedLive => format!("{next} of the channel list is live"),
             Self::ComesFirst => format!("{next} comes first"),
             Self::LeftOrder => {
@@ -298,6 +302,7 @@ impl StopReason {
             Self::StreamRestarted => "ev_stop_stream_restarted",
             Self::LeftCategory => "ev_stop_left_category",
             Self::LeftLiveChannels => "ev_stop_left_live_channels",
+            Self::NothingToWatch => "ev_stop_nothing_to_watch",
             Self::ListedLive => "ev_stop_listed_live",
             Self::ComesFirst => "ev_stop_comes_first",
             Self::LeftOrder => "ev_stop_left_order",
@@ -324,6 +329,7 @@ pub enum Notice {
     BetFailed,
     // ! `required`: by how many minutes this device's clock is off.
     ClockSkew,
+    ChannelGone,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default, TS)]
