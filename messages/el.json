@@ -2762,6 +2762,33 @@
   "virtual_remove_named": "Αφαίρεση: {name}",
   "virtual_remove_title": "Αφαίρεση αυτής της στρατηγικής;",
   "virtual_remove_text": "{name}: η στρατηγική, τα εικονικά στοιχήματα και το υπόλοιπό της διαγράφονται μόλις αποθηκεύσετε αυτές τις επιλογές.",
+  "virtual_board_hint": "Οι στρατηγικές όλων των καναλιών σας, η καλύτερη πρώτη. Οι πραγματικοί πόντοι σας δεν ξοδεύονται ποτέ.",
+  "virtual_sort": "Ταξινόμηση κατά",
+  "virtual_sort_drawdown": "Μικρότερη πτώση",
+  "virtual_edit_named": "Επεξεργασία: {name}",
+  "virtual_add_channel_text": "Επιλέξτε πρώτα το κανάλι. Η στρατηγική θα ακολουθεί τις πραγματικές προβλέψεις του, στον λογαριασμό {account}.",
+  "virtual_first_title": "Στοιχηματίστε στα ψέματα, συγκρίνετε στα αλήθεια",
+  "virtual_first_text": "Μια εικονική στρατηγική στοιχηματίζει πόντους που δεν υπάρχουν στις πραγματικές προβλέψεις ενός καναλιού. Οι πραγματικοί πόντοι σας δεν αλλάζουν ποτέ.",
+  "virtual_first_add": "Επιλέξτε ένα κανάλι της λίστας σας και μετά πότε και πόσο θα στοιχηματίζεται.",
+  "virtual_first_compare_title": "Σύγκριση",
+  "virtual_first_compare": "Όλες οι στρατηγικές σας εμφανίζονται εδώ, η καλύτερη πρώτη.",
+  "virtual_already": [
+    {
+      "declarations": [
+        "input count",
+        "input formattedCount",
+        "input maximum",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Ήδη {formattedCount} στρατηγική από {maximum}",
+        "countPlural=*": "Ήδη {formattedCount} στρατηγικές από {maximum}"
+      }
+    }
+  ],
+  "virtual_channel_off": "Ανενεργό κανάλι",
+  "virtual_channel_off_hint": "Αυτό το κανάλι είναι απενεργοποιημένο στη λίστα σας: οι στρατηγικές του δεν στοιχηματίζουν.",
   "account_points_prediction_details": "Αναλυτικό ιστορικό προβλέψεων",
   "account_points_prediction_details_hint": "Μαζί με κάθε πρόβλεψη: τα νούμερά της καθώς έρχονται οι ψήφοι, τα υπόλοιπα πριν και μετά, οι ρυθμίσεις και οι τιμές που ελέγχθηκαν τη στιγμή του στοιχήματος, οι προγραμματισμένες και οι πραγματικές ώρες, και η κατηγορία. Όλα περιλαμβάνονται στην εξαγωγή JSON.",
   "account_points_prediction_retention": "Διατήρηση προβλέψεων για",

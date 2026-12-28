@@ -2758,6 +2758,33 @@
   "virtual_remove_named": "Entfernen: {name}",
   "virtual_remove_title": "Diese Strategie entfernen?",
   "virtual_remove_text": "{name} wird samt virtuellen Wetten und Guthaben gelöscht, sobald Sie diese Optionen speichern.",
+  "virtual_board_hint": "Die Strategien aller Ihrer Kanäle, die beste zuerst. Ihre echten Punkte werden nie ausgegeben.",
+  "virtual_sort": "Sortieren nach",
+  "virtual_sort_drawdown": "Kleinster Rückgang",
+  "virtual_edit_named": "Bearbeiten: {name}",
+  "virtual_add_channel_text": "Wählen Sie zuerst den Kanal. Die Strategie folgt seinen echten Vorhersagen, auf {account}.",
+  "virtual_first_title": "Zum Spaß wetten, wirklich vergleichen",
+  "virtual_first_text": "Eine virtuelle Strategie setzt Punkte, die es nicht gibt, auf die echten Vorhersagen eines Kanals. Ihre echten Punkte ändern sich nie.",
+  "virtual_first_add": "Wählen Sie einen Kanal Ihrer Liste, dann wann und wie viel gesetzt wird.",
+  "virtual_first_compare_title": "Vergleichen",
+  "virtual_first_compare": "Alle Ihre Strategien stehen hier, die beste zuerst.",
+  "virtual_already": [
+    {
+      "declarations": [
+        "input count",
+        "input formattedCount",
+        "input maximum",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Schon {formattedCount} Strategie von {maximum}",
+        "countPlural=*": "Schon {formattedCount} Strategien von {maximum}"
+      }
+    }
+  ],
+  "virtual_channel_off": "Kanal ausgeschaltet",
+  "virtual_channel_off_hint": "Dieser Kanal ist in Ihrer Kanalliste ausgeschaltet: Seine Strategien wetten nicht.",
   "account_points_prediction_details": "Detaillierter Vorhersageverlauf",
   "account_points_prediction_details_hint": "Zu jeder Vorhersage: die Zahlen im Verlauf der Abstimmung, das Guthaben davor und danach, die Einstellungen und die zur Wettzeit geprüften Werte, die geplanten und tatsächlichen Zeiten sowie die Kategorie. Alles ist im JSON-Export enthalten.",
   "account_points_prediction_retention": "Vorhersagen aufbewahren für",

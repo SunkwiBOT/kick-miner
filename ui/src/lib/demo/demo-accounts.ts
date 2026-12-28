@@ -1,4 +1,4 @@
-import { demoBetting } from "./demo-betting";
+import { demoBetting, demoTrying } from "./demo-betting";
 import { AccountSource } from "../bindings/AccountSource";
 import { AccountStatus } from "../bindings/AccountStatus";
 import type { CampaignType } from "../bindings/CampaignType";
@@ -50,15 +50,17 @@ export const REAL_BALANCE: Record<string, number> = {
 export const realChannel = (login: string): RealChannelType =>
   DEMO_REAL_CHANNELS.find((channel) => channel.login === login) ?? DEMO_REAL_CHANNELS[0];
 
-// ! `betsOn`: the channels whose predictions it plays.
+// ! `betsOn`: the channels whose predictions it plays; `triesOn`: those it tries virtual strategies on.
 const configuredStreamers = (
   watchingLogins: readonly string[],
   betsOn: readonly string[] = [],
+  triesOn: readonly string[] = [],
 ): StreamerSettingsType[] =>
   watchingLogins.map((login) => ({
     ...demoNewStreamer,
     login,
     ...(betsOn.includes(login) ? demoBetting(demoNewStreamer.predictions) : {}),
+    ...(triesOn.includes(login) ? demoTrying(demoNewStreamer.predictions) : {}),
   }));
 
 type DemoAccountOptionsType = {
@@ -75,6 +77,7 @@ type DemoAccountOptionsType = {
   journalRich?: boolean;
   // ! Channels it bets on; none by default.
   betsOn?: readonly string[];
+  triesOn?: readonly string[];
 };
 
 // ! The catalogue's first games, whatever the fixture holds.
@@ -114,7 +117,7 @@ export const newAccount = (
           demo.catalogCampaigns,
           options.priorityCategoryCount ?? 0,
         ),
-        streamers: configuredStreamers(watchingLogins, options.betsOn),
+        streamers: configuredStreamers(watchingLogins, options.betsOn, options.triesOn),
       }),
       slots_mode: slots <= 1 ? SlotsMode.SINGLE_CHANNEL : SlotsMode.ONE_POINTS_CHANNEL,
     },
@@ -130,7 +133,7 @@ export const newAccount = (
     streakDays: options.streakDays ?? 0,
     challenges: [
       demoChallenge("demo-challenge-watch", "Watch 60 minutes today", 60, 0, true),
-      demoChallenge("demo-challenge-weekly", "Earn 1,000 points this week", 1_000, 0, false),
+      demoChallenge("demo-challenge-weekly", "Watch 10 hours this week", 600, 0, false),
     ],
     dropsClaimed: 0,
     pointsEarned: 0,
@@ -163,8 +166,9 @@ demo.accounts = [
   // not kept.
   newAccount(AccountStatus.MINING, {
     slots: 1,
-    watchingLogins: ["xqc"],
+    watchingLogins: ["xqc", "n3on"],
     betsOn: ["xqc"],
+    triesOn: ["n3on"],
     level: 7,
     journalRich: true,
   }),

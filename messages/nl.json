@@ -2758,6 +2758,33 @@
   "virtual_remove_named": "Verwijderen: {name}",
   "virtual_remove_title": "Deze strategie verwijderen?",
   "virtual_remove_text": "{name}, de virtuele inzetten en het saldo worden gewist zodra je deze opties opslaat.",
+  "virtual_board_hint": "De strategieën van al je kanalen, de beste eerst. Je echte punten worden nooit uitgegeven.",
+  "virtual_sort": "Sorteren op",
+  "virtual_sort_drawdown": "Kleinste daling",
+  "virtual_edit_named": "Bewerken: {name}",
+  "virtual_add_channel_text": "Kies eerst het kanaal. De strategie volgt zijn echte voorspellingen, op {account}.",
+  "virtual_first_title": "Wed voor de grap, vergelijk echt",
+  "virtual_first_text": "Een virtuele strategie zet punten in die niet bestaan, op de echte voorspellingen van een kanaal. Je echte punten veranderen nooit.",
+  "virtual_first_add": "Kies een kanaal van je lijst, en dan wanneer en hoeveel er wordt ingezet.",
+  "virtual_first_compare_title": "Vergelijken",
+  "virtual_first_compare": "Al je strategieën staan hier, de beste eerst.",
+  "virtual_already": [
+    {
+      "declarations": [
+        "input count",
+        "input formattedCount",
+        "input maximum",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Al {formattedCount} strategie van de {maximum}",
+        "countPlural=*": "Al {formattedCount} strategieën van de {maximum}"
+      }
+    }
+  ],
+  "virtual_channel_off": "Kanaal uit",
+  "virtual_channel_off_hint": "Dit kanaal staat uit in je kanaallijst: zijn strategieën zetten niets in.",
   "account_points_prediction_details": "Gedetailleerde voorspellingsgeschiedenis",
   "account_points_prediction_details_hint": "Bij elke voorspelling: de cijfers terwijl de stemmen binnenkomen, het saldo voor en na, de instellingen en de gecontroleerde waarden op het inzetmoment, de geplande en werkelijke tijden, en de categorie. Alles staat in de JSON-export.",
   "account_points_prediction_retention": "Voorspellingen bewaren",

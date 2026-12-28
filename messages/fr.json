@@ -2762,6 +2762,33 @@
   "virtual_remove_named": "Retirer : {name}",
   "virtual_remove_title": "Retirer cette stratégie ?",
   "virtual_remove_text": "{name}, ses paris virtuels et son solde seront effacés dès que vous enregistrerez ces options.",
+  "virtual_board_hint": "Les stratégies de toutes vos chaînes, la meilleure en premier. Vos vrais points de chaîne ne sont jamais dépensés.",
+  "virtual_sort": "Trier par",
+  "virtual_sort_drawdown": "Plus petite baisse",
+  "virtual_edit_named": "Modifier : {name}",
+  "virtual_add_channel_text": "Choisissez d’abord la chaîne. La stratégie suivra ses vraies prédictions, sur {account}.",
+  "virtual_first_title": "Pariez pour de faux, comparez pour de vrai",
+  "virtual_first_text": "Une stratégie virtuelle parie des points de chaîne qui n’existent pas, sur les vraies prédictions d’une chaîne. Les vrais ne bougent jamais.",
+  "virtual_first_add": "Choisissez une chaîne de votre liste, puis le moment et la mise.",
+  "virtual_first_compare_title": "Comparer",
+  "virtual_first_compare": "Toutes vos stratégies s’affichent ici, la meilleure en premier.",
+  "virtual_already": [
+    {
+      "declarations": [
+        "input count",
+        "input formattedCount",
+        "input maximum",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Déjà {formattedCount} stratégie sur {maximum}",
+        "countPlural=*": "Déjà {formattedCount} stratégies sur {maximum}"
+      }
+    }
+  ],
+  "virtual_channel_off": "Chaîne désactivée",
+  "virtual_channel_off_hint": "Cette chaîne est désactivée dans votre liste : ses stratégies ne parient pas.",
   "account_points_prediction_details": "Historique détaillé des prédictions",
   "account_points_prediction_details_hint": "Avec chaque prédiction : ses chiffres au fil des votes, les soldes avant et après, les réglages et les valeurs vérifiées au moment du pari, les heures prévues et réelles, et la catégorie. Le tout est dans l’export JSON.",
   "account_points_prediction_retention": "Conserver les prédictions",

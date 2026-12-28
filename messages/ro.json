@@ -2828,6 +2828,34 @@
   "virtual_remove_named": "Elimină: {name}",
   "virtual_remove_title": "Elimini această strategie?",
   "virtual_remove_text": "{name}, pariurile sale virtuale și soldul său se șterg imediat ce salvezi aceste opțiuni.",
+  "virtual_board_hint": "Strategiile tuturor canalelor tale, cea mai bună prima. Punctele tale reale nu se cheltuie niciodată.",
+  "virtual_sort": "Sortează după",
+  "virtual_sort_drawdown": "Cea mai mică scădere",
+  "virtual_edit_named": "Editează: {name}",
+  "virtual_add_channel_text": "Alege întâi canalul. Strategia îi va urma predicțiile reale, pe {account}.",
+  "virtual_first_title": "Pariază în joacă, compară pe bune",
+  "virtual_first_text": "O strategie virtuală pariază puncte care nu există pe predicțiile reale ale unui canal. Punctele tale reale nu se schimbă niciodată.",
+  "virtual_first_add": "Alege un canal din lista ta, apoi când și cât să pariezi.",
+  "virtual_first_compare_title": "Compară",
+  "virtual_first_compare": "Toate strategiile tale apar aici, cea mai bună prima.",
+  "virtual_already": [
+    {
+      "declarations": [
+        "input count",
+        "input formattedCount",
+        "input maximum",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Deja {formattedCount} strategie din {maximum}",
+        "countPlural=few": "Deja {formattedCount} strategii din {maximum}",
+        "countPlural=*": "Deja {formattedCount} de strategii din {maximum}"
+      }
+    }
+  ],
+  "virtual_channel_off": "Canal oprit",
+  "virtual_channel_off_hint": "Acest canal este oprit în lista ta de canale: strategiile lui nu pariază.",
   "account_points_prediction_details": "Istoric detaliat al predicțiilor",
   "account_points_prediction_details_hint": "Pentru fiecare predicție: cifrele ei pe măsură ce vin voturile, soldurile dinainte și de după, setările și valorile verificate la momentul pariului, orele planificate și reale, precum și categoria. Toate sunt incluse în exportul JSON.",
   "account_points_prediction_retention": "Păstrează predicțiile",

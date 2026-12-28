@@ -2762,6 +2762,33 @@
   "virtual_remove_named": "Rimuovi: {name}",
   "virtual_remove_title": "Rimuovere questa strategia?",
   "virtual_remove_text": "{name}, le sue puntate virtuali e il suo saldo vengono cancellati quando salvi queste opzioni.",
+  "virtual_board_hint": "Le strategie di tutti i tuoi canali, la migliore per prima. I tuoi punti veri non vengono mai spesi.",
+  "virtual_sort": "Ordina per",
+  "virtual_sort_drawdown": "Calo più piccolo",
+  "virtual_edit_named": "Modifica: {name}",
+  "virtual_add_channel_text": "Scegli prima il canale. La strategia seguirà i sue previsioni reali, su {account}.",
+  "virtual_first_title": "Punta per finta, confronta per davvero",
+  "virtual_first_text": "Una strategia virtuale punta punti che non esistono sulle previsioni reali di un canale. I tuoi punti veri non cambiano mai.",
+  "virtual_first_add": "Scegli un canale della tua lista, poi quando e quanto puntare.",
+  "virtual_first_compare_title": "Confronta",
+  "virtual_first_compare": "Tutte le tue strategie compaiono qui, la migliore per prima.",
+  "virtual_already": [
+    {
+      "declarations": [
+        "input count",
+        "input formattedCount",
+        "input maximum",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Già {formattedCount} strategia su {maximum}",
+        "countPlural=*": "Già {formattedCount} strategie su {maximum}"
+      }
+    }
+  ],
+  "virtual_channel_off": "Canale disattivato",
+  "virtual_channel_off_hint": "Questo canale è disattivato nella tua lista: le sue strategie non puntano.",
   "account_points_prediction_details": "Cronologia dettagliata delle previsioni",
   "account_points_prediction_details_hint": "Per ogni previsione: i numeri man mano che arrivano i voti, i saldi prima e dopo, le impostazioni e i valori controllati al momento della puntata, gli orari previsti e reali e la categoria. È tutto incluso nell'esportazione JSON.",
   "account_points_prediction_retention": "Conserva le previsioni per",

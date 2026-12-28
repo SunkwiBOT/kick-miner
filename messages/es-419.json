@@ -2761,6 +2761,33 @@
   "virtual_remove_named": "Quitar: {name}",
   "virtual_remove_title": "¿Quitar esta estrategia?",
   "virtual_remove_text": "{name}, sus apuestas virtuales y su saldo se borran en cuanto guardes estas opciones.",
+  "virtual_board_hint": "Las estrategias de todos tus canales, la mejor primero. Tus puntos reales nunca se gastan.",
+  "virtual_sort": "Ordenar por",
+  "virtual_sort_drawdown": "Menor caída",
+  "virtual_edit_named": "Editar: {name}",
+  "virtual_add_channel_text": "Elige primero el canal. La estrategia seguirá sus predicciones reales, en {account}.",
+  "virtual_first_title": "Apuesta de mentira, compara de verdad",
+  "virtual_first_text": "Una estrategia virtual apuesta puntos que no existen en las predicciones reales de un canal. Tus puntos reales nunca se mueven.",
+  "virtual_first_add": "Elige un canal de tu lista, y luego cuándo y cuánto apostar.",
+  "virtual_first_compare_title": "Comparar",
+  "virtual_first_compare": "Todas tus estrategias aparecen aquí, la mejor primero.",
+  "virtual_already": [
+    {
+      "declarations": [
+        "input count",
+        "input formattedCount",
+        "input maximum",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Ya {formattedCount} estrategia de {maximum}",
+        "countPlural=*": "Ya {formattedCount} estrategias de {maximum}"
+      }
+    }
+  ],
+  "virtual_channel_off": "Canal desactivado",
+  "virtual_channel_off_hint": "Este canal está desactivado en tu lista: sus estrategias no apuestan.",
   "account_points_prediction_details": "Historial detallado de predicciones",
   "account_points_prediction_details_hint": "Con cada predicción: sus cifras a medida que llegan los votos, los saldos antes y después, la configuración y los valores verificados al momento de apostar, las horas previstas y reales, y la categoría. Todo se incluye en la exportación JSON.",
   "account_points_prediction_retention": "Conservar las predicciones",

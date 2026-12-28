@@ -2846,6 +2846,34 @@
   "virtual_remove_named": "Odebrat: {name}",
   "virtual_remove_title": "Odebrat tuto strategii?",
   "virtual_remove_text": "{name}, virtuální sázky této strategie i její zůstatek budou smazány, jakmile uložíte tyto možnosti.",
+  "virtual_board_hint": "Strategie všech vašich kanálů, nejlepší první. Vaše skutečné body se nikdy neutrácejí.",
+  "virtual_sort": "Řadit podle",
+  "virtual_sort_drawdown": "Nejmenší propad",
+  "virtual_edit_named": "Upravit: {name}",
+  "virtual_add_channel_text": "Nejdřív vyberte kanál. Strategie bude sledovat jeho skutečné předpovědi, na účtu {account}.",
+  "virtual_first_title": "Sázejte jen jako, porovnávejte doopravdy",
+  "virtual_first_text": "Virtuální strategie sází body, které neexistují, na skutečné předpovědi kanálu. Vaše skutečné body se nemění.",
+  "virtual_first_add": "Vyberte kanál ze svého seznamu, pak kdy a kolik sázet.",
+  "virtual_first_compare_title": "Porovnat",
+  "virtual_first_compare": "Všechny vaše strategie se zobrazí tady, nejlepší první.",
+  "virtual_already": [
+    {
+      "declarations": [
+        "input count",
+        "input formattedCount",
+        "input maximum",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Už {formattedCount} strategie z {maximum}",
+        "countPlural=few": "Už {formattedCount} strategie z {maximum}",
+        "countPlural=*": "Už {formattedCount} strategií z {maximum}"
+      }
+    }
+  ],
+  "virtual_channel_off": "Kanál vypnutý",
+  "virtual_channel_off_hint": "Tento kanál je ve vašem seznamu vypnutý: jeho strategie nesázejí.",
   "account_points_prediction_details": "Podrobná historie předpovědí",
   "account_points_prediction_details_hint": "Ke každé předpovědi: její čísla v průběhu hlasování, zůstatky před a po, nastavení a hodnoty ověřené v okamžiku sázky, plánované a skutečné časy a kategorie. Vše je součástí exportu JSON.",
   "account_points_prediction_retention": "Uchovávat předpovědi",

@@ -2762,6 +2762,33 @@
   "virtual_remove_named": "Remover: {name}",
   "virtual_remove_title": "Remover esta estratégia?",
   "virtual_remove_text": "{name}, suas apostas virtuais e seu saldo são apagados assim que você salvar estas opções.",
+  "virtual_board_hint": "As estratégias de todos os seus canais, a melhor primeiro. Seus pontos reais nunca são gastos.",
+  "virtual_sort": "Ordenar por",
+  "virtual_sort_drawdown": "Menor queda",
+  "virtual_edit_named": "Editar: {name}",
+  "virtual_add_channel_text": "Escolha primeiro o canal. A estratégia vai seguir os palpites reais dele, em {account}.",
+  "virtual_first_title": "Aposte de mentira, compare de verdade",
+  "virtual_first_text": "Uma estratégia virtual aposta pontos que não existem nos palpites reais de um canal. Seus pontos reais nunca mudam.",
+  "virtual_first_add": "Escolha um canal da sua lista, depois quando e quanto apostar.",
+  "virtual_first_compare_title": "Comparar",
+  "virtual_first_compare": "Todas as suas estratégias aparecem aqui, a melhor primeiro.",
+  "virtual_already": [
+    {
+      "declarations": [
+        "input count",
+        "input formattedCount",
+        "input maximum",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Já {formattedCount} estratégia de {maximum}",
+        "countPlural=*": "Já {formattedCount} estratégias de {maximum}"
+      }
+    }
+  ],
+  "virtual_channel_off": "Canal desativado",
+  "virtual_channel_off_hint": "Este canal está desativado na sua lista: as estratégias dele não apostam.",
   "account_points_prediction_details": "Histórico detalhado de palpites",
   "account_points_prediction_details_hint": "Com cada palpite: os números conforme os votos chegam, os saldos antes e depois, as configurações e os valores verificados na hora da aposta, os horários previstos e reais, e a categoria. Tudo isso está na exportação JSON.",
   "account_points_prediction_retention": "Guardar os palpites por",

@@ -2747,6 +2747,34 @@
   "virtual_remove_named": "Вилучити: {name}",
   "virtual_remove_title": "Вилучити цю стратегію?",
   "virtual_remove_text": "{name}, віртуальні ставки цієї стратегії та її баланс буде стерто, щойно ви збережете ці параметри.",
+  "virtual_board_hint": "Стратегії всіх ваших каналів, найкраща перша. Ваші справжні бали ніколи не витрачаються.",
+  "virtual_sort": "Сортувати за",
+  "virtual_sort_drawdown": "Найменша просадка",
+  "virtual_edit_named": "Редагувати: {name}",
+  "virtual_add_channel_text": "Спершу виберіть канал. Стратегія стежитиме за його справжніми прогнозами, на {account}.",
+  "virtual_first_title": "Ставте жартома, порівнюйте по-справжньому",
+  "virtual_first_text": "Віртуальна стратегія ставить неіснуючі бали на справжні прогнози каналу. Ваші справжні бали не змінюються.",
+  "virtual_first_add": "Виберіть канал зі свого списку, а потім коли і скільки ставити.",
+  "virtual_first_compare_title": "Порівняння",
+  "virtual_first_compare": "Усі ваші стратегії показано тут, найкраща перша.",
+  "virtual_already": [
+    {
+      "declarations": [
+        "input count",
+        "input formattedCount",
+        "input maximum",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Уже {formattedCount} стратегія з {maximum}",
+        "countPlural=few": "Уже {formattedCount} стратегії з {maximum}",
+        "countPlural=*": "Уже {formattedCount} стратегій з {maximum}"
+      }
+    }
+  ],
+  "virtual_channel_off": "Канал вимкнено",
+  "virtual_channel_off_hint": "Цей канал вимкнено у вашому списку каналів: його стратегії не роблять ставок.",
   "account_points_prediction_details": "Детальна історія прогнозів",
   "account_points_prediction_details_hint": "Для кожного прогнозу: його показники в міру надходження голосів, баланси до та після, налаштування й значення, перевірені в момент ставки, заплановий і фактичний час, а також категорія. Усе це є в експорті JSON.",
   "account_points_prediction_retention": "Зберігати прогнози",

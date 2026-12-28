@@ -2724,6 +2724,33 @@
   "virtual_remove_named": "Poista: {name}",
   "virtual_remove_title": "Poistetaanko tämä strategia?",
   "virtual_remove_text": "{name}, sen virtuaaliset panokset ja saldo poistetaan, kun tallennat nämä asetukset.",
+  "virtual_board_hint": "Kaikkien kanaviesi strategiat, paras ensin. Oikeita pisteitäsi ei koskaan käytetä.",
+  "virtual_sort": "Järjestä",
+  "virtual_sort_drawdown": "Pienin pudotus",
+  "virtual_edit_named": "Muokkaa: {name}",
+  "virtual_add_channel_text": "Valitse ensin kanava. Strategia seuraa sen oikeita ennustuksia tilillä {account}.",
+  "virtual_first_title": "Veikkaa leikisti, vertaa oikeasti",
+  "virtual_first_text": "Virtuaalistrategia panostaa pisteitä, joita ei ole, kanavan oikeisiin ennustuksiin. Oikeat pisteesi eivät muutu.",
+  "virtual_first_add": "Valitse kanava listaltasi ja sitten milloin ja kuinka paljon panostetaan.",
+  "virtual_first_compare_title": "Vertaa",
+  "virtual_first_compare": "Kaikki strategiasi näkyvät täällä, paras ensin.",
+  "virtual_already": [
+    {
+      "declarations": [
+        "input count",
+        "input formattedCount",
+        "input maximum",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Jo {formattedCount} strategia, enintään {maximum}",
+        "countPlural=*": "Jo {formattedCount} strategiaa, enintään {maximum}"
+      }
+    }
+  ],
+  "virtual_channel_off": "Kanava pois päältä",
+  "virtual_channel_off_hint": "Tämä kanava on pois päältä kanavalistallasi: sen strategiat eivät panosta.",
   "account_points_prediction_details": "Yksityiskohtainen ennustushistoria",
   "account_points_prediction_details_hint": "Jokaisesta ennustuksesta: luvut äänten kertyessä, saldot ennen ja jälkeen, asetukset ja panoshetkellä tarkistetut arvot, suunnitellut ja toteutuneet ajat sekä kategoria. Kaikki sisältyy JSON-vientiin.",
   "account_points_prediction_retention": "Ennustusten säilytysaika",

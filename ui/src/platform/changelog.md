@@ -7,6 +7,7 @@ Every release of Kick Miner, newest first, with the same notes as its GitHub rel
 ### Features
 - The desktop app keeps the computer awake while an account farms. The screen can still turn off.
 - On a server, you choose the dashboard's password in your browser, the first time you open it. `MINER_PASSWORD` still works.
+- The virtual strategies of every channel are in one tab, the best one first.
 - Two new ways to choose a channel: one you follow first for a Drop, and the rule “Channel points balance” in the “Watch order”.
 - A picture for each account, drawn at random, beside its nickname.
 

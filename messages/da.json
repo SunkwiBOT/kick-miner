@@ -2628,6 +2628,33 @@
   "virtual_remove_named": "Fjern: {name}",
   "virtual_remove_title": "Fjern denne strategi?",
   "virtual_remove_text": "{name}, dens virtuelle indsatser og dens saldo slettes, når du gemmer disse indstillinger.",
+  "virtual_board_hint": "Strategierne for alle dine kanaler, den bedste først. Dine rigtige point bliver aldrig brugt.",
+  "virtual_sort": "Sortér efter",
+  "virtual_sort_drawdown": "Mindste fald",
+  "virtual_edit_named": "Redigér: {name}",
+  "virtual_add_channel_text": "Vælg først kanalen. Strategien følger dens rigtige forudsigelser, på {account}.",
+  "virtual_first_title": "Sats for sjov, sammenlign for alvor",
+  "virtual_first_text": "En virtuel strategi satser point, der ikke findes, på en kanals rigtige forudsigelser. Dine rigtige point ændrer sig aldrig.",
+  "virtual_first_add": "Vælg en kanal på din liste, og derefter hvornår og hvor meget der skal satses.",
+  "virtual_first_compare_title": "Sammenlign",
+  "virtual_first_compare": "Alle dine strategier vises her, den bedste først.",
+  "virtual_already": [
+    {
+      "declarations": [
+        "input count",
+        "input formattedCount",
+        "input maximum",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Allerede {formattedCount} strategi ud af {maximum}",
+        "countPlural=*": "Allerede {formattedCount} strategier ud af {maximum}"
+      }
+    }
+  ],
+  "virtual_channel_off": "Kanal slået fra",
+  "virtual_channel_off_hint": "Denne kanal er slået fra på din kanalliste: dens strategier satser ikke.",
   "account_points_prediction_details": "Detaljeret forudsigelseshistorik",
   "account_points_prediction_details_hint": "For hver forudsigelse: tallene, efterhånden som stemmerne kommer ind, saldoen før og efter, indstillingerne og de værdier, der blev tjekket på indsatstidspunktet, de planlagte og faktiske tidspunkter samt kategorien. Det hele er med i JSON-eksporten.",
   "account_points_prediction_retention": "Behold forudsigelser i",

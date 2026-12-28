@@ -2694,6 +2694,34 @@
   "virtual_remove_named": "Usuń: {name}",
   "virtual_remove_title": "Usunąć tę strategię?",
   "virtual_remove_text": "{name}, wirtualne zakłady tej strategii i jej saldo zostaną usunięte po zapisaniu tych opcji.",
+  "virtual_board_hint": "Strategie wszystkich Twoich kanałów, najlepsza na początku. Twoje prawdziwe punkty nigdy nie są wydawane.",
+  "virtual_sort": "Sortuj według",
+  "virtual_sort_drawdown": "Najmniejsze obsunięcie",
+  "virtual_edit_named": "Edytuj: {name}",
+  "virtual_add_channel_text": "Najpierw wybierz kanał. Strategia będzie śledzić jego prawdziwe prognozy, na koncie {account}.",
+  "virtual_first_title": "Obstawiaj na niby, porównuj naprawdę",
+  "virtual_first_text": "Wirtualna strategia obstawia punkty, które nie istnieją, na prawdziwych prognozach kanału. Twoje prawdziwe punkty się nie zmieniają.",
+  "virtual_first_add": "Wybierz kanał ze swojej listy, a potem kiedy i ile obstawiać.",
+  "virtual_first_compare_title": "Porównaj",
+  "virtual_first_compare": "Wszystkie Twoje strategie są tutaj, najlepsza na początku.",
+  "virtual_already": [
+    {
+      "declarations": [
+        "input count",
+        "input formattedCount",
+        "input maximum",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Już {formattedCount} strategia z {maximum}",
+        "countPlural=few": "Już {formattedCount} strategie z {maximum}",
+        "countPlural=*": "Już {formattedCount} strategii z {maximum}"
+      }
+    }
+  ],
+  "virtual_channel_off": "Kanał wyłączony",
+  "virtual_channel_off_hint": "Ten kanał jest wyłączony na Twojej liście kanałów: jego strategie nie obstawiają.",
   "account_points_prediction_details": "Szczegółowa historia prognoz",
   "account_points_prediction_details_hint": "Dla każdej prognozy: jej liczby w miarę napływu głosów, salda przed i po, ustawienia i wartości sprawdzone w chwili zakładu, planowane i rzeczywiste godziny oraz kategoria. Wszystko to znajdziesz w eksporcie JSON.",
   "account_points_prediction_retention": "Przechowuj prognozy przez",

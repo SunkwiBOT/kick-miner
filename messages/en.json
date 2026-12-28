@@ -2759,6 +2759,33 @@
   "virtual_remove_named": "Remove: {name}",
   "virtual_remove_title": "Remove this strategy?",
   "virtual_remove_text": "{name}, its virtual bets and its balance are erased once you save these options.",
+  "virtual_board_hint": "The strategies of all your channels, the best first. Your real channel points are never spent.",
+  "virtual_sort": "Sort by",
+  "virtual_sort_drawdown": "Smallest drop",
+  "virtual_edit_named": "Edit: {name}",
+  "virtual_add_channel_text": "Choose the channel first. The strategy will follow its real predictions, on {account}.",
+  "virtual_first_title": "Bet for fun, compare for real",
+  "virtual_first_text": "A virtual strategy bets channel points that do not exist on a channel's real predictions. Your real ones never move.",
+  "virtual_first_add": "Choose a channel of your list, then when to bet and how much.",
+  "virtual_first_compare_title": "Compare",
+  "virtual_first_compare": "All your strategies show here, the best first.",
+  "virtual_already": [
+    {
+      "declarations": [
+        "input count",
+        "input formattedCount",
+        "input maximum",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Already {formattedCount} strategy out of {maximum}",
+        "countPlural=*": "Already {formattedCount} strategies out of {maximum}"
+      }
+    }
+  ],
+  "virtual_channel_off": "Channel off",
+  "virtual_channel_off_hint": "This channel is turned off in your channel list: its strategies place no bet.",
   "account_points_prediction_details": "Detailed prediction history",
   "account_points_prediction_details_hint": "With each prediction: its numbers as the votes come in, the balances before and after, the settings and the values checked at bet time, the planned and real times, and the category. All of it is in the JSON export.",
   "account_points_prediction_retention": "Keep predictions for",

@@ -2762,6 +2762,33 @@
   "virtual_remove_named": "Премахни: {name}",
   "virtual_remove_title": "Да се премахне ли тази стратегия?",
   "virtual_remove_text": "{name}, виртуалните ѝ залози и балансът ѝ ще бъдат изтрити, щом запазиш тези опции.",
+  "virtual_board_hint": "Стратегиите на всички ваши канали, най-добрата е първа. Реалните ви точки никога не се харчат.",
+  "virtual_sort": "Подреждане по",
+  "virtual_sort_drawdown": "Най-малък спад",
+  "virtual_edit_named": "Редактирай: {name}",
+  "virtual_add_channel_text": "Първо изберете канала. Стратегията ще следва реалните му прогнози, на {account}.",
+  "virtual_first_title": "Залагайте наужким, сравнявайте наистина",
+  "virtual_first_text": "Виртуалната стратегия залага точки, които не съществуват, на реалните прогнози на канал. Реалните ви точки не се променят.",
+  "virtual_first_add": "Изберете канал от списъка си, после кога и колко да се залага.",
+  "virtual_first_compare_title": "Сравнение",
+  "virtual_first_compare": "Всичките ви стратегии са тук, най-добрата е първа.",
+  "virtual_already": [
+    {
+      "declarations": [
+        "input count",
+        "input formattedCount",
+        "input maximum",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Вече {formattedCount} стратегия от {maximum}",
+        "countPlural=*": "Вече {formattedCount} стратегии от {maximum}"
+      }
+    }
+  ],
+  "virtual_channel_off": "Изключен от списъка",
+  "virtual_channel_off_hint": "Този канал е спрян в списъка ви с канали: стратегиите му не залагат.",
   "account_points_prediction_details": "Подробна история на прогнозите",
   "account_points_prediction_details_hint": "Към всяка прогноза: числата ѝ, докато постъпват гласовете, балансите преди и след това, настройките и стойностите, проверени в момента на залога, планираните и реалните часове и категорията. Всичко това е включено в експорта в JSON.",
   "account_points_prediction_retention": "Пази прогнозите за",

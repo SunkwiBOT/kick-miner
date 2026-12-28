@@ -2628,6 +2628,33 @@
   "virtual_remove_named": "Fjern: {name}",
   "virtual_remove_title": "Fjerne denne strategien?",
   "virtual_remove_text": "{name}, de virtuelle innsatsene og saldoen slettes når du lagrer disse innstillingene.",
+  "virtual_board_hint": "Strategiene for alle kanalene dine, den beste først. De ekte poengene dine brukes aldri.",
+  "virtual_sort": "Sorter etter",
+  "virtual_sort_drawdown": "Minste fall",
+  "virtual_edit_named": "Rediger: {name}",
+  "virtual_add_channel_text": "Velg kanalen først. Strategien følger de ekte spådommene dens, på {account}.",
+  "virtual_first_title": "Sats på liksom, sammenlign på ekte",
+  "virtual_first_text": "En virtuell strategi satser poeng som ikke finnes, på de ekte spådommene til en kanal. De ekte poengene dine endrer seg aldri.",
+  "virtual_first_add": "Velg en kanal i listen din, og så når og hvor mye det skal satses.",
+  "virtual_first_compare_title": "Sammenlign",
+  "virtual_first_compare": "Alle strategiene dine vises her, den beste først.",
+  "virtual_already": [
+    {
+      "declarations": [
+        "input count",
+        "input formattedCount",
+        "input maximum",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Allerede {formattedCount} strategi av {maximum}",
+        "countPlural=*": "Allerede {formattedCount} strategier av {maximum}"
+      }
+    }
+  ],
+  "virtual_channel_off": "Kanal slått av",
+  "virtual_channel_off_hint": "Denne kanalen er slått av i kanallisten din: strategiene dens satser ikke.",
   "account_points_prediction_details": "Detaljert spådomshistorikk",
   "account_points_prediction_details_hint": "For hver spådom: tallene etter hvert som stemmene kommer inn, saldoene før og etter, innstillingene og verdiene som ble sjekket ved innsatstidspunktet, planlagte og faktiske tidspunkter, og kategorien. Alt er med i JSON-eksporten.",
   "account_points_prediction_retention": "Behold spådommer i",

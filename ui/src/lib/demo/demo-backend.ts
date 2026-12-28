@@ -59,6 +59,7 @@ import { DEMO_REAL_CHANNELS, demoNewStreamer, realChannelType } from "./demo-fix
 import { REAL_BALANCE, newAccount, realChannel } from "./demo-accounts";
 import { handleCommand, randomKey } from "./demo-commands";
 import { seedHistory, watchMinutesByStreamer } from "./demo-journal";
+import { demoAvatar } from "./demo-avatar";
 import { demoPreviews } from "./demo-previews";
 import { buildSnapshot, emit, firstUnclaimedDrop, push } from "./demo-snapshot";
 import { type ListenersType, demo, iso, now } from "./demo-state";
@@ -199,10 +200,13 @@ export const demoTransport = async (
     case TauriCommand.CHECK_PASTED_TOKEN: {
       const { token } = request.data as CheckPastedTokenRequestType;
 
+      const login = `pasted-${token.slice(0, 4).toLowerCase()}`;
+
       return {
         check: {
-          login: `pasted-${token.slice(0, 4).toLowerCase()}`,
+          login,
           display_name: "Pasted account",
+          avatar_url: demoAvatar(login),
           already_added: false,
         },
       };

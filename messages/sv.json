@@ -2628,6 +2628,33 @@
   "virtual_remove_named": "Ta bort: {name}",
   "virtual_remove_title": "Ta bort den här strategin?",
   "virtual_remove_text": "{name}, dess virtuella insatser och dess saldo raderas när du sparar de här alternativen.",
+  "virtual_board_hint": "Strategierna för alla dina kanaler, den bästa först. Dina riktiga poäng används aldrig.",
+  "virtual_sort": "Sortera efter",
+  "virtual_sort_drawdown": "Minsta nedgång",
+  "virtual_edit_named": "Redigera: {name}",
+  "virtual_add_channel_text": "Välj kanalen först. Strategin följer dess riktiga förutsägelser, på {account}.",
+  "virtual_first_title": "Satsa på låtsas, jämför på riktigt",
+  "virtual_first_text": "En virtuell strategi satsar poäng som inte finns på en kanals riktiga förutsägelser. Dina riktiga poäng ändras aldrig.",
+  "virtual_first_add": "Välj en kanal i din lista, sedan när och hur mycket som ska satsas.",
+  "virtual_first_compare_title": "Jämför",
+  "virtual_first_compare": "Alla dina strategier visas här, den bästa först.",
+  "virtual_already": [
+    {
+      "declarations": [
+        "input count",
+        "input formattedCount",
+        "input maximum",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Redan {formattedCount} strategi av {maximum}",
+        "countPlural=*": "Redan {formattedCount} strategier av {maximum}"
+      }
+    }
+  ],
+  "virtual_channel_off": "Kanal avstängd",
+  "virtual_channel_off_hint": "Den här kanalen är avstängd i din kanallista: dess strategier satsar inte.",
   "account_points_prediction_details": "Detaljerad förutsägelsehistorik",
   "account_points_prediction_details_hint": "Med varje förutsägelse: siffrorna medan rösterna kommer in, saldona före och efter, inställningarna och värdena som kontrollerades vid insatstillfället, planerade och faktiska tider samt kategorin. Allt finns med i JSON-exporten.",
   "account_points_prediction_retention": "Behåll förutsägelser i",

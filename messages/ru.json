@@ -2747,6 +2747,34 @@
   "virtual_remove_named": "Удалить: {name}",
   "virtual_remove_title": "Удалить эту стратегию?",
   "virtual_remove_text": "{name}, виртуальные ставки этой стратегии и её баланс будут удалены, как только вы сохраните эти параметры.",
+  "virtual_board_hint": "Стратегии всех ваших каналов, лучшая первой. Ваши реальные баллы никогда не тратятся.",
+  "virtual_sort": "Сортировка",
+  "virtual_sort_drawdown": "Наименьшая просадка",
+  "virtual_edit_named": "Изменить: {name}",
+  "virtual_add_channel_text": "Сначала выберите канал. Стратегия будет следить за его реальными прогнозами, на {account}.",
+  "virtual_first_title": "Ставьте понарошку, сравнивайте всерьёз",
+  "virtual_first_text": "Виртуальная стратегия ставит несуществующие баллы на реальные прогнозы канала. Ваши реальные баллы не меняются.",
+  "virtual_first_add": "Выберите канал из своего списка, затем когда и сколько ставить.",
+  "virtual_first_compare_title": "Сравнение",
+  "virtual_first_compare": "Все ваши стратегии показаны здесь, лучшая первой.",
+  "virtual_already": [
+    {
+      "declarations": [
+        "input count",
+        "input formattedCount",
+        "input maximum",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Уже {formattedCount} стратегия из {maximum}",
+        "countPlural=few": "Уже {formattedCount} стратегии из {maximum}",
+        "countPlural=*": "Уже {formattedCount} стратегий из {maximum}"
+      }
+    }
+  ],
+  "virtual_channel_off": "Канал выключен",
+  "virtual_channel_off_hint": "Этот канал выключен в вашем списке каналов: его стратегии не делают ставок.",
   "account_points_prediction_details": "Подробная история прогнозов",
   "account_points_prediction_details_hint": "Для каждого прогноза: его показатели по мере поступления голосов, балансы до и после, настройки и значения, проверенные в момент ставки, запланированное и фактическое время, а также категория. Всё это есть в экспорте JSON.",
   "account_points_prediction_retention": "Хранить прогнозы",
