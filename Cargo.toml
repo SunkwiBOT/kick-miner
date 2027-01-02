@@ -5,7 +5,7 @@ resolver = "2"
 members = ["miner-core", "miner-server", "src-tauri", "node_modules/miner-kit"]
 
 [workspace.package]
-version = "0.0.0"
+version = "1.4.0"
 edition = "2021"
 rust-version = "1.95"
 license = "AGPL-3.0-only"

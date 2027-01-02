@@ -2672,7 +2672,7 @@ dependencies = [
 
 [[package]]
 name = "kick-miner"
-version = "0.0.0"
+version = "1.4.0"
 dependencies = [
  "anyhow",
  "axum",
@@ -2906,7 +2906,7 @@ dependencies = [
 
 [[package]]
 name = "miner-core"
-version = "0.0.0"
+version = "1.4.0"
 dependencies = [
  "futures-util",
  "hex",
@@ -2989,7 +2989,7 @@ dependencies = [
 
 [[package]]
 name = "miner-server"
-version = "0.0.0"
+version = "1.4.0"
 dependencies = [
  "anyhow",
  "axum",
