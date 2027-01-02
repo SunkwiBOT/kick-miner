@@ -7,7 +7,7 @@ Two ways to add a Kick account, then a short setup. No Kick password is ever ask
 Account Token is our browser extension: it shows the token of the kick.com account you are signed in
 to, and sends it nowhere. Install it from the [Chrome Web Store](https://chromewebstore.google.com/detail/ppndeohoekhljjjgbfiljineehcafmih)
 (Chrome, Brave, Edge, Opera, Vivaldi and every other Chromium browser) or from
-[Firefox Add-ons](https://addons.mozilla.org/firefox/addon/miner-connect/). Open kick.com, signed in,
+[Firefox Add-ons](https://addons.mozilla.org/firefox/addon/account-token/). Open kick.com, signed in,
 click the extension, then “**Copy**”. In Kick Miner, click “**Add an account**”, paste the token and
 click “**Next**”. “**Show me how, step by step**” plays these steps. What the extension reads:
 [`docs/ACCOUNT-TOKEN.md`](../ACCOUNT-TOKEN.md).
@@ -56,7 +56,8 @@ and the exclusions for Drops, the whole channel list with its goals and bets for
 account's own channel is left out of that list.
 
 On the Home page, tick accounts, then “**More actions**” › “**Export the settings…**” writes a file
-with the accounts and the settings you choose, never their sign-in nor their proxy. “**Import
+with the accounts and the settings you choose, without their sign-in nor their proxy unless you ask
+for them (see [below](#move-your-accounts-to-another-computer)). “**Import
 settings…**” reads it back, here or on another computer: it says what the file holds, and changes
 nothing else. An account's own channel is left out. A damaged file is refused, and says so. Files made by an older version still work.
 
@@ -64,3 +65,18 @@ None of these changes “**Keep predictions for**”, nor do the steps of adding
 time would erase predictions the account already keeps.
 
 <a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/apply-to-accounts.avif"><img src="../media/en/apply-to-accounts.avif" alt="A setting changed, then applied to other accounts"></a>
+
+## Move your accounts to another computer
+
+1. On the Home page, tick the accounts, then “**More actions**” › “**Export the settings…**”. Turn on
+   “**Include the sign-in of the accounts**”, choose a password for the file, and export.
+2. On the other computer, “**Add an account**” › “**Import from a file**”, or “**Import
+   settings…**” on the Home page, and choose the file. It asks for its password, then shows the
+   accounts it holds: the new ones, and those already there, whose sign-in you replace or keep.
+3. Pause the accounts on the first computer, then start them on the new one: they arrive paused, with
+   their settings, their nickname and their own proxy.
+
+Each sign-in is checked with Kick first. One that has ended still brings the account and its settings,
+which then asks you to sign in again. The proxy set for the whole app stays where it is: set it again
+on the other computer. The file is as good as your accounts: see
+[Security & privacy](security-and-privacy.md), and delete it once they are moved.

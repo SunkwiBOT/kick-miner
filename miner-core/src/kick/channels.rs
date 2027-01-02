@@ -218,6 +218,8 @@ pub struct FollowedChannel {
     pub slug: String,
     pub display_name: String,
     pub avatar_url: Option<String>,
+    // ! None where the page does not tell.
+    pub live: Option<bool>,
 }
 
 // ! `complete`: every page was read, every channel on them understood, and the caller's limit not
@@ -303,6 +305,7 @@ fn parse_followed_channel(value: &serde_json::Value) -> Option<FollowedChannel> 
         slug,
         display_name,
         avatar_url,
+        live: value["is_live"].as_bool(),
     })
 }
 

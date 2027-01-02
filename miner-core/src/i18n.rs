@@ -2,7 +2,7 @@ use crate::api::{ForwardedHeader, WatchSocketHost};
 use crate::config::FarmRowKind;
 use crate::error::ErrorCode;
 use crate::events::{EventContext, EventKind, MinerEvent, MinerKind, Notice, PauseReason};
-use crate::scheduler::{PointsPause, PointsReason};
+use crate::scheduler::{IdleReason, PointsPause, PointsReason};
 use jiff::Timestamp;
 use miner_kit::predictions::{BetResult, Skip};
 
@@ -248,13 +248,32 @@ pub fn text(language: &str, key: &str, args: &[(&str, &str)]) -> String {
     out
 }
 
-pub fn number(language: &str, value: i64) -> String {
-    let separator = match language {
+fn group_separator(language: &str) -> &'static str {
+    match language {
         "fr" => "\u{202f}",
         "pt-PT" | "cs" | "pl" | "ru" | "uk" | "bg" | "hu" | "sv" | "nb" | "fi" => "\u{a0}",
         "de" | "nl" | "it" | "es-ES" | "pt-BR" | "id" | "tr" | "el" | "ro" | "da" | "vi" => ".",
         _ => ",",
+    }
+}
+
+// ! « 1,85 », two digits after the point as the dashboard writes them.
+pub fn odds(language: &str, value: f64) -> String {
+    let hundredths = (value * 100.0).round() as i64;
+    let point = match group_separator(language) {
+        "," => ".",
+        _ => ",",
     };
+
+    format!(
+        "{}{point}{:02}",
+        number(language, hundredths / 100),
+        hundredths % 100
+    )
+}
+
+pub fn number(language: &str, value: i64) -> String {
+    let separator = group_separator(language);
 
     // ! "1500", not "1 500": these languages group from five digits.
     let min_grouped = match language {
@@ -325,6 +344,16 @@ pub fn kind_label(language: &str, kind: EventKind) -> String {
     text(language, key, &[])
 }
 
+// ! No reason: an event kept from before it was told.
+fn watch_idle_key(reason: Option<IdleReason>) -> &'static str {
+    match reason {
+        Some(IdleReason::Listed) => "ev_watch_idle_listed",
+        Some(IdleReason::Followed) => "ev_watch_idle_followed",
+        Some(IdleReason::MostViewed) => "ev_watch_idle_most_viewed",
+        None => "ev_watch_idle",
+    }
+}
+
 fn watch_points_key(reason: PointsReason) -> &'static str {
     match reason {
         PointsReason::Goal => "ev_watch_points_goal",
@@ -367,6 +396,7 @@ fn no_bet_reason(language: &str, skip: Skip, context: &EventContext) -> Option<S
         Skip::Excluded => say("ev_no_bet_excluded", &[]),
         Skip::TitleFiltered => say("ev_no_bet_title_filtered", &[]),
         Skip::OutcomeNotFound => say("ev_no_bet_outcome_not_found", &[]),
+        Skip::OutcomeAmbiguous => say("ev_no_bet_outcome_ambiguous", &[]),
         Skip::NoRule => say("ev_no_bet_no_rule", &[]),
         Skip::RuleNotDrawn => say("ev_no_bet_rule_not_drawn", &[]),
         Skip::OddsTooLow => say("ev_no_bet_odds_too_low", &[]),
@@ -492,7 +522,7 @@ pub fn event_text(language: &str, event: &MinerEvent) -> String {
                 say(watch_points_key(reason), &[("channel", channel)])
             }
             (Some(channel), None, None) if context.miner == Some(MinerKind::Level) => {
-                say("ev_watch_idle", &[("channel", channel)])
+                say(watch_idle_key(context.idle_reason), &[("channel", channel)])
             }
             _ => None,
         },

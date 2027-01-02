@@ -51,8 +51,8 @@ use crate::kick::settings::WatchIntervalCache;
 use crate::kick::viewer_socket::ViewerEvent;
 use crate::kick::KickClient;
 use crate::scheduler::{
-    self, ExcludedBy, LeftOutCampaign, PausedStreamer, PointsPause, QueueItem, SlotPurpose,
-    StreamerState, WatchTier,
+    self, ExcludedBy, IdleReason, LeftOutCampaign, PausedStreamer, PointsPause, QueueItem,
+    SlotPurpose, SlotPurposeKind, StreamerState, WatchTier,
 };
 use crate::store::{AccountRecord, AccountSource, Credential, Store};
 use miner_kit::account::site_events::{
@@ -63,7 +63,7 @@ use miner_kit::account::sheet::AccountSheet;
 use miner_kit::balances::KeptBalances;
 use miner_kit::channel_breaks::{self, ChannelBreaks};
 use miner_kit::clock::Sleep;
-use miner_kit::predictions::{BettingDesk, VirtualResult};
+use miner_kit::predictions::{BettingDesk, StrategyResult};
 use miner_kit::read_retry::{AccountRead, FailingRead};
 use miner_kit::ready_drops::ReadyDrops;
 use miner_kit::sync::sleep_until_some;
@@ -94,6 +94,8 @@ const FOLLOWS_INTERVAL: Duration = Duration::from_secs(30 * 60);
 // `SPARE_READS` channels after the account's slots could all be filled.
 const FOLLOWED_LIVE_INTERVAL: Duration = Duration::from_secs(5 * 60);
 const SPARE_READS: usize = 3;
+// ! How many followed channels one choice of the channel watched for XP reads.
+const XP_FOLLOWS_TRIED: usize = 10;
 // ! How many channels one look for a live one reads at most, among the followed ones or those a
 // campaign allows: Kick has no batch read, so each is one request. Fewer for a campaign: every
 // campaign of every account looks at the same time while the catalogue is down, and the next look
@@ -144,7 +146,6 @@ pub enum AccountCommand {
     ChangeChannel(String, oneshot::Sender<Result<()>>),
     ResumeBetting(String, oneshot::Sender<Result<()>>),
     RestartVirtualStrategy {
-        login: String,
         strategy_id: String,
         reply: oneshot::Sender<Result<()>>,
     },
@@ -292,6 +293,8 @@ struct AccountMiner<T> {
     // ! The last time any campaign's Drop progress moved; `rotate_stalled_channel`
     // compares it against `CHANNEL_STALL_MINUTES`.
     drop_credit_at: Timestamp,
+    // ! The last credited progress itself, which a rotation or a new watch never restarts.
+    drop_progress_at: Option<Timestamp>,
     sleep_watch: miner_kit::clock::SleepWatch,
     // ! How many of `context.sleeps` were left out of its watches.
     sleeps_seen: usize,
@@ -338,6 +341,11 @@ struct AccountMiner<T> {
     reward_hold: RewardHold,
     // ! In follow order.
     followed: Vec<String>,
+    // ! Those the last read of the follows, or a later one of the channel, said offline.
+    followed_off_air: HashSet<String>,
+    // ! When the follows were last asked for the XP watch alone, and the read of them it last tried.
+    xp_follows_asked_at: Option<tokio::time::Instant>,
+    xp_follows_tried: Option<tokio::time::Instant>,
     // ! The balances the points channels are ranked by, as they were when a place was last filled.
     balances: KeptBalances,
     followed_at: Option<tokio::time::Instant>,
@@ -351,7 +359,7 @@ struct AccountMiner<T> {
     // it closes.
     held_bets: HashMap<String, bets::HeldBet>,
     // ! By channel, what its virtual strategies have come to.
-    virtual_results: HashMap<String, Vec<VirtualResult>>,
+    strategy_results: Vec<StrategyResult>,
     claims: ClaimRegistry,
     // ! By drop id, from the journal at start, then each claim made here: the inventory's sort by date.
     drop_dates: HashMap<String, Timestamp>,
@@ -441,6 +449,7 @@ impl<T: KickApi> AccountMiner<T> {
             queue: vec![],
             left_out: vec![],
             streamers: vec![],
+            strategy_results: vec![],
             progress: vec![],
             other_campaigns: vec![],
             refused_claims: vec![],
@@ -539,6 +548,7 @@ impl<T: KickApi> AccountMiner<T> {
             session_retry: ReadRetry::default(),
             progress_retry: ReadRetry::default(),
             drop_credit_at: Timestamp::now(),
+            drop_progress_at: None,
             sleep_watch: miner_kit::clock::SleepWatch::default(),
             cooled_channels: HashMap::new(),
             unwatchable: HashMap::new(),
@@ -563,6 +573,9 @@ impl<T: KickApi> AccountMiner<T> {
             streak_warned: None,
             reward_hold,
             followed: Vec::new(),
+            followed_off_air: HashSet::new(),
+            xp_follows_asked_at: None,
+            xp_follows_tried: None,
             balances: KeptBalances::default(),
             followed_at: None,
             follows_retry: ReadRetry::default(),
@@ -571,7 +584,7 @@ impl<T: KickApi> AccountMiner<T> {
             milestones_reached,
             betting,
             held_bets: HashMap::new(),
-            virtual_results: HashMap::new(),
+            strategy_results: Vec::new(),
             claims: ClaimRegistry::default(),
             drop_dates,
             set_aside: HashMap::new(),
@@ -820,12 +833,8 @@ impl<T: KickApi> AccountMiner<T> {
                 self.push_snapshot();
                 let _ = reply.send(resumed);
             }
-            Wake::Command(AccountCommand::RestartVirtualStrategy {
-                login,
-                strategy_id,
-                reply,
-            }) => {
-                let restarted = self.restart_virtual_strategy(&login, &strategy_id);
+            Wake::Command(AccountCommand::RestartVirtualStrategy { strategy_id, reply }) => {
+                let restarted = self.restart_virtual_strategy(&strategy_id);
 
                 self.push_snapshot();
                 let _ = reply.send(restarted);
@@ -1364,6 +1373,6 @@ fn miner_of(purpose: &SlotPurpose) -> MinerKind {
     match purpose {
         SlotPurpose::Drop { .. } => MinerKind::Drops,
         SlotPurpose::Points { .. } => MinerKind::Points,
-        SlotPurpose::Idle => MinerKind::Level,
+        SlotPurpose::Idle { .. } => MinerKind::Level,
     }
 }

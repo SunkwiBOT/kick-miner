@@ -1,4 +1,4 @@
-import { demoBetting, demoTrying } from "./demo-betting";
+import { demoStrategies, demoStrategiesOf, DemoStrategy, type DemoBetsType } from "./demo-betting";
 import { AccountSource } from "../bindings/AccountSource";
 import { AccountStatus } from "../bindings/AccountStatus";
 import type { CampaignType } from "../bindings/CampaignType";
@@ -50,17 +50,15 @@ export const REAL_BALANCE: Record<string, number> = {
 export const realChannel = (login: string): RealChannelType =>
   DEMO_REAL_CHANNELS.find((channel) => channel.login === login) ?? DEMO_REAL_CHANNELS[0];
 
-// ! `betsOn`: the channels whose predictions it plays; `triesOn`: those it tries virtual strategies on.
+// ! `bets`: the channels each strategy bets on.
 const configuredStreamers = (
   watchingLogins: readonly string[],
-  betsOn: readonly string[] = [],
-  triesOn: readonly string[] = [],
+  bets: DemoBetsType = {},
 ): StreamerSettingsType[] =>
   watchingLogins.map((login) => ({
     ...demoNewStreamer,
     login,
-    ...(betsOn.includes(login) ? demoBetting(demoNewStreamer.predictions) : {}),
-    ...(triesOn.includes(login) ? demoTrying(demoNewStreamer.predictions) : {}),
+    strategies: demoStrategiesOf(bets, login),
   }));
 
 type DemoAccountOptionsType = {
@@ -78,9 +76,9 @@ type DemoAccountOptionsType = {
   streakToday?: boolean;
   recharges?: number;
   journalRich?: boolean;
-  // ! Channels it bets on; none by default.
-  betsOn?: readonly string[];
-  triesOn?: readonly string[];
+  // ! The strategies it has, with their channels; none by default.
+  bets?: DemoBetsType;
+  predictionHistory?: boolean;
 };
 
 // ! The catalogue's first games, whatever the fixture holds.
@@ -120,7 +118,9 @@ export const newAccount = (
           demo.catalogCampaigns,
           options.priorityCategoryCount ?? 0,
         ),
-        streamers: configuredStreamers(watchingLogins, options.betsOn, options.triesOn),
+        streamers: configuredStreamers(watchingLogins, options.bets),
+        strategies: demoStrategies(options.bets ?? {}),
+        predictionHistory: options.predictionHistory,
       }),
       slots_mode: slots <= 1 ? SlotsMode.SINGLE_CHANNEL : SlotsMode.ONE_POINTS_CHANNEL,
     },
@@ -166,14 +166,19 @@ demo.accounts = [
     level: 14,
     streakDays: 9,
     journalRich: true,
+    predictionHistory: true,
   }),
   // ! Bets on `xqc` with its prediction history off: Statistics warns that its predictions are
   // not kept.
   newAccount(AccountStatus.MINING, {
     slots: 1,
     watchingLogins: ["xqc", "n3on"],
-    betsOn: ["xqc"],
-    triesOn: ["n3on"],
+    bets: {
+      [DemoStrategy.CAREFUL]: ["xqc"],
+      [DemoStrategy.BIG_ODDS]: ["n3on"],
+      [DemoStrategy.MAJORITY]: ["xqc", "n3on"],
+      [DemoStrategy.UNDERDOG]: ["xqc"],
+    },
     level: 7,
     journalRich: true,
   }),

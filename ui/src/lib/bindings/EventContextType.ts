@@ -4,6 +4,7 @@ import type { ChosenAvatarType } from "./ChosenAvatarType";
 import type { ErrorApiMessage } from "./ErrorApiMessage";
 import type { ExcludedByType } from "./ExcludedByType";
 import type { FarmRowKind } from "./FarmRowKind";
+import type { IdleReason } from "./IdleReason";
 import type { MinerKind } from "./MinerKind";
 import type { Notice } from "./Notice";
 import type { PauseReason } from "./PauseReason";
@@ -36,6 +37,7 @@ export type EventContextType = {
   reminder?: boolean;
   maybe_elsewhere?: boolean;
   watch_reason?: PointsReason;
+  idle_reason?: IdleReason;
   queue_block?: QueueBlock;
   points_pause?: PointsPause;
   excluded_by?: ExcludedByType;
@@ -58,6 +60,7 @@ export type EventContextType = {
   count?: number;
   points?: number;
   outcome?: string;
+  odds?: number;
   bet_result?: BetResult;
   skip?: PredictionSkip;
   prediction_id?: string;

@@ -2,6 +2,53 @@
 
 Every release of Kick Miner, newest first, with the same notes as its GitHub release. After an update, the dashboard's “What's new” window lists the releases after the version the user had before.
 
+## v1.4.0
+
+### Features
+- **Betting strategies**, in a new “Bets” tab: each has a name, settings and channels, and is virtual or real as you choose.
+- Your bets do not change: channels with the same settings now share a strategy.
+- A history of each strategy's bets, real and virtual apart, with what was won or lost. It can be exported.
+- Virtual strategies show their starting balance beside their virtual balance.
+- **Accepted titles**: a strategy can bet on the outcome with any of several titles. Each one “equals” the whole title, or is a word it “contains”; a click changes it, or turns it off without losing it.
+- “Add a list” adds the titles of your other strategies, on any account, and two ready lists, yes and no in many languages.
+- A field says at once whether an outcome's title is accepted, and by which title.
+- “Only predictions whose title contains” takes several texts: any one is enough.
+- In your own notification messages, new variables for the bets: `%result%`, `%result_icon%` (🟢, 🔴 or ⚪), `%profit%`, `%stake%`, `%outcome%` and `%odds%`. The preview shows a bet won, lost and refunded.
+- “No bet when nobody has staked on another side” is now an option of every strategy, on by default. Turned off, the bet is placed all the same.
+- A stake can be a fraction of a percent, such as 0.5%, in every strategy, real or virtual.
+- In a strategy's history, “No bet” counts its predictions without a bet by reason.
+- The JSON export of the bets also holds these counts and the settings that decided each bet.
+- **Move your accounts to another computer**: the export can include their sign-in, which a password can protect.
+- The summary of the day can come as one message per account, and can include your virtual bets.
+- The prediction history can leave out the channels you choose.
+
+### Changes
+- The app asks, and names the accounts, before a copy or an import turns on real bets on accounts you already have.
+- A channel stopped at its loss limit stays stopped until you turn betting back on.
+- In the Journal, repeated lines are one line with a count, such as ×12.
+- The window of a campaign says why an account does not have it.
+- The Journal shows every recorded prediction, even without a bet.
+- One bar saves your changes on every page, and the lists of accounts or channels to tick have a search.
+- The rows of your channels' list are almost half as tall.
+- A channel's figures say what they are when you hover or tap them.
+- **The channel watched for XP** is now a live channel of your list, else one the account follows, else one of the most viewed. It was the most viewed one as soon as your list had none. A better one takes its place when it goes live.
+- **Tickets**, our Discord ticket bot, is linked to [its site](https://tickets.sunkwi.com) wherever the app names it.
+- The Home page and the Journal say why a channel is watched for XP, and where it comes from.
+- When no outcome has exactly your title, accents, emoji and end punctuation no longer count: `Yes` then also takes `YES!! ✅`. This holds for the bets you already have. Accents no longer count either in the text a prediction's title must contain.
+- If several outcomes have an accepted title, no bet is placed, and the Journal says so.
+- In your own messages, a part whose variable is empty is left out with its words: `Stake: 500 · Odds:` reads `Stake: 500`.
+
+### Fixes
+- When Kick stops giving the Drops inventory, the account says when it was last read.
+- On a Mac, remote access finds `cloudflared` and Tailscale where Homebrew, MacPorts and the Tailscale app put them.
+- A place that watches a channel for XP is no longer counted as free, and the tip about free places says so.
+- On Windows, installing a new version over an older one no longer turns off the start with the computer.
+- On Windows, the save window opens in your Downloads folder, no longer in a Windows system folder.
+- The name of an exported file holds today's date in your time zone.
+- On Windows, a password field shows one eye, no longer two.
+
+If you wrote your own script for the local API: `SET_ACCOUNT_SETTINGS`, `SET_GLOBAL_SETTINGS`, `RESTART_VIRTUAL_STRATEGY` and what you read of the bets changed, as [its page](https://github.com/SunkwiBOT/kick-miner/blob/main/docs/LOCAL-API.md#what-changed-for-scripts) explains. Nobody else has anything to do.
+
 ## v1.3.0
 
 ### Features
@@ -18,7 +65,7 @@ Every release of Kick Miner, newest first, with the same notes as its GitHub rel
 - A picture for each account, drawn at random, beside its nickname.
 
 ### Changes
-- “Add an account” now takes the token that Account Token copies, the new name of our browser extension Miner Connect. The accounts already added are not affected.
+- “Add an account” now takes the token that Account Token, our browser extension, copies. The accounts already added are not affected.
 - Kick Miner is now under the AGPL-3.0 licence. The version number at the bottom of the menu opens the source of the version you run.
 
 ### Fixes
@@ -26,7 +73,7 @@ Every release of Kick Miner, newest first, with the same notes as its GitHub rel
 - A channel that shows nothing to watch, has no channel points or no longer exists on Kick leaves its place to the next one. A channel kept for when no other is live is watched again when the others cannot be.
 - Buttons and names are no longer cut on phones, and the top bar stays on one line on a laptop.
 
-If you wrote your own script for the local API: `SET_ACCOUNT_SETTINGS` and `SET_GLOBAL_SETTINGS` have new required fields (`rescue_ending`, `followed_first`, `balance_priority`, `balance_order`, `exclusions.channels`, `keep_awake`, `notifications.ntfy`, `notifications.summary`), and the sign-in through Miner Connect is gone: `POST /api/login-flow/kick-login/arm`, `POST /kick-login`, `DISARM_KICK_LOGIN`, `kick_login` in the snapshot and the `KICK_LOGIN_…` errors. Nobody else has anything to do.
+If you wrote your own script for the local API: `SET_ACCOUNT_SETTINGS` and `SET_GLOBAL_SETTINGS` have new required fields (`rescue_ending`, `followed_first`, `balance_priority`, `balance_order`, `exclusions.channels`, `keep_awake`, `notifications.ntfy`, `notifications.summary`), and the browser extension's own sign-in is gone: `POST /api/login-flow/kick-login/arm`, `POST /kick-login`, `DISARM_KICK_LOGIN`, `kick_login` in the snapshot and the `KICK_LOGIN_…` errors. Nobody else has anything to do.
 
 ## v1.2.0
 
@@ -87,7 +134,7 @@ If you wrote your own script for the local API, `SET_ACCOUNT_SETTINGS` and `SET_
 - “Drop ready to claim” notification, for accounts that do not claim by themselves, with a reminder 24 hours before the end.
 
 ### Changes
-- “Add an account” recommends Miner Connect, and opens its page in your browser's store.
+- “Add an account” recommends our browser extension, and opens its page in your browser's store.
 - Pinning a campaign is enough to farm it, even when its row is off. An exclusion always comes first.
 - “Only my pinned campaigns” means only those: the row of your priority categories switches off, and comes back when you leave it.
 - In the farming order, only the campaign being farmed shows its rewards.
@@ -116,7 +163,7 @@ Only if you wrote your own script for the local API: `SET_ACCOUNT_SETTINGS` and 
 - Minutes left on every Drop.
 - One progress bar per campaign, a stretch per reward, with its dates everywhere.
 - “Sync with Kick Alerts” sends what each account is doing, under a name you choose.
-- Add an account with Miner Connect or Cookie-Editor, with an animated guide.
+- Add an account with our browser extension or Cookie-Editor, with an animated guide.
 - Home Assistant gives the same details as Twitch Miner, with Kick Miner's own icon.
 
 ### Changes
@@ -156,7 +203,7 @@ Only if you wrote your own script for the local API: `SET_GLOBAL_SETTINGS` now a
 The first version of Kick Miner: Kick Drops, channel points and level challenges on as many accounts as you want, with no browser open.
 
 - A desktop app for Linux, Windows and macOS, or the same dashboard on Docker, a NAS or a Raspberry Pi.
-- Add an account in one click with the Miner Connect extension, or paste its token.
+- Add an account in one click with our browser extension, or paste its token.
 - "What to farm, in order": drag the rows into your order, pin or exclude campaigns.
 - Channel points: your channel list, its watch order and a goal per channel.
 - Level, XP, Daily Reward and challenges, opened by themselves.

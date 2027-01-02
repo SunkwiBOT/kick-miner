@@ -36,6 +36,39 @@ impl Manager {
         outcome: LoginOutcome<'_>,
         cancel: &CancellationToken,
     ) -> Result<Option<SignedIn>> {
+        let Some((signed_in, record)) = self.save_login(session, token, outcome, cancel).await?
+        else {
+            return Ok(None);
+        };
+        let (kind, message) = if signed_in.refreshed {
+            (EventKind::LoginRefreshed, "sign-in refreshed")
+        } else {
+            (EventKind::LoginCompleted, "signed in")
+        };
+        let event = MinerEvent::new(
+            &record.id,
+            &record.login,
+            kind,
+            format!("{} {message}", record.login),
+        )
+        .context(EventContext {
+            account_name: Some(record.display_name),
+            account_avatar: record.avatar_url,
+            ..EventContext::default()
+        });
+
+        record_event(&self.store, &self.events, event);
+
+        Ok(Some(signed_in))
+    }
+
+    pub(super) async fn save_login(
+        self: &Arc<Self>,
+        session: crate::kick::auth::Session,
+        token: String,
+        outcome: LoginOutcome<'_>,
+        cancel: &CancellationToken,
+    ) -> Result<Option<(SignedIn, AccountRecord)>> {
         let Some(_vault_user) = self.vault_user(Some(cancel)).await else {
             return Ok(None);
         };
@@ -78,29 +111,13 @@ impl Manager {
 
         started?;
 
-        let (kind, message) = if refreshed {
-            (EventKind::LoginRefreshed, "sign-in refreshed")
-        } else {
-            (EventKind::LoginCompleted, "signed in")
-        };
-        let event = MinerEvent::new(
-            &id,
-            &record.login,
-            kind,
-            format!("{} {message}", record.login),
-        )
-        .context(EventContext {
-            account_name: Some(record.display_name),
-            account_avatar: record.avatar_url,
-            ..EventContext::default()
-        });
-
-        record_event(&self.store, &self.events, event);
-
-        Ok(Some(SignedIn {
-            account_id: id,
-            refreshed,
-        }))
+        Ok(Some((
+            SignedIn {
+                account_id: id,
+                refreshed,
+            },
+            record,
+        )))
     }
 
     fn signed_in_record(

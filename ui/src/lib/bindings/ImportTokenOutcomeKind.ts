@@ -4,5 +4,6 @@ export enum ImportTokenOutcomeKind {
   PENDING = "PENDING",
   CHECKING = "CHECKING",
   IMPORTED = "IMPORTED",
+  SIGN_IN_AGAIN = "SIGN_IN_AGAIN",
   FAILED = "FAILED",
 }

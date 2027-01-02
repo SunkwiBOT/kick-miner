@@ -9,7 +9,7 @@ use crate::account::{ClaimEntry, Platform, StatsEntry, StatsKind};
 fn kind_of(purpose: &SlotPurpose) -> StatsKind {
     match purpose {
         SlotPurpose::Drop { .. } => StatsKind::Drops,
-        SlotPurpose::Points { .. } | SlotPurpose::Idle => StatsKind::Points,
+        SlotPurpose::Points { .. } | SlotPurpose::Idle { .. } => StatsKind::Points,
     }
 }
 
@@ -84,7 +84,7 @@ impl<T: KickApi> AccountMiner<T> {
                 .campaigns
                 .get(campaign_id)
                 .map(|campaign| &campaign.category),
-            SlotPurpose::Points { .. } | SlotPurpose::Idle => None,
+            SlotPurpose::Points { .. } | SlotPurpose::Idle { .. } => None,
         }
         .or(slot.channel.category.as_ref());
 

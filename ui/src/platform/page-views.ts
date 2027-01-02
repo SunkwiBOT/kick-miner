@@ -28,6 +28,7 @@ export const PLATFORM_CATALOGUE_KINDS: CatalogueKindType[] = [];
 // a campaign is farmed, and no campaign takes a place of its own.
 export const PLATFORM_PLACES: PlacesPlatformType = {
   idleOff: xpWatchOff,
+  idlePlace: () => t.overview_places_idle(),
   beside: null,
   shared: () => false,
   badge: () => false,

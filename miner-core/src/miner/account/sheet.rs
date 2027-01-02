@@ -37,7 +37,7 @@ impl<T: KickApi> AccountMiner<T> {
                 .campaigns
                 .get(campaign_id)
                 .map(|campaign| (campaign, drop_id.as_str())),
-            SlotPurpose::Points { .. } | SlotPurpose::Idle => None,
+            SlotPurpose::Points { .. } | SlotPurpose::Idle { .. } => None,
         });
         let next = self
             .last_queue
@@ -76,7 +76,7 @@ impl<T: KickApi> AccountMiner<T> {
             SlotPurpose::Points { reason } => {
                 (SheetPurpose::Points, Some(points_reason(*reason)), None)
             }
-            SlotPurpose::Idle => (SheetPurpose::Idle, None, None),
+            SlotPurpose::Idle { .. } => (SheetPurpose::Idle, None, None),
         };
         let category = campaign
             .map(|campaign| &campaign.category)

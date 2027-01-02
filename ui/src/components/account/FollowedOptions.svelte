@@ -1,10 +1,14 @@
 <script lang="ts">
-  import type { StreamerSettingsType } from "../../lib/bindings/StreamerSettingsType";
-  import PredictionOptions from "./points/PredictionOptions.svelte";
+  import type { Snippet } from "svelte";
 
-  // ! What « Add the channels I follow » gives the channels it adds: a channel's own switch is none
-  // of it.
-  let { options = $bindable() }: { options: StreamerSettingsType } = $props();
+  import type { StreamerSettingsType } from "../../lib/bindings/StreamerSettingsType";
+
+  // ! What « Add the channels I follow » gives the channels it adds: on Kick, their strategies alone
+  // (`beside`).
+  let {
+    options: _options = $bindable(),
+    beside,
+  }: { options: StreamerSettingsType; beside: Snippet } = $props();
 </script>
 
-<PredictionOptions bind:predictions={options.predictions} />
+{@render beside()}

@@ -224,6 +224,10 @@ impl ClaimRegistry {
         self.told_unlinked.insert(key(campaign_id, drop_id))
     }
 
+    pub fn told_unlinked(&self, campaign_id: &str, drop_id: &str) -> bool {
+        self.told_unlinked.contains(&key(campaign_id, drop_id))
+    }
+
     pub fn forget_stale_told_unlinked(&mut self, campaigns: &HashMap<String, Campaign>) {
         self.told_unlinked.retain(|drop| known(campaigns, drop));
     }

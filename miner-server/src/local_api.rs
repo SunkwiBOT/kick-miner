@@ -62,6 +62,10 @@ pub fn route_callers(route: ApiRoute) -> Callers {
         // to an address of its own.
         ApiRoute::ChangePassword
         | ApiRoute::LocalApiSwitch
+        // ! The accounts' own sign-ins and proxies, in or out.
+        | ApiRoute::AccountsFileExport
+        | ApiRoute::AccountsFileOpen
+        | ApiRoute::AccountsFileImport
         | ApiRoute::LocalApiTokens
         | ApiRoute::LocalApiTokenRevoke
         | ApiRoute::LocalApiWebhooks
@@ -95,10 +99,12 @@ pub fn route_callers(route: ApiRoute) -> Callers {
         // ! They reach any address the caller gives, from the miner's own
         // network position: an admin's call, like saving one.
         ApiRoute::NotificationsTest | ApiRoute::NotificationsSummaryTest | ApiRoute::ProxyTest => Callers::Holding(Permission::Admin),
-        ApiRoute::History | ApiRoute::HistoryExport | ApiRoute::HistoryPredictions => {
+        ApiRoute::History | ApiRoute::HistoryExport | ApiRoute::HistoryPredictions
+        | ApiRoute::Bets => {
             Callers::Holding(Permission::LogsRead)
         }
-        ApiRoute::HistoryStats | ApiRoute::HistoryCurve | ApiRoute::PredictionsExport => {
+        ApiRoute::HistoryStats | ApiRoute::HistoryCurve | ApiRoute::PredictionsExport
+        | ApiRoute::BetsExport => {
             Callers::Holding(Permission::PointsRead)
         }
         ApiRoute::Logs | ApiRoute::Requests => Callers::Holding(Permission::LogsRead),

@@ -16,7 +16,8 @@
       "endpoints": [
         "https://github.com/SunkwiBOT/kick-miner/releases/latest/download/latest.json"
       ],
-      "requireSignedVersion": true
+      "requireSignedVersion": true,
+      "windows": { "installMode": "quiet" }
     }
   },
   "app": {

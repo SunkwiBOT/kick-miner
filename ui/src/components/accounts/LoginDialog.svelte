@@ -41,6 +41,11 @@
       void run({ command });
     }
   };
+
+  const importFile = (): void => {
+    close();
+    app.importDialog = true;
+  };
 </script>
 
 {#snippet lockedActions()}
@@ -113,6 +118,20 @@
         bind:dirty={importDirty}
         bind:busy={importBusy}
       />
+      {#if pasting}
+        <div class="border-t pt-4">
+          <TextButton
+            label={t.accounts_file_import()}
+            icon={IconName.UPLOAD}
+            variant={ButtonVariant.OUTLINE}
+            size={ButtonSize.MD}
+            type={ButtonType.BUTTON}
+            disabled={false}
+            class="w-full"
+            onclick={importFile}
+          />
+        </div>
+      {/if}
     </div>
   {/if}
 </Dialog>

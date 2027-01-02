@@ -1,25 +1,27 @@
 use std::path::{Path, PathBuf};
 
 use miner_core::api::{
-    AccountSignInResponse, ApiRoute, AppInfoResponse, AuthResponse, AutostartResponse,
-    CatalogResponse, ChangePasswordRequest, ChannelQuery, ChannelResponse, ChannelsLookupRequest,
-    ChannelsLookupResponse, CheckPastedTokenRequest, CheckPastedTokenResponse, Command,
-    CommandName, CoreLimits, CreateLocalApiTokenRequest, CreateLocalApiTokenResponse,
-    CreateWebhookRequest, CreateWebhookResponse, DashboardLoginRequest, DataHost, DesktopEvent,
-    FollowsQuery, FollowsResponse, ForwardedHeader, HistoryCurveQuery, HistoryCurveResponse,
-    HistoryExportQuery, HistoryExportResponse, HistoryPredictionsQuery, HistoryQuery,
-    HistoryResponse, HistoryStatsQuery, HistoryStatsResponse, ImportTokenOutcomeKind,
+    AccountSignInResponse, AccountsFileOpening, ApiRoute, AppInfoResponse, AuthResponse,
+    AutostartResponse, BetsExport, BetsExportQuery, CatalogResponse, ChangePasswordRequest,
+    ChannelQuery, ChannelResponse, ChannelsLookupRequest, ChannelsLookupResponse,
+    CheckPastedTokenRequest, CheckPastedTokenResponse, Command, CommandName, CoreLimits,
+    CreateLocalApiTokenRequest, CreateLocalApiTokenResponse, CreateWebhookRequest,
+    CreateWebhookResponse, DashboardLoginRequest, DataHost, DesktopEvent, ExportAccountsRequest,
+    ExportAccountsResponse, FollowsQuery, FollowsResponse, ForwardedHeader, HistoryCurveQuery,
+    HistoryCurveResponse, HistoryExportQuery, HistoryExportResponse, HistoryPredictionsQuery,
+    HistoryQuery, HistoryResponse, HistoryStatsQuery, HistoryStatsResponse, ImportTokenOutcomeKind,
     ImportTokensRequest, ImportTokensResponse, JournalPredictionsPage, KickPage,
     LocalApiServerStatus, LocalApiSwitchRequest, LocalApiTokenIdRequest, LocalApiTokensResponse,
     LogFileQuery, LogFilesResponse, LogsQuery, LogsResponse, NotificationPreviewEntry,
     NotificationPreviewRequest, NotificationPreviewResponse, NotificationTest,
-    NotificationTestRequest, PredictionExportQuery, PredictionExportResponse, ProxyTestRequest,
-    ProxyTestResponse, RegenerateWebhookSecretResponse, RemoteAccessProblem, RemoteAccessStatus,
-    RequestsQuery, RequestsResponse, RevokedLocalApiTokenResponse, SearchQuery, SearchResponse,
-    ServerMessage, ServerMessageKind, SnapshotResponse, SocketClose, StartRemoteAccessRequest,
-    StartupProblemResponse, SummaryPreviewRequest, SummaryTestRequest, UpdateCheckResponse,
-    UpdateWebhookRequest, WatchSocketHost, WebhookDeliveriesResponse, WebhookIdRequest,
-    WebhooksResponse,
+    NotificationTestRequest, OpenAccountsFileRequest, PredictionExportQuery,
+    PredictionExportResponse, ProxyTestRequest, ProxyTestResponse, RegenerateWebhookSecretResponse,
+    RemoteAccessProblem, RemoteAccessStatus, RequestsQuery, RequestsResponse,
+    RevokedLocalApiTokenResponse, SearchQuery, SearchResponse, ServerMessage, ServerMessageKind,
+    SnapshotResponse, SocketClose, StartRemoteAccessRequest, StartupProblemResponse,
+    StrategyHistory, StrategyHistoryQuery, SummaryPreviewRequest, SummaryTestRequest,
+    UpdateCheckResponse, UpdateWebhookRequest, WatchSocketHost, WebhookDeliveriesResponse,
+    WebhookIdRequest, WebhooksResponse,
 };
 use miner_core::error::{ApiError, ErrorCode};
 use miner_core::scheduler::SlotPurposeKind;
@@ -149,10 +151,19 @@ fn main() {
     export::<HistoryResponse>(&cfg);
     export::<HistoryPredictionsQuery>(&cfg);
     export::<JournalPredictionsPage>(&cfg);
+    export::<StrategyHistoryQuery>(&cfg);
+    export::<StrategyHistory>(&cfg);
+    export::<BetsExportQuery>(&cfg);
+    export::<BetsExport>(&cfg);
     export::<CheckPastedTokenRequest>(&cfg);
     export::<CheckPastedTokenResponse>(&cfg);
     export::<ImportTokensRequest>(&cfg);
     export::<ImportTokensResponse>(&cfg);
+    export::<ExportAccountsRequest>(&cfg);
+    export::<ExportAccountsResponse>(&cfg);
+    export::<OpenAccountsFileRequest>(&cfg);
+    export::<AccountsFileOpening>(&cfg);
+    export::<miner_kit::accounts_file::ImportRequest<miner_core::config::AccountSettings>>(&cfg);
     export::<AccountSignInResponse>(&cfg);
     export::<LogsResponse>(&cfg);
     export::<CatalogResponse>(&cfg);

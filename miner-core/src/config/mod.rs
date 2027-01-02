@@ -42,7 +42,8 @@ pub use miner_kit::notifications::{
     DiscordSettings, NtfySettings, TelegramSettings, WebhookSettings,
 };
 pub use miner_kit::predictions::{
-    BetFilter, BetRule, BetTiming, PredictionSettings, Strategy, VirtualStrategy,
+    BetFilter, BetRule, BetStrategy, BetTiming, OutcomeTitle, PredictionSettings, Strategy,
+    TitleFilter,
 };
 
 // ! Kick credits at most 2 watched channels per account, a Drops channel

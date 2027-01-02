@@ -1,10 +1,11 @@
 use super::*;
 
 use miner_kit::notifications::{ImageCache, Notice};
+use miner_kit::predictions::bets::virtual_day;
 use miner_kit::summary::schedule::{Due, Told};
 use miner_kit::summary::{
-    Attention, Bets, Day, Portrait, SummaryPreviewRequest, SummarySettings, SummaryTestRequest,
-    REWARDS_SHOWN,
+    rewards_shown, Attention, Bets, Claimed, Day, Portrait, SummaryPreviewRequest, SummarySettings,
+    SummaryTestRequest, VirtualBets,
 };
 
 use crate::notifications::DaySummary;
@@ -19,8 +20,8 @@ const SUMMARY_TICK: Duration = Duration::from_secs(30);
 const FIRST_READ_MAX: jiff::SignedDuration = jiff::SignedDuration::from_mins(5);
 const TOLD_KEY: &str = "daily_summary";
 const PREVIEWED: jiff::SignedDuration = jiff::SignedDuration::from_hours(24);
-// ! Drops waiting in a day, far more than are ever told.
-const WAITING_READ_MAX: usize = 500;
+// ! Drops got or waiting in a day, far more than are ever told.
+const DROPS_READ_MAX: usize = 500;
 // ! Kick counts a streak's days in UTC. Before its last hours, « not done yet » is no risk.
 const STREAK_RISK_WINDOW: jiff::SignedDuration = jiff::SignedDuration::from_hours(6);
 
@@ -97,59 +98,69 @@ impl Manager {
 
         *unread_since = None;
 
-        let mut day = self.day(&accounts, &due, now).await?;
-        let mut looked_at = due;
+        let choice = &settings.notifications.summary;
+        let mut days = Vec::new();
 
-        // ! Off for days: the last one with something in it, not the empty one before the start.
-        while !day.earned() {
-            let Some(before) = told.missed_before(&looked_at, &settings.notifications.summary)
-            else {
-                break;
-            };
-            let earlier = self.day(&accounts, &before, now).await?;
+        for told_of in shared(&accounts, choice.per_account) {
+            let mut day = self.day(told_of, choice, &due, now).await?;
+            let mut looked_at = due;
 
-            if earlier.earned() {
-                day = earlier;
+            // ! Off for days: the last one with something in it, not the empty one before the start.
+            while !day.earned() {
+                let Some(before) = told.missed_before(&looked_at, choice) else {
+                    break;
+                };
+                let earlier = self.day(told_of, choice, &before, now).await?;
+
+                if earlier.earned() {
+                    day = earlier;
+                }
+
+                looked_at = before;
             }
 
-            looked_at = before;
+            days.push(day);
         }
 
         self.store_day_told(&due.told())?;
+        days.retain(|day| !day.empty());
 
-        if day.empty() {
+        if days.is_empty() {
             tracing::info!(day = %due.about, "no summary of the day: nothing happened");
 
             return Ok(());
         }
 
         if !settings.notifications.reaches_someone() {
-            tracing::info!(day = %day.date, "no summary of the day: no notification channel is on");
+            tracing::info!(day = %due.about, "no summary of the day: no notification channel is on");
 
             return Ok(());
         }
 
-        let date = day.date;
-        let choice = &settings.notifications.summary;
-        let notice = miner_kit::summary::notice(
-            &summary::LOOK,
-            self.summary_images().await,
-            day,
-            choice.format,
-            choice.style,
-            crate::i18n::resolve(settings.notification_language()),
-        )
-        .await;
+        for day in days {
+            let date = day.date;
+            let account = day.account.as_ref().map(|account| account.login.clone());
+            let notice = miner_kit::summary::notice(
+                &summary::LOOK,
+                self.summary_images().await,
+                day,
+                choice.format,
+                choice.style,
+                crate::i18n::resolve(settings.notification_language()),
+            )
+            .await;
 
-        self.notifier.notify_day(notice.clone());
+            self.notifier.notify_day(notice.clone());
 
-        // ! No desktop app nor open dashboard: nobody listens.
-        let _ = self.summaries.send(Arc::new(DaySummary {
-            day: date,
-            notice,
-            system: settings.notifications.system,
-            browser: settings.notifications.browser,
-        }));
+            // ! No desktop app nor open dashboard: nobody listens.
+            let _ = self.summaries.send(Arc::new(DaySummary {
+                day: date,
+                account,
+                notice,
+                system: settings.notifications.system,
+                browser: settings.notifications.browser,
+            }));
+        }
 
         Ok(())
     }
@@ -231,9 +242,35 @@ impl Manager {
             until: now,
             missed: false,
         };
-        let day = Some(self.day(&accounts, &last_hours, now).await?)
-            .filter(|day| !day.empty())
-            .unwrap_or_else(|| summary::sample(language, today));
+        let choice = SummarySettings {
+            per_account: request.per_account,
+            virtual_bets: request.virtual_bets,
+            virtual_picks: request.virtual_picks.clone(),
+            ..SummarySettings::default()
+        };
+        let mut shown = None;
+
+        // ! Of one summary per account, the first with something to tell.
+        for told_of in shared(&accounts, choice.per_account) {
+            let day = self.day(told_of, &choice, &last_hours, now).await?;
+
+            if !day.empty() {
+                shown = Some(day);
+
+                break;
+            }
+        }
+
+        let day = match shown {
+            Some(day) => day,
+            None => summary::sample(
+                language,
+                today,
+                choice.per_account,
+                choice.virtual_bets,
+                self.rewards_to_win(now).await,
+            ),
+        };
 
         Ok(miner_kit::summary::notice(
             &summary::LOOK,
@@ -244,6 +281,28 @@ impl Manager {
             language,
         )
         .await)
+    }
+
+    // ! One of each running campaign: the made-up day shows what can be won now.
+    async fn rewards_to_win(&self, now: Timestamp) -> Vec<String> {
+        let mut pictures: Vec<String> = Vec::new();
+
+        for campaign in &self.catalog.state.read().await.campaigns {
+            let picture = campaign
+                .drops
+                .iter()
+                .flat_map(|drop| &drop.benefits)
+                .find_map(|benefit| benefit.image_url.as_ref())
+                .filter(|url| campaign.active_at(now) && !pictures.contains(url));
+
+            pictures.extend(picture.cloned());
+
+            if pictures.len() == summary::SAMPLE_REWARDS {
+                break;
+            }
+        }
+
+        pictures
     }
 
     async fn notified_accounts(&self, settings: &GlobalSettings) -> Result<Vec<AccountSnapshot>> {
@@ -259,6 +318,7 @@ impl Manager {
     pub(super) async fn day(
         &self,
         accounts: &[AccountSnapshot],
+        choice: &SummarySettings,
         due: &Due,
         now: Timestamp,
     ) -> Result<Day> {
@@ -275,7 +335,8 @@ impl Manager {
             .collect();
         let (since, until) = (due.since, due.until);
         let store = self.store.clone();
-        let (figures, rewards, journal) = blocking(move || {
+        let picks = choice.virtual_bets.then(|| choice.virtual_picks.clone());
+        let (figures, rewards, journal, virtual_bets) = blocking(move || {
             let filter = HistoryStatsFilter {
                 account_ids: Some(&ids),
                 since,
@@ -284,30 +345,68 @@ impl Manager {
 
             Ok((
                 store.day_figures(&filter, &running)?,
-                store.day_events(&filter, &REWARD_KINDS, REWARDS_SHOWN)?,
+                store.day_events(&filter, &REWARD_KINDS, DROPS_READ_MAX)?,
                 Waiting::read(&store, &ids, since, now)?,
+                picks
+                    .map(|picks| virtual_day(&store, &ids, picks.as_deref(), since, until))
+                    .transpose()?,
             ))
         })
         .await?;
 
+        let claimed = rewards
+            .into_iter()
+            .map(|event| Claimed {
+                category: event.context.category,
+                category_slug: event.context.category_slug,
+                picture: event.context.reward,
+            })
+            .collect();
+        let priorities: Vec<Vec<&str>> = accounts
+            .iter()
+            .map(|account| {
+                let listed = &account.settings.farm.priority_categories;
+
+                listed.iter().map(|entry| entry.name.as_str()).collect()
+            })
+            .collect();
+
         Ok(Day {
             date: due.about,
             accounts: u32::try_from(accounts.len()).unwrap_or(u32::MAX),
+            account: match accounts {
+                [account] if choice.per_account => Some(portrait(account)),
+                _ => None,
+            },
             points: figures.points,
             minutes: figures.minutes,
             bets: Bets {
                 won: figures.bets_won,
                 settled: figures.bets_won + figures.bets_lost,
             },
+            virtual_bets: virtual_bets.map(|bets| VirtualBets {
+                net: bets.net,
+                won: bets.won,
+                settled: bets.settled,
+            }),
             drops: figures.drops,
             drops_label: summary::drops_label(figures.drops),
-            rewards: rewards
-                .into_iter()
-                .map(|event| event.context.reward)
-                .collect(),
+            rewards: rewards_shown(claimed, &priorities),
             attention: attention(accounts, &journal, now),
         })
     }
+}
+
+// ! The accounts each summary is about: all together, or each on its own.
+fn shared(
+    accounts: &[AccountSnapshot],
+    per_account: bool,
+) -> std::slice::Chunks<'_, AccountSnapshot> {
+    accounts.chunks(if per_account {
+        1
+    } else {
+        accounts.len().max(1)
+    })
 }
 
 // ! The most pressing first.
@@ -363,16 +462,20 @@ const REWARD_KINDS: [EventKind; 1] = [EventKind::DropClaimed];
 fn told(text: &'static str, account: &AccountSnapshot) -> Attention {
     Attention {
         text,
-        of: Portrait {
-            name: account
-                .nickname
-                .clone()
-                .unwrap_or_else(|| account.display_name.clone()),
-            login: account.login.clone(),
-            avatar: account.avatar_url.clone(),
-            chosen_avatar: account.chosen_avatar.clone(),
-            channel: false,
-        },
+        of: portrait(account),
+    }
+}
+
+fn portrait(account: &AccountSnapshot) -> Portrait {
+    Portrait {
+        name: account
+            .nickname
+            .clone()
+            .unwrap_or_else(|| account.display_name.clone()),
+        login: account.login.clone(),
+        avatar: account.avatar_url.clone(),
+        chosen_avatar: account.chosen_avatar.clone(),
+        channel: false,
     }
 }
 
@@ -400,8 +503,8 @@ impl Waiting {
 
         Ok(Self {
             since,
-            announced: store.day_events(&of(Timestamp::UNIX_EPOCH), &kinds, WAITING_READ_MAX)?,
-            claimed: store.day_events(&of(since), &REWARD_KINDS, WAITING_READ_MAX)?,
+            announced: store.day_events(&of(Timestamp::UNIX_EPOCH), &kinds, DROPS_READ_MAX)?,
+            claimed: store.day_events(&of(since), &REWARD_KINDS, DROPS_READ_MAX)?,
         })
     }
 

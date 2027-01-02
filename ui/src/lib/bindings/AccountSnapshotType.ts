@@ -16,6 +16,7 @@ import type { LeftOutCampaignType } from "./LeftOutCampaignType";
 import type { PinnedRulesType } from "./PinnedRulesType";
 import type { QueueItemType } from "./QueueItemType";
 import type { SlotViewType } from "./SlotViewType";
+import type { StrategyResultType } from "./StrategyResultType";
 import type { StreamerViewType } from "./StreamerViewType";
 
 export type AccountSnapshotType = {
@@ -37,6 +38,7 @@ export type AccountSnapshotType = {
   queue: Array<QueueItemType>;
   left_out: Array<LeftOutCampaignType>;
   streamers: Array<StreamerViewType>;
+  strategy_results: Array<StrategyResultType>;
   progress: Array<CampaignProgressType>;
   other_campaigns: Array<CampaignType>;
   refused_claims: Array<string>;

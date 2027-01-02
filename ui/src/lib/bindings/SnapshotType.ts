@@ -3,6 +3,7 @@ import type { AccountSettingsPatchType } from "./AccountSettingsPatchType";
 import type { AccountSnapshotType } from "./AccountSnapshotType";
 import type { AccountViewType } from "./AccountViewType";
 import type { AvailableUpdateType } from "./AvailableUpdateType";
+import type { BetStrategyType } from "./BetStrategyType";
 import type { BinaryAssetType } from "./BinaryAssetType";
 import type { CatalogViewType } from "./CatalogViewType";
 import type { CoreLimitsType } from "./CoreLimitsType";
@@ -38,6 +39,7 @@ export type SnapshotType = {
   limits: CoreLimitsType;
   import_default_patch: AccountSettingsPatchType;
   new_streamer: StreamerSettingsType;
+  new_strategy: BetStrategyType;
   kick_login: KickMarkerType;
   site_account: AccountViewType<ErrorApiMessage>;
   site_url: string;

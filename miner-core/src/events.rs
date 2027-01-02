@@ -4,7 +4,7 @@ use ts_rs::TS;
 
 use crate::config::FarmRowKind;
 use crate::error::ErrorCode;
-use crate::scheduler::{ExcludedBy, PointsPause, PointsReason, QueueBlock};
+use crate::scheduler::{ExcludedBy, IdleReason, PointsPause, PointsReason, QueueBlock};
 use miner_kit::account::site_events::SiteEventDetail;
 use miner_kit::chosen_avatar::ChosenAvatar;
 use miner_kit::predictions::{BetResult, Skip};
@@ -351,7 +351,7 @@ pub enum Notice {
     RewardHeld,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default, TS)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default, TS)]
 #[serde(default)]
 #[ts(rename = "EventContextType", optional_fields)]
 pub struct EventContext {
@@ -408,6 +408,9 @@ pub struct EventContext {
     pub maybe_elsewhere: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub watch_reason: Option<PointsReason>,
+    // ! Where the channel watched for XP comes from.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub idle_reason: Option<IdleReason>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub queue_block: Option<QueueBlock>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -459,6 +462,9 @@ pub struct EventContext {
     pub points: Option<i64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub outcome: Option<String>,
+    // ! What the bet's side paid once its own stake was in the pool, as it was placed.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub odds: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub bet_result: Option<BetResult>,
     #[serde(skip_serializing_if = "Option::is_none")]

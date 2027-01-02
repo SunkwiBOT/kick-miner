@@ -1,3 +1,4 @@
+import type { AccountSnapshotType } from "../lib/bindings/AccountSnapshotType";
 import type { CampaignProgressType } from "../lib/bindings/CampaignProgressType";
 import type { CampaignType } from "../lib/bindings/CampaignType";
 import type { CategoryEntryType } from "../lib/bindings/CategoryEntryType";
@@ -30,6 +31,9 @@ export const campaignGame = (campaign: CampaignType): CategoryEntryType | null =
   name: campaign.category.name,
   box_art_url: campaign.category.box_art_url,
 });
+
+// ! Kick always says itself whether a game account is linked.
+export const claimAskingLink: (account: AccountSnapshotType) => string | null = () => null;
 
 export const campaignNeedsLink = needsLink;
 

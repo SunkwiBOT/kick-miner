@@ -181,7 +181,7 @@
         "unit_of_measurement": "Drops"
       },
       "drops_needing_link": {
-        "name": "Drops en attente d’un compte lié",
+        "name": "Drops en attente d’un compte associé",
         "unit_of_measurement": "Drops"
       },
       "streak": {

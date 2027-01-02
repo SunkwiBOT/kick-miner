@@ -254,7 +254,7 @@ pub struct Store {
     settings_key: Arc<SettingsKey>,
 }
 
-// ! Before this version changes anything in the folder: the way back to the older major that
+// ! Before this version changes anything in the folder: the way back to the older version that
 // wrote it, its database and keys copied once; then a folder a newer version wrote is refused as
 // it is, before the schema, the settings key or a migration touches it.
 fn back_up_and_check_version(dir: &Path, connection: &Connection, app_version: &str) -> Result<()> {
@@ -279,8 +279,15 @@ fn back_up_and_check_version(dir: &Path, connection: &Connection, app_version: &
         return Ok(());
     };
 
-    miner_kit::upgrade::back_up_before_major(dir, connection, DATABASE_FILE, &stored, app_version)
-        .map_err(|error| {
+    miner_kit::upgrade::back_up_before_upgrade(
+        dir,
+        connection,
+        DATABASE_FILE,
+        &stored,
+        app_version,
+        miner_kit::predictions::upgrade::changes_bets(connection)?,
+    )
+    .map_err(|error| {
             Error::Storage(format!(
                 "{error}: version {app_version} changes the data folder of version {stored} only once it is copied"
             ))
@@ -344,6 +351,7 @@ impl Store {
         connection.execute_batch("BEGIN IMMEDIATE")?;
         connection.execute_batch(SCHEMA)?;
         connection.execute_batch(miner_kit::predictions::store::SCHEMA)?;
+        connection.execute_batch(miner_kit::predictions::bets::SCHEMA)?;
         connection.execute_batch(miner_kit::predictions::journal::SCHEMA)?;
         connection.execute_batch(miner_kit::watches::SCHEMA)?;
         add_account_columns(&connection)?;
@@ -364,6 +372,8 @@ impl Store {
             settings_key: Arc::new(settings_key),
         };
 
+        miner_kit::predictions::upgrade::upgrade(&store.lock())
+            .map_err(|error| foreign_data_error(&error))?;
         store.verify()?;
         store.set_setting(APP_VERSION_KEY, app_version)?;
         store.lock().execute_batch("COMMIT")?;

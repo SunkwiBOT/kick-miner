@@ -25,7 +25,7 @@ export type CommandType =
   | { command: "SET_ACCOUNT_MINING_ENABLED"; account_id: string; enabled: boolean }
   | { command: "CHANGE_CHANNEL"; account_id: string; channel_id: string }
   | { command: "RESUME_BETTING"; account_id: string; login: string }
-  | { command: "RESTART_VIRTUAL_STRATEGY"; account_id: string; login: string; strategy_id: string }
+  | { command: "RESTART_VIRTUAL_STRATEGY"; account_id: string; strategy_id: string }
   | { command: "DISMISS_NOTICE"; account_id: string; notice: NoticeKey }
   | { command: "SET_ACCOUNT_NICKNAME"; account_id: string; nickname: string | null }
   | { command: "SET_ACCOUNT_AVATAR"; account_id: string; seed: string | null }

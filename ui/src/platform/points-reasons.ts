@@ -15,6 +15,6 @@ export const PLATFORM_POINTS_REASONS: Record<
     label: () => t.channel_points_reason_goal(),
     hint: () => t.channel_points_reason_goal_hint(),
     icon: IconName.TARGET,
-    meaning: BadgeMeaning.LABEL,
+    meaning: BadgeMeaning.REASON,
   },
 };

@@ -105,6 +105,25 @@ impl<T: KickApi> AccountMiner<T> {
         }
     }
 
+    // ! One Drop stands for all those of its publisher account, each with its own page to link it.
+    fn told_of_same_account(&self, campaign_id: &str, drop_id: &str) -> bool {
+        let account =
+            |campaign: &Campaign| (campaign.category.id.clone(), campaign.connect_url.clone());
+        let Some(own) = self.campaigns.get(campaign_id).map(account) else {
+            return false;
+        };
+
+        self.campaigns
+            .values()
+            .filter(|campaign| account(campaign) == own)
+            .flat_map(|campaign| campaign.drops.iter().map(move |drop| (campaign, drop)))
+            .filter(|(_, drop)| drop.id != drop_id)
+            .any(|(campaign, drop)| {
+                self.claims.told_unlinked(&campaign.id, &drop.id)
+                    || self.told_unlinked_before(&drop.id)
+            })
+    }
+
     fn told_unlinked_before(&self, drop_id: &str) -> bool {
         self.context
             .store
@@ -188,7 +207,12 @@ impl<T: KickApi> AccountMiner<T> {
             Timestamp::now(),
         );
 
-        if self.claims.tell_unlinked(campaign_id, drop_id) && !self.told_unlinked_before(drop_id) {
+        // ! Noted last: one that another Drop of its account silences is told once that one is gone.
+        if !self.claims.told_unlinked(campaign_id, drop_id)
+            && !self.told_unlinked_before(drop_id)
+            && !self.told_of_same_account(campaign_id, drop_id)
+            && self.claims.tell_unlinked(campaign_id, drop_id)
+        {
             self.tell_unlinked(campaign_id, campaign_name, drop_id, drop_name, connect_url);
         }
     }

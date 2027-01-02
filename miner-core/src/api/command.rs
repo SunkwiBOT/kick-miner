@@ -111,10 +111,10 @@ commands! {
             account_id: String,
             login: String,
         },
-        // ! A virtual strategy starts again from its first balance, its bets forgotten.
+        // ! A strategy starts again from its first virtual balance on each of its channels, its virtual
+        // bets forgotten.
         RestartVirtualStrategy {
             account_id: String,
-            login: String,
             strategy_id: String,
         },
         // ! Closes a tip for that account for good: only its « ? » shows it again.
@@ -188,12 +188,10 @@ impl std::fmt::Debug for Command {
                 .finish(),
             Self::RestartVirtualStrategy {
                 account_id,
-                login,
                 strategy_id,
             } => f
                 .debug_struct("RestartVirtualStrategy")
                 .field("account_id", account_id)
-                .field("login", login)
                 .field("strategy_id", strategy_id)
                 .finish(),
             Self::ReorderAccounts { account_ids } => f

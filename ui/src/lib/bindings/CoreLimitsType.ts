@@ -4,6 +4,10 @@ import type { ProxyScheme } from "./ProxyScheme";
 export type CoreLimitsType = {
   token_import_max: number;
   token_line_max_chars: number;
+  accounts_file_kind: string;
+  accounts_file_version: number;
+  accounts_file_max_bytes: number;
+  accounts_file_password_min_chars: number;
   channels_lookup_max: number;
   search_min_chars: number;
   passphrase_min_chars: number;
@@ -19,7 +23,7 @@ export type CoreLimitsType = {
   drop_milestones_max: number;
   drop_ready_reminder_hours: number;
   notify_preview_samples_max: number;
-  bet_percentage_min: number;
+  bet_percentage_min_tenths: number;
   bet_percentage_max: number;
   bet_points_min: number;
   bet_points_max: number;
@@ -38,14 +42,13 @@ export type CoreLimitsType = {
   bet_min_odds_default_hundredths: number;
   bet_elapsed_seconds_max: number;
   bet_title_max_length: number;
+  bet_titles_max: number;
   bet_rules_max: number;
-  bet_rule_stake_min_tenths: number;
-  bet_rule_stake_max: number;
   bet_rule_chance_min: number;
   bet_rule_chance_max: number;
   bet_stake_min: number;
   virtual_strategies_max: number;
-  virtual_name_max_length: number;
+  strategy_name_max_length: number;
   virtual_balance_min: number;
   virtual_balance_max: number;
   virtual_balance_default: number;

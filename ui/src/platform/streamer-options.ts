@@ -1,12 +1,12 @@
-import type { OptionAccessType } from "../lib/accounts/predictions.utils";
+import type { OptionAccessType } from "../lib/accounts/options.types";
 
-// ! A channel's own options on Kick, before the bet ones (`StreamerOption`): its on/off switch alone.
-export enum PlatformStreamerOption {
+// ! A channel's own options on Kick: its on/off switch alone.
+export enum StreamerOption {
   ENABLED = "ENABLED",
 }
 
-export const PLATFORM_STREAMER_OPTIONS: Record<PlatformStreamerOption, OptionAccessType> = {
-  [PlatformStreamerOption.ENABLED]: {
+export const STREAMER_OPTION_ACCESS: Record<StreamerOption, OptionAccessType> = {
+  [StreamerOption.ENABLED]: {
     read: (streamer) => streamer.enabled,
     copy: (from, to) => {
       to.enabled = from.enabled;

@@ -12,6 +12,7 @@ export type JournalPredictionType = {
   created_at: string;
   ended_at: string;
   canceled: boolean;
+  awaiting: boolean;
   skip?: PredictionSkip;
   outcomes: Array<JournalPredictionOutcomeType>;
   balance?: number;

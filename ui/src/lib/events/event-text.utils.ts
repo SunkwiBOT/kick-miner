@@ -1,8 +1,8 @@
-import type { EventContextType } from "../bindings/EventContextType";
 import { BetResult } from "../bindings/BetResult";
 import { EventKind } from "../bindings/EventKind";
 import { FarmRowKind } from "../bindings/FarmRowKind";
 import { MinerKind } from "../bindings/MinerKind";
+import type { NoBetType } from "../bindings/NoBetType";
 import { Notice } from "../bindings/Notice";
 import type { CampaignType } from "../bindings/CampaignType";
 import type { MinerEventType } from "../bindings/MinerEventType";
@@ -17,7 +17,9 @@ import { describeCode } from "../errors/errors.utils";
 import { number, points } from "../format.utils";
 import { t } from "../i18n/i18n.svelte";
 import { account } from "../state/app.svelte";
+import { coreLimits } from "../state/limits";
 import { openCampaignSheet } from "../state/sheets";
+import { type ShortLongTextType, WATCH_IDLE_TEXTS } from "./watch-idle.constants";
 import { campaignOwnImage } from "../../platform/campaigns";
 import { relativeTime } from "../time/time.utils";
 import { campaignPicture, tilePicture } from "../catalogue/campaign-picture.utils";
@@ -37,8 +39,6 @@ import {
   type TextPictureType,
 } from "../text.utils";
 
-type ShortLongTextType = [short: () => string, long: (args: { channel: string }) => string];
-
 const WATCH_POINTS_TEXTS: Record<PointsReason, ShortLongTextType> = {
   [PointsReason.GOAL]: [t.ev_watch_points_goal_short, t.ev_watch_points_goal],
   [PointsReason.SUBSCRIBED]: [t.ev_watch_points_subscribed_short, t.ev_watch_points_subscribed],
@@ -51,10 +51,8 @@ const WATCH_POINTS_TEXTS: Record<PointsReason, ShortLongTextType> = {
   [PointsReason.FOLLOWED]: [t.ev_watch_points_followed_short, t.ev_watch_points_followed],
 };
 
-type NoBetType = Pick<EventContextType, "skip" | "balance" | "count" | "required">;
-
 export const noBetReason = (
-  { skip, balance, count, required }: NoBetType,
+  { skip, balance, count, required }: Partial<NoBetType>,
   login: string | undefined,
 ): string | undefined => {
   const amount = (value: number): string => points(value, login);
@@ -67,22 +65,22 @@ export const noBetReason = (
     case PredictionSkip.NOT_ENOUGH_POINTS:
       return required !== undefined && balance !== undefined
         ? t.ev_no_bet_not_enough_points({ balance: amount(balance), minimum: amount(required) })
-        : undefined;
+        : t.ev_no_bet_not_enough_points_plain();
     case PredictionSkip.TOO_FEW_BETTORS:
       return required !== undefined && count !== undefined
         ? t.ev_no_bet_too_few_bettors({
             bettors: strong(number(count)),
             minimum: strong(number(required)),
           })
-        : undefined;
+        : t.ev_no_bet_too_few_bettors_plain();
     case PredictionSkip.NO_OUTCOME:
       return t.ev_no_bet_no_outcome();
     case PredictionSkip.FILTERED:
       return t.ev_no_bet_filtered();
     case PredictionSkip.STAKE_TOO_SMALL:
-      return required === undefined
-        ? undefined
-        : t.ev_no_bet_stake_too_small({ minimum: amount(required) });
+      return t.ev_no_bet_stake_too_small({
+        minimum: amount(required ?? coreLimits().bet_stake_min),
+      });
     case PredictionSkip.CLOSED_BEFORE_BET_TIME:
       return t.ev_no_bet_closed_before_bet_time();
     case PredictionSkip.BET_REFUSED:
@@ -93,6 +91,8 @@ export const noBetReason = (
       return t.ev_no_bet_title_filtered();
     case PredictionSkip.OUTCOME_NOT_FOUND:
       return t.ev_no_bet_outcome_not_found();
+    case PredictionSkip.OUTCOME_AMBIGUOUS:
+      return t.ev_no_bet_outcome_ambiguous();
     case PredictionSkip.NO_RULE:
       return t.ev_no_bet_no_rule();
     case PredictionSkip.RULE_NOT_DRAWN:
@@ -106,6 +106,7 @@ export const noBetReason = (
     case PredictionSkip.LOSS_LIMIT:
       return t.ev_no_bet_loss_limit();
     case PredictionSkip.BET_FAILED:
+      return t.ev_no_bet_bet_failed();
     case undefined:
       return undefined;
   }
@@ -218,7 +219,11 @@ export const eventText = (
 
         if (!context.watch_reason) {
           return context.miner === MinerKind.LEVEL
-            ? channelOnly([t.ev_watch_idle_short, t.ev_watch_idle])
+            ? channelOnly(
+                context.idle_reason
+                  ? WATCH_IDLE_TEXTS[context.idle_reason]
+                  : [t.ev_watch_idle_short, t.ev_watch_idle],
+              )
             : fallback;
         }
 

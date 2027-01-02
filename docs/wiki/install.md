@@ -77,6 +77,16 @@ Data lives in the user data folder:
 - Windows: `%APPDATA%\kick-miner`
 - macOS: `~/Library/Application Support/kick-miner`
 
+## Going back to an older version
+
+The first time a version that stores your data another way (the first one with named betting
+strategies) opens the data folder, it first keeps a copy of it, the database and the key files, in
+`backups/<old version>-<date>` inside it, and its log says where. To go back: close the app, delete
+`miner.db-wal` and `miner.db-shm` from the data folder if they are there, copy the files of
+`backups/<old version>-<date>` over the ones in the data folder, then start the older version again.
+What you did under the new version is not in the copy. It holds that version's data unencrypted, so
+it is deleted on its own 30 days later.
+
 ## <a name="linux-server"></a>Linux server
 
 On a Linux server without Docker, the release also has the server as a single file, with

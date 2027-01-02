@@ -74,17 +74,15 @@ For everyday use, take Tailscale.
 
 ## <a name="mac"></a>On a Mac
 
-Opened from the Finder or the Dock, Kick Miner does not find the `tailscale` and `cloudflared`
-commands. Open it from the Terminal instead:
+Kick Miner looks for `tailscale` and `cloudflared` where Homebrew, MacPorts and the Tailscale app put
+them. For Tailscale, its app is enough; for Cloudflare, run `brew install cloudflared`.
 
-1. Install the command. For Tailscale, take the **Standalone** version, then in its **Settings**, in
-   **CLI integration**, choose **Show me how**, then **Install Now**. For Cloudflare, run
-   `brew install cloudflared`.
-2. Quit Kick Miner, then run this line, and leave the Terminal open:
+If yours is elsewhere, open the app from the Terminal, which gives it your own `PATH`: quit
+Kick Miner, then run this line, and leave the Terminal open:
 
-   ```bash
-   "/Applications/Kick Miner.app/Contents/MacOS/kickminer"
-   ```
+```bash
+"/Applications/Kick Miner.app/Contents/MacOS/kickminer"
+```
 
 ## <a name="server"></a>On a server, with Docker or in Home Assistant
 

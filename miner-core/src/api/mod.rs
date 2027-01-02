@@ -22,6 +22,9 @@ pub use miner_kit::notifications::{
     NotificationPreview, NotificationPreviewEntry, NotificationPreviewRequest, NotificationTarget,
     NotificationTestRequest,
 };
+pub use miner_kit::predictions::bets::{
+    BetsExport, BetsExportQuery, StrategyHistory, StrategyHistoryQuery,
+};
 pub use miner_kit::predictions::journal::JournalPredictionsPage;
 pub use miner_kit::remote_access::{RemoteAccessMethod, RemoteAccessProblem, RemoteAccessStatus};
 pub use miner_kit::server::access::ForwardedHeader;
@@ -57,8 +60,23 @@ pub use views::{
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+pub use miner_kit::accounts_file::{
+    ExportRequest as ExportAccountsRequest, ExportResponse as ExportAccountsResponse,
+    OpenRequest as OpenAccountsFileRequest,
+};
 pub use miner_kit::install::InstallKind;
 pub use miner_kit::updates::{AvailableUpdate, VersionNotes};
+
+pub type AccountsFileOpening = miner_kit::accounts_file::Opening<crate::config::AccountSettings>;
+pub type ImportAccountsRequest = miner_kit::accounts_file::ImportRequest<NewAccountSettings>;
+
+// ! As every save of the settings: a missing or misspelt key is refused, never taken as its default.
+#[derive(Clone, Deserialize)]
+#[serde(transparent)]
+pub struct NewAccountSettings(
+    #[serde(deserialize_with = "crate::config::strict_account_settings")]
+    pub  crate::config::AccountSettings,
+);
 
 // ! The app's slug names its pages in Home Assistant (`/config/app/<slug>/…`); it is
 // only known, and only set, for `InstallKind::HomeAssistant`.
@@ -300,6 +318,9 @@ api_routes! { ApiRoute as "RoutesApi" {
     UpdatesCheck => "/api/updates/check" [Post],
     CheckPastedToken => "/api/login-flow/check-token" [Post],
     ImportTokens => "/api/login-flow/import-tokens" [Post],
+    AccountsFileExport => "/api/accounts-file/export" [Post],
+    AccountsFileOpen => "/api/accounts-file/open" [Post],
+    AccountsFileImport => "/api/accounts-file/import" [Post],
     AccountSignIn => "/api/site-account/sign-in" [Post],
     Channel => "/api/channel" [Get],
     ChannelsLookup => "/api/channels/lookup" [Post],
@@ -314,6 +335,8 @@ api_routes! { ApiRoute as "RoutesApi" {
     HistoryExport => "/api/history/export" [Get],
     HistoryPredictions => "/api/history/predictions" [Get],
     PredictionsExport => "/api/predictions/export" [Get],
+    Bets => "/api/bets" [Get],
+    BetsExport => "/api/bets/export" [Get],
     HistoryStats => "/api/history/stats" [Get],
     HistoryCurve => "/api/history/curve" [Get],
     ViewState => "/api/view-state" [Get],

@@ -8,7 +8,7 @@
 
 <p align="center">
   <strong>Farm Kick Drops, channel points and level challenges on as many accounts as you want, with no browser and no Kick tab open.</strong><br>
-  A desktop app for Linux, Windows and macOS, or the same web dashboard on Docker, a NAS, a Raspberry Pi or Home Assistant.
+  A desktop app for Linux, Windows and macOS, or the same web dashboard on Docker, a NAS, a Raspberry Pi or Home Assistant. <strong>Light: under 100 MB of RAM</strong>.
 </p>
 
 <p align="center">
@@ -52,7 +52,7 @@ They work together: the app runs Kick Miner, and the integration brings its acco
 <td><a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/accounts-mining.avif"><img src="docs/media/en/accounts-mining.avif" width="320" alt="Every account farming, on the Home page"></a></td>
 </tr>
 <tr>
-<td><strong>Add an account with its token</strong><br>Account Token, our browser extension for <a href="https://chromewebstore.google.com/detail/ppndeohoekhljjjgbfiljineehcafmih">Chrome, every Chromium browser</a> and <a href="https://addons.mozilla.org/firefox/addon/miner-connect/">Firefox</a>, shows the token of the kick.com account you are signed in to: copy it, then paste it. Cookie-Editor copies it too. “Add an account” shows both ways step by step, and up to 50 tokens import at once.</td>
+<td><strong>Add an account with its token</strong><br>Account Token, our browser extension for <a href="https://chromewebstore.google.com/detail/ppndeohoekhljjjgbfiljineehcafmih">Chrome, every Chromium browser</a> and <a href="https://addons.mozilla.org/firefox/addon/account-token/">Firefox</a>, shows the token of the kick.com account you are signed in to: copy it, then paste it. Cookie-Editor copies it too. “Add an account” shows both ways step by step, and up to 50 tokens import at once.</td>
 <td><a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/add-account.avif"><img src="docs/media/en/add-account.avif" width="320" alt="“Add an account”: Account Token's guide shows the token copied, then it is pasted and checked"></a></td>
 </tr>
 <tr>
@@ -81,7 +81,7 @@ They work together: the app runs Kick Miner, and the integration brings its acco
 </tr>
 <tr>
 <td><strong>Predictions</strong><br>Bet with a strategy or your own betting table, at a set time or as soon as your conditions are met, or on the outcome with the title you choose. The effect of your own bet on the odds is counted, and a loss limit stops the bets on a channel. Virtual strategies try other settings without spending your channel points, and a detailed history keeps every prediction. Off by default.</td>
-<td><a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/predictions.avif"><img src="docs/media/en/predictions.avif" width="320" alt="A channel's betting options, its betting table, then its virtual strategies"></a></td>
+<td><a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/predictions.avif"><img src="docs/media/en/predictions.avif" width="320" alt="The betting strategies, a new one made from a betting table, then the history of the bets"></a></td>
 </tr>
 <tr>
 <td><strong>Apply to other accounts</strong><br>A change made on one account, made again on the accounts you tick, nothing else touched. Copy another account's settings in one go, or export the accounts and the settings you choose to a file.</td>

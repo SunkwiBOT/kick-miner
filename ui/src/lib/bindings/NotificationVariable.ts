@@ -15,4 +15,10 @@ export type NotificationVariable =
   | "progress"
   | "link"
   | "current_version"
-  | "new_version";
+  | "new_version"
+  | "result"
+  | "result_icon"
+  | "profit"
+  | "stake"
+  | "outcome"
+  | "odds";

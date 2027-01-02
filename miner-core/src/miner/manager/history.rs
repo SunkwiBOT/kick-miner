@@ -250,6 +250,56 @@ impl Manager {
 
     // ! Off the async workers: a long read holds the store's one connection,
     // never a worker the accounts' tasks need meanwhile.
+    pub async fn strategy_history(&self, query: &StrategyHistoryQuery) -> Result<StrategyHistory> {
+        let page = [
+            query.before_at.is_some(),
+            query.before_strategy.is_some(),
+            query.before_prediction.is_some(),
+        ];
+
+        if page.contains(&true) && page.contains(&false) {
+            return Err(Error::InvalidRequest(
+                "before_at, before_strategy and before_prediction come together".to_owned(),
+            ));
+        }
+
+        let limit = query
+            .limit
+            .unwrap_or(HISTORY_LIMIT_DEFAULT)
+            .clamp(1, HISTORY_LIMIT_MAX) as usize;
+        let store = self.store.clone();
+        let query = query.clone();
+
+        blocking(move || {
+            Ok(miner_kit::predictions::bets::history(
+                &store, &query, limit,
+            )?)
+        })
+        .await
+    }
+
+    pub async fn bets_export(&self, query: &BetsExportQuery) -> Result<BetsExport> {
+        let store = self.store.clone();
+        let query = query.clone();
+
+        blocking(move || {
+            let account = store
+                .account(&query.account_id)?
+                .ok_or_else(|| Error::UnknownAccount(query.account_id.clone()))?;
+
+            Ok(miner_kit::predictions::bets::export(
+                &store,
+                &query,
+                &account.login,
+                &account.settings.channel_points.strategies,
+                HISTORY_EXPORT_MAX,
+            )?)
+        })
+        .await
+    }
+
+    // ! Off the async workers: a long read holds the store's one connection,
+    // never a worker the accounts' tasks need meanwhile.
     pub async fn predictions_export(
         &self,
         query: &PredictionExportQuery,

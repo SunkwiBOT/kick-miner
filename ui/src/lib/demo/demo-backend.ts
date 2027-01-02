@@ -6,6 +6,12 @@ import { DEMO_FOLLOWED_CHANNELS } from "./demo-follow-sync";
 import { LocalApiPermission } from "../bindings/LocalApiPermission";
 import { PasswordOrigin } from "../bindings/PasswordOrigin";
 import { AccountStatus } from "../bindings/AccountStatus";
+import type { AccountSettingsType } from "../bindings/AccountSettingsType";
+import type { ExportAccountsRequestType } from "../bindings/ExportAccountsRequestType";
+import type { ImportAccountsRequestType } from "../bindings/ImportAccountsRequestType";
+import type { ImportTokenOutcomeType } from "../bindings/ImportTokenOutcomeType";
+import type { OpenAccountsFileRequestType } from "../bindings/OpenAccountsFileRequestType";
+import { demoExportAccounts, demoOpenAccounts, demoSignIns } from "./demo-accounts-file";
 import type { AuthStatusType } from "../bindings/AuthStatusType";
 import type { ChannelType } from "../bindings/ChannelType";
 import type { ChannelsLookupResponseType } from "../bindings/ChannelsLookupResponseType";
@@ -19,6 +25,8 @@ import { AccountSignInStatus } from "../bindings/AccountSignInStatus";
 import type { LocalApiTokenViewType } from "../bindings/LocalApiTokenViewType";
 import type { CreateLocalApiTokenRequestType } from "../bindings/CreateLocalApiTokenRequestType";
 import type { HistoryCurveQueryType } from "../bindings/HistoryCurveQueryType";
+import type { BetsExportQueryType } from "../bindings/BetsExportQueryType";
+import type { StrategyHistoryQueryType } from "../bindings/StrategyHistoryQueryType";
 import type { HistoryPredictionsQueryType } from "../bindings/HistoryPredictionsQueryType";
 import type { HistoryStatsQueryType } from "../bindings/HistoryStatsQueryType";
 import type { HistoryStatsResponseType } from "../bindings/HistoryStatsResponseType";
@@ -55,9 +63,15 @@ import { BetResult } from "../bindings/BetResult";
 import { ExportFormat } from "../bindings/ExportFormat";
 import type { PredictionExportQueryType } from "../bindings/PredictionExportQueryType";
 import type { PredictionExportResponseType } from "../bindings/PredictionExportResponseType";
+import { demoBetsExport, demoStrategyHistory } from "./demo-betting";
 import { demoHistoryPredictions, demoPredictions, demoPredictionsCsv } from "./demo-predictions";
 import { DEMO_LIVE_REFRESH_MS, DEMO_TICK_MS } from "./demo.constants";
-import { DEMO_REAL_CHANNELS, demoNewStreamer, realChannelType } from "./demo-fixtures";
+import {
+  DEMO_REAL_CHANNELS,
+  defaultAccountSettings,
+  demoNewStreamer,
+  realChannelType,
+} from "./demo-fixtures";
 import { REAL_BALANCE, newAccount, realChannel } from "./demo-accounts";
 import { handleCommand, randomKey } from "./demo-commands";
 import { seedHistory, watchMinutesByStreamer } from "./demo-journal";
@@ -214,6 +228,53 @@ export const demoTransport = async (
       };
     }
 
+    case TauriCommand.EXPORT_ACCOUNTS:
+      return demoExportAccounts(
+        request.data as ExportAccountsRequestType,
+        buildSnapshot().accounts,
+      );
+
+    case TauriCommand.OPEN_ACCOUNTS_FILE:
+      return demoOpenAccounts(
+        request.data as OpenAccountsFileRequestType,
+        defaultAccountSettings({}),
+      );
+
+    case TauriCommand.IMPORT_ACCOUNTS: {
+      const body = request.data as ImportAccountsRequestType<AccountSettingsType>;
+      const signIns = demoSignIns(body.content);
+      const lines = body.accounts.map(({ id, settings }): ImportTokenOutcomeType => {
+        const found = signIns.find((signIn) => signIn.id === id);
+
+        if (found && !demo.accounts.some((account) => account.id === id)) {
+          const added = newAccount(AccountStatus.PAUSED);
+
+          demo.accounts.push({
+            ...added,
+            id,
+            login: found.login,
+            displayName: found.display_name,
+            avatarUrl: found.avatar_url ?? added.avatarUrl,
+            nickname: found.nickname,
+            settings: { ...added.settings, ...settings, enabled: false },
+          });
+
+          return { status: "IMPORTED", account_id: id, refreshed: false };
+        }
+
+        return { status: "IMPORTED", account_id: id, refreshed: true };
+      });
+
+      demo.pendingImport = {
+        flow_id: "demo-import-file",
+        lines,
+        status: ImportTokensFlowStatus.COMPLETED,
+      };
+      push();
+
+      return { import: demo.pendingImport };
+    }
+
     case TauriCommand.IMPORT_TOKENS: {
       const { tokens, settings } = request.data as ImportTokensRequestType;
       const added = tokens.map(() => {
@@ -361,6 +422,12 @@ export const demoTransport = async (
 
       return { events: page, next_before_id: page.length === limit ? page.at(-1)?.id : undefined };
     }
+
+    case TauriCommand.STRATEGY_HISTORY:
+      return demoStrategyHistory(request.params as StrategyHistoryQueryType);
+
+    case TauriCommand.BETS_EXPORT:
+      return demoBetsExport(request.params as BetsExportQueryType);
 
     case TauriCommand.HISTORY_PREDICTIONS:
       return demoHistoryPredictions(request.params as HistoryPredictionsQueryType);

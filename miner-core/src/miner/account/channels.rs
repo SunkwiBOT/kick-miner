@@ -288,7 +288,7 @@ impl<T: KickApi> AccountMiner<T> {
     fn drops_watch(&self) -> Option<(&str, &Channel)> {
         self.slots.iter().find_map(|slot| match &slot.purpose {
             SlotPurpose::Drop { campaign_id, .. } => Some((campaign_id.as_str(), &slot.channel)),
-            SlotPurpose::Points { .. } | SlotPurpose::Idle => None,
+            SlotPurpose::Points { .. } | SlotPurpose::Idle { .. } => None,
         })
     }
 
@@ -395,9 +395,7 @@ impl<T: KickApi> AccountMiner<T> {
 
             match self.client.followed_channels(FOLLOWS_MAX).await {
                 Ok(read) => {
-                    self.followed = read.channels.into_iter().map(|c| c.slug).collect();
-                    self.followed_at = Some(now);
-                    self.followed_live_at = None;
+                    self.follows_read(read, now);
                     self.follows_retry.succeeded(now);
                 }
                 Err(error) => {
@@ -424,6 +422,22 @@ impl<T: KickApi> AccountMiner<T> {
         {
             self.refresh_followed_live(now).await;
         }
+    }
+
+    fn follows_read(
+        &mut self,
+        read: crate::kick::channels::FollowsRead,
+        now: tokio::time::Instant,
+    ) {
+        self.followed_off_air = read
+            .channels
+            .iter()
+            .filter(|channel| channel.live == Some(false))
+            .map(|channel| channel.slug.clone())
+            .collect();
+        self.followed = read.channels.into_iter().map(|c| c.slug).collect();
+        self.followed_at = Some(now);
+        self.followed_live_at = None;
     }
 
     pub(super) fn follows_fallback(&self) -> bool {
@@ -514,27 +528,17 @@ impl<T: KickApi> AccountMiner<T> {
         self.followed_live_at = Some(now);
     }
 
-    // ! The first live channel of the streamer list, else the first of the
+    // ! A live channel of the streamer list, else one the account follows, else the first of the
     // site's most-viewed live channels, never one the account keeps out.
-    pub(super) async fn idle_channel(&self) -> Option<Channel> {
-        let now = Timestamp::now();
-        let allowed = |channel: &Channel| {
-            !channel.id.eq_ignore_ascii_case(&self.own_channel)
-                && !self.unwatchable.contains_key(&channel.login)
-                && !self.kept_off(&channel.id)
-                && !scheduler::idle_refused(&self.settings, self.campaigns.values(), channel, now)
-        };
+    pub(super) async fn idle_channel(&mut self) -> Option<(Channel, IdleReason)> {
+        if let Some(channel) = self.listed_for_xp() {
+            return Some((channel, IdleReason::Listed));
+        }
 
-        if let Some(channel) = self
-            .settings
-            .channel_points
-            .streamers
-            .iter()
-            .filter(|streamer| streamer.enabled)
-            .filter_map(|streamer| self.channels_cache.get(&streamer.login))
-            .find(|channel| channel.live && allowed(channel))
-        {
-            return Some(channel.clone());
+        self.read_follows_for_xp().await;
+
+        if let Some(channel) = self.followed_for_xp().await {
+            return Some((channel, IdleReason::Followed));
         }
 
         let top = self
@@ -543,7 +547,152 @@ impl<T: KickApi> AccountMiner<T> {
             .await
             .ok()?;
 
-        top.into_iter().map(live_channel).find(allowed)
+        top.into_iter()
+            .map(live_channel)
+            .find(|channel| self.allowed_for_xp(channel))
+            .map(|channel| (channel, IdleReason::MostViewed))
+    }
+
+    // ! A live channel that comes before the one watched for XP, never one of the same standing.
+    // The followed ones are tried once per read of the follows.
+    pub(super) async fn better_idle_channel(
+        &mut self,
+        watched: IdleReason,
+    ) -> Option<(Channel, IdleReason)> {
+        if watched == IdleReason::Listed {
+            return None;
+        }
+
+        if let Some(channel) = self.listed_for_xp() {
+            return Some((channel, IdleReason::Listed));
+        }
+
+        if watched == IdleReason::Followed {
+            return None;
+        }
+
+        self.read_follows_for_xp().await;
+
+        if self.xp_follows_tried == self.followed_at {
+            return None;
+        }
+
+        self.followed_for_xp()
+            .await
+            .map(|channel| (channel, IdleReason::Followed))
+    }
+
+    pub(super) fn idle_reason(&self, login: &str) -> IdleReason {
+        let listed = self
+            .settings
+            .channel_points
+            .streamers
+            .iter()
+            .any(|streamer| streamer.enabled && streamer.login == login);
+
+        if listed {
+            IdleReason::Listed
+        } else if self.followed.iter().any(|followed| followed == login) {
+            IdleReason::Followed
+        } else {
+            IdleReason::MostViewed
+        }
+    }
+
+    fn allowed_for_xp(&self, channel: &Channel) -> bool {
+        !channel.id.eq_ignore_ascii_case(&self.own_channel)
+            && !self.unwatchable.contains_key(&channel.login)
+            && !self.kept_off(&channel.id)
+            && !scheduler::idle_refused(
+                &self.settings,
+                self.campaigns.values(),
+                channel,
+                Timestamp::now(),
+            )
+    }
+
+    fn listed_for_xp(&self) -> Option<Channel> {
+        self.settings
+            .channel_points
+            .streamers
+            .iter()
+            .filter(|streamer| streamer.enabled)
+            .filter_map(|streamer| self.channels_cache.get(&streamer.login))
+            .find(|channel| channel.live && self.allowed_for_xp(channel))
+            .cloned()
+    }
+
+    // ! Only where the follows were not read already for the Drops or the channel points.
+    async fn read_follows_for_xp(&mut self) {
+        let now = tokio::time::Instant::now();
+        let due = |at: Option<tokio::time::Instant>| {
+            at.is_none_or(|at| now.duration_since(at) >= FOLLOWS_INTERVAL)
+        };
+
+        if !due(self.followed_at) || !due(self.xp_follows_asked_at) {
+            return;
+        }
+
+        self.xp_follows_asked_at = Some(now);
+
+        match self.client.followed_channels(FOLLOWS_MAX).await {
+            Ok(read) => self.follows_read(read, now),
+            Err(Error::Unauthorized) => self.handle_error(Error::Unauthorized).await,
+            // ! Another channel is watched all the same.
+            Err(error) => {
+                tracing::info!(account = %self.login, %error, "the followed channels could not be read");
+            }
+        }
+    }
+
+    // ! The first followed channel on air, the listed ones left out: those turned off in the list
+    // stay unwatched.
+    async fn followed_for_xp(&mut self) -> Option<Channel> {
+        self.xp_follows_tried = self.followed_at;
+
+        let listed: HashSet<&str> = self
+            .settings
+            .channel_points
+            .streamers
+            .iter()
+            .map(|streamer| streamer.login.as_str())
+            .collect();
+        let candidates: Vec<String> = self
+            .followed
+            .iter()
+            .filter(|login| {
+                !listed.contains(login.as_str())
+                    && !self.followed_off_air.contains(*login)
+                    && !self.unwatchable.contains_key(*login)
+                    && !self.settings.exclusions.excludes_channel(login)
+            })
+            .take(XP_FOLLOWS_TRIED)
+            .cloned()
+            .collect();
+
+        for login in candidates {
+            match self.client.channel(&login).await {
+                Ok(channel) => {
+                    let channel = to_domain_channel(&channel);
+
+                    if !channel.live {
+                        self.followed_off_air.insert(login);
+                    } else if self.allowed_for_xp(&channel) {
+                        return Some(channel);
+                    }
+                }
+                Err(Error::Unauthorized) => {
+                    self.handle_error(Error::Unauthorized).await;
+
+                    return None;
+                }
+                Err(error) => {
+                    tracing::debug!(account = %self.login, channel = %login, %error, "followed channel lookup failed");
+                }
+            }
+        }
+
+        None
     }
 }
 

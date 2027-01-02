@@ -83,7 +83,16 @@ impl<T: KickApi> AccountMiner<T> {
 
         setaside::expire(&mut self.set_aside, now);
         self.check_milestones(now);
-        self.cooled_channels.retain(|_, until| *until > now);
+        // ! A cooldown that ends while the channel watched instead is still earning minutes is kept:
+        // the plan would otherwise leave a working channel for the higher-ranked one that never
+        // credited.
+        let crediting_campaign = self
+            .drop_progress_at
+            .filter(|at| now.duration_since(*at).as_mins() < i64::from(CHANNEL_STALL_MINUTES))
+            .and_then(|_| self.active_drop_campaign());
+        self.cooled_channels.retain(|(campaign_id, _), until| {
+            *until > now || crediting_campaign.as_ref() == Some(campaign_id)
+        });
         self.unwatchable.retain(|_, until| *until > now);
         self.end_channel_breaks(now);
 
@@ -143,7 +152,8 @@ impl<T: KickApi> AccountMiner<T> {
         let idle_wanted = scheduler::idle_wanted(&self.settings, &plan.slots);
 
         for mut slot in previous {
-            let wanted = (slot.purpose != SlotPurpose::Idle)
+            let idle = slot.purpose.kind() == SlotPurposeKind::Idle;
+            let wanted = (!idle)
                 .then(|| {
                     plan.slots.iter().find(|wanted| {
                         wanted.channel.login == slot.channel.login
@@ -152,7 +162,7 @@ impl<T: KickApi> AccountMiner<T> {
                     })
                 })
                 .flatten();
-            let still_wanted = if slot.purpose == SlotPurpose::Idle {
+            let still_wanted = if idle {
                 idle_wanted && self.still_live(&slot).await
             } else {
                 wanted.is_some()
@@ -195,10 +205,8 @@ impl<T: KickApi> AccountMiner<T> {
             }
         }
 
-        if idle_wanted && self.slots.is_empty() {
-            if let Some(channel) = self.idle_channel().await {
-                self.start_slot(channel, SlotPurpose::Idle).await;
-            }
+        if idle_wanted {
+            self.watch_for_xp().await;
         }
 
         let leavable = self.leavable(&plan, now, |miner| {
@@ -207,7 +215,7 @@ impl<T: KickApi> AccountMiner<T> {
 
         for slot in &mut self.slots {
             slot.replaceable =
-                slot.purpose == SlotPurpose::Idle || leavable.contains(&slot.channel.id);
+                slot.purpose.kind() == SlotPurposeKind::Idle || leavable.contains(&slot.channel.id);
         }
     }
 
@@ -306,6 +314,45 @@ impl<T: KickApi> AccountMiner<T> {
         plan
     }
 
+    // ! The one watched keeps its place until a better one is on, and is left only once that one is
+    // watched.
+    async fn watch_for_xp(&mut self) {
+        let Some(watched) = self.slots.first().map(|slot| slot.channel.login.clone()) else {
+            if let Some((channel, reason)) = self.idle_channel().await {
+                self.start_slot(channel, SlotPurpose::Idle { reason }).await;
+            }
+
+            return;
+        };
+        let better = self.better_idle_channel(self.idle_reason(&watched)).await;
+
+        // ! Told after the read of the follows, which may name the one watched.
+        self.slots[0].purpose = SlotPurpose::Idle {
+            reason: self.idle_reason(&watched),
+        };
+
+        let Some((next, reason)) = better.filter(|(next, _)| next.login != watched) else {
+            return;
+        };
+        let name = next.display_name.clone();
+
+        self.start_slot(next, SlotPurpose::Idle { reason }).await;
+
+        if self.slots.len() > 1 {
+            let left = self.slots.remove(0);
+            let stop = Stop {
+                next: Some(name),
+                ..Stop::new(if reason == IdleReason::Listed {
+                    StopReason::ListedLive
+                } else {
+                    StopReason::FollowedLive
+                })
+            };
+
+            self.stop_slot(left, stop).await;
+        }
+    }
+
     // ! The idle stream is read on the channel reads' schedule, a failed read
     // keeping the last one: an unanswered question confirms nothing.
     async fn still_live(&mut self, slot: &ActiveSlot) -> bool {
@@ -367,7 +414,7 @@ impl<T: KickApi> AccountMiner<T> {
                     .campaigns
                     .get(campaign_id)
                     .is_some_and(|campaign| !scheduler::streams_for(campaign, read)),
-                SlotPurpose::Idle => {
+                SlotPurpose::Idle { .. } => {
                     scheduler::idle_refused(&self.settings, self.campaigns.values(), read, now)
                 }
                 SlotPurpose::Points { .. } => {
@@ -410,7 +457,7 @@ impl<T: KickApi> AccountMiner<T> {
 
         self.refused_reads.remove(&channel.login);
 
-        if purpose == SlotPurpose::Idle {
+        if purpose.kind() == SlotPurposeKind::Idle {
             self.idle_checked_at = Some(tokio::time::Instant::now());
         }
 
@@ -492,7 +539,7 @@ impl<T: KickApi> AccountMiner<T> {
             SlotPurpose::Drop {
                 campaign_id: id, ..
             } => Some((id, &wanted.channel)),
-            SlotPurpose::Points { .. } | SlotPurpose::Idle => None,
+            SlotPurpose::Points { .. } | SlotPurpose::Idle { .. } => None,
         });
 
         match next {
@@ -549,7 +596,7 @@ impl<T: KickApi> AccountMiner<T> {
             .describe(stop.next.as_deref().unwrap_or_default());
         let campaign_id = match &slot.purpose {
             SlotPurpose::Drop { campaign_id, .. } => Some(campaign_id.clone()),
-            SlotPurpose::Points { .. } | SlotPurpose::Idle => None,
+            SlotPurpose::Points { .. } | SlotPurpose::Idle { .. } => None,
         };
         let event = self
             .emit(
@@ -584,23 +631,24 @@ impl<T: KickApi> AccountMiner<T> {
         let title = match purpose {
             SlotPurpose::Drop { .. } => format!("Watching {} for Drops", channel.display_name),
             SlotPurpose::Points { .. } => format!("Watching {} for points", channel.display_name),
-            SlotPurpose::Idle => format!("Watching {} for XP", channel.display_name),
+            SlotPurpose::Idle { .. } => format!("Watching {} for XP", channel.display_name),
         };
-        let (watch_reason, campaign_id) = match purpose {
-            SlotPurpose::Points { reason } => (Some(*reason), None),
+        let (watch_reason, idle_reason, campaign_id) = match purpose {
+            SlotPurpose::Points { reason } => (Some(*reason), None, None),
             SlotPurpose::Drop { campaign_id, .. } => {
                 self.campaign_channels
                     .insert(campaign_id.clone(), channel.login.clone());
 
-                (None, Some(campaign_id.clone()))
+                (None, None, Some(campaign_id.clone()))
             }
-            SlotPurpose::Idle => (None, None),
+            SlotPurpose::Idle { reason } => (None, Some(*reason), None),
         };
 
         self.emit(EventKind::WatchStarted, title)
             .context(EventContext {
                 miner: Some(miner_of(purpose)),
                 watch_reason,
+                idle_reason,
                 campaign_id,
                 ..EventContext::channel(channel.login.clone())
             })
@@ -833,15 +881,20 @@ impl<T: KickApi> AccountMiner<T> {
     // a stream blocked in the viewer's country: nothing is ever credited there. The next plan takes
     // another channel, and this one is tried again after the cooldown.
     fn leave_unwatchable(&mut self, index: usize) {
-        let channel = &self.slots[index].channel;
+        let slot = &self.slots[index];
+        let channel = &slot.channel;
+        let until = Timestamp::now() + CHANNEL_COOLDOWN;
 
         tracing::info!(
             account = %self.login,
             channel = %channel.display_name,
             "Leaving a channel said live without a live to watch",
         );
-        self.unwatchable
-            .insert(channel.login.clone(), Timestamp::now() + CHANNEL_COOLDOWN);
+        if let SlotPurpose::Drop { campaign_id, .. } = &slot.purpose {
+            self.cooled_channels
+                .insert((campaign_id.clone(), channel.id.clone()), until);
+        }
+        self.unwatchable.insert(channel.login.clone(), until);
         // ! The live followed channels were read only until the slots could be filled.
         self.followed_live_at = None;
         self.watch_socket_problem = None;
@@ -941,7 +994,7 @@ impl<T: KickApi> AccountMiner<T> {
             SlotPurpose::Drop { campaign_id, .. } => {
                 Some((campaign_id.clone(), slot.channel.clone()))
             }
-            SlotPurpose::Points { .. } | SlotPurpose::Idle => None,
+            SlotPurpose::Points { .. } | SlotPurpose::Idle { .. } => None,
         }) else {
             return false;
         };

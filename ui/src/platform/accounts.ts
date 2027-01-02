@@ -3,7 +3,9 @@ import type { SetupStreamersSwitchType } from "../lib/accounts/streamer-slots.ty
 import type { AccountAlertType } from "../lib/accounts/account-alert.types";
 import type { AccountSnapshotType } from "../lib/bindings/AccountSnapshotType";
 import { CommandName } from "../lib/bindings/CommandName";
+import { PointsReason } from "../lib/bindings/PointsReason";
 import type { SlotViewType } from "../lib/bindings/SlotViewType";
+import { WATCH_IDLE_TEXTS } from "../lib/events/watch-idle.constants";
 import { peopleMarkers } from "../lib/format.utils";
 import { t } from "../lib/i18n/i18n.svelte";
 import { type LiveTextType, personMarker, strong } from "../lib/text.utils";
@@ -45,5 +47,17 @@ export const slotLastMinute: (slot: SlotViewType) => LiveTextType | null = () =>
 
 // ! Kick's watch asks for no video segment: nothing to count.
 export const slotSegments: (slot: SlotViewType) => LiveTextType | null = () => null;
+
+// ! Why a channel is watched when it is not plain to see, in the Journal's own words.
+export const slotReason = ({ purpose }: SlotViewType): string | null => {
+  switch (purpose.kind) {
+    case "IDLE":
+      return WATCH_IDLE_TEXTS[purpose.reason][0]();
+    case "POINTS":
+      return purpose.reason === PointsReason.FOLLOWED ? t.ev_watch_points_followed_short() : null;
+    default:
+      return null;
+  }
+};
 
 export const PLATFORM_SETUP_STREAMERS_SWITCH: SetupStreamersSwitchType | null = null;

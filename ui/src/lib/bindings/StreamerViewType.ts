@@ -5,7 +5,6 @@ import type { ExcludedByType } from "./ExcludedByType";
 import type { PointsPause } from "./PointsPause";
 import type { PointsStateType } from "./PointsStateType";
 import type { ReachedMilestoneType } from "./ReachedMilestoneType";
-import type { VirtualResultType } from "./VirtualResultType";
 
 export type StreamerViewType = {
   login: string;
@@ -17,5 +16,4 @@ export type StreamerViewType = {
   goal_pending: boolean;
   milestones_reached: Array<ReachedMilestoneType>;
   bet_loss?: BetLossType;
-  virtual_results: Array<VirtualResultType>;
 };

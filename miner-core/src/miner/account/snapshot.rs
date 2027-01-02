@@ -82,11 +82,6 @@ impl<T: KickApi> AccountMiner<T> {
                     },
                     goal_pending: self.goal_pending(streamer),
                     bet_loss: self.bet_loss(streamer),
-                    virtual_results: self
-                        .virtual_results
-                        .get(&streamer.login)
-                        .cloned()
-                        .unwrap_or_default(),
                     milestones_reached: streamer
                         .milestones
                         .iter()
@@ -149,6 +144,7 @@ impl<T: KickApi> AccountMiner<T> {
             queue: self.last_queue.clone(),
             left_out: self.last_left_out.clone(),
             streamers,
+            strategy_results: self.strategy_results.clone(),
             progress,
             other_campaigns: Vec::new(),
             refused_claims: self.claims.refused_drops(),

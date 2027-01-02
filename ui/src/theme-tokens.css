@@ -85,6 +85,11 @@
   --switch-unchecked: #3a3d43;
   --link: #53fc18;
   --link-hover: #53fc18;
+  /* ! The floating bar's light: the primary, lifted until it glows. */
+  --save-bar-glow: #53fc18;
+  --save-bar-spark: #f0ffea;
+  --save-bar-glow-strength: 0.56;
+  --save-bar-line-strength: 55%;
   --sparkle: oklch(0.97 0.08 140);
   --sparkle-gold: #ffd24d;
 

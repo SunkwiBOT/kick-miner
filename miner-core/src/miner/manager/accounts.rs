@@ -480,7 +480,6 @@ impl Manager {
     pub async fn restart_virtual_strategy(
         &self,
         account_id: &str,
-        login: &str,
         strategy_id: &str,
     ) -> Result<()> {
         let (reply, answer) = oneshot::channel();
@@ -488,7 +487,6 @@ impl Manager {
         self.send_command(
             account_id,
             AccountCommand::RestartVirtualStrategy {
-                login: login.to_owned(),
                 strategy_id: strategy_id.to_owned(),
                 reply,
             },

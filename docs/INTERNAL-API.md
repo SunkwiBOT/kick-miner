@@ -42,7 +42,7 @@ The dashboard calls the same backend two ways, through `transport`
 The window's own commands have no route, on purpose: `close_window`,
 `set_window_shown`, `resend_snapshot`, `quit`, `startup_problem`, `open_logs_directory`,
 `open_data_directory`, `autostart_status`, `set_autostart`,
-`save_journal_file`, `found_update`, `take_failed_update`,
+`save_journal_file`, `save_accounts_file`, `export_predictions_file`, `export_bets_file`, `found_update`, `take_failed_update`,
 `download_update`, `apply_update`, `open_url`, `open_campaign_link`, the
 remote access ones
 (`remote_access_status`, `remote_access_start`, `remote_access_stop`) and the

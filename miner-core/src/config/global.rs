@@ -13,6 +13,7 @@ pub use miner_kit::notifications::{
     DiscordSettings, DropMilestones, NotificationFormat, NtfySettings, TelegramSettings,
     WebhookSettings,
 };
+pub use miner_kit::predictions::bets::SummaryPick;
 pub use miner_kit::ready_drops::DropReadyNotice;
 pub use miner_kit::summary::{SummaryFormat, SummarySettings, SummaryStyle};
 

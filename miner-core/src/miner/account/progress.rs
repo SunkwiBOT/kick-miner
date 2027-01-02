@@ -19,6 +19,7 @@ impl<T: KickApi> AccountMiner<T> {
         if let Some(mined) = self.active_drop_campaign() {
             if moved.iter().any(|(_, read)| read.campaign_id == mined) {
                 self.drop_credit_at = Timestamp::now();
+                self.drop_progress_at = Some(self.drop_credit_at);
             }
         }
 

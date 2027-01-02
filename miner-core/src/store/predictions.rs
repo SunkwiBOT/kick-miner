@@ -1,4 +1,5 @@
 use jiff::Timestamp;
+use miner_kit::predictions::bets::{self, LetGo};
 use miner_kit::predictions::journal::{self, JournalPredictionCursor, JournalPredictionsPage};
 use miner_kit::predictions::store::{self as history, PredictionBet, PredictionExportFilter};
 use miner_kit::predictions::{BetResult, PredictionEvent, PredictionRecord, Skip};
@@ -44,6 +45,16 @@ impl Store {
         Ok(history::record_skip(self, account_id, event_id, skip)?)
     }
 
+    // ! Told by the strategy that let it go, whatever the prediction history keeps.
+    pub fn record_no_bet(
+        &self,
+        account_id: &str,
+        let_go: &LetGo<'_>,
+        now: Timestamp,
+    ) -> Result<()> {
+        Ok(bets::write_no_bet(&self.lock(), account_id, let_go, now)?)
+    }
+
     pub fn record_prediction_made(
         &self,
         account_id: &str,
@@ -82,7 +93,13 @@ impl Store {
         before: Option<JournalPredictionCursor>,
         limit: usize,
     ) -> Result<JournalPredictionsPage> {
-        Ok(journal::page(self, account_ids, before, limit)?)
+        Ok(journal::page(
+            self,
+            account_ids,
+            before,
+            limit,
+            Timestamp::now(),
+        )?)
     }
 
     // ! `own`: the accounts that keep their predictions for a time of their own, `None` for ever.
@@ -109,6 +126,8 @@ impl Store {
 
             deleted +=
                 self.delete_in_batches(history::PRUNE_SQL, &cutoff.as_millisecond(), &[&kept])?;
+            deleted +=
+                self.delete_in_batches(bets::PRUNE_UNBET_SQL, &cutoff.as_millisecond(), &[])?;
         }
 
         Ok(deleted)

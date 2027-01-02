@@ -39,7 +39,20 @@ pub enum SlotPurpose {
     // ! No Drops or channel-points target is running: watch a live channel
     // anyway so the account's level/XP and daily reward keep progressing
     // (`AccountSettings::watch_idle_for_xp`).
-    Idle,
+    Idle {
+        reason: IdleReason,
+    },
+}
+
+// ! Where the channel watched for XP alone comes from, the better first: a live channel of the
+// list, else one the account follows, else one of the site's most viewed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, TS)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+#[ts(repr(enum = name))]
+pub enum IdleReason {
+    Listed,
+    Followed,
+    MostViewed,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -56,7 +69,7 @@ impl SlotPurpose {
         match self {
             Self::Drop { .. } => SlotPurposeKind::Drop,
             Self::Points { .. } => SlotPurposeKind::Points,
-            Self::Idle => SlotPurposeKind::Idle,
+            Self::Idle { .. } => SlotPurposeKind::Idle,
         }
     }
 
@@ -153,7 +166,7 @@ pub fn plan<'a>(
             && campaign
                 .next_drop(now, &input.ignored, &input.priority)
                 .is_some()
-            && pick_channel(input, campaign, live, None).is_some()
+            && pick_channel(input, campaign, live, None, now).is_some()
     };
 
     let natural: Vec<(&Campaign, Standing)> = ranked.iter().map(|(c, _, s)| (*c, *s)).collect();
@@ -173,7 +186,7 @@ pub fn plan<'a>(
                     .unwrap_or(&[]);
 
                 !aside.contains_key(current.campaign_id)
-                    && pick_channel(input, campaign, live, watching(campaign)).is_some()
+                    && pick_channel(input, campaign, live, watching(campaign), now).is_some()
             });
 
         if let Some(index) = viable {
@@ -258,7 +271,7 @@ pub fn plan<'a>(
             plan.own_channel_skipped = Some(own.login.clone());
         }
 
-        let chosen = pick_channel(input, campaign, live, watching(campaign));
+        let chosen = pick_channel(input, campaign, live, watching(campaign), now);
 
         // ! This Drop is already mining and this close to done: single-channel hysteresis
         // finishes it before the slot changes side to channel points.
@@ -332,7 +345,7 @@ pub fn plan<'a>(
             SlotPurpose::Drop { campaign_id, .. } => {
                 campaigns.clone().into_iter().find(|c| &c.id == campaign_id)
             }
-            SlotPurpose::Points { .. } | SlotPurpose::Idle => None,
+            SlotPurpose::Points { .. } | SlotPurpose::Idle { .. } => None,
         });
 
         // ! A streamer kept out for the Drops session still holds the slot it

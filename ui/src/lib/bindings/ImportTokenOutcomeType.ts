@@ -5,4 +5,5 @@ export type ImportTokenOutcomeType =
   | { status: "PENDING" }
   | { status: "CHECKING" }
   | { status: "IMPORTED"; account_id: string; refreshed: boolean }
+  | { status: "SIGN_IN_AGAIN"; account_id: string }
   | { status: "FAILED"; problem: ErrorApiMessage };

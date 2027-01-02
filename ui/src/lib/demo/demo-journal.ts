@@ -142,6 +142,11 @@ const seedPointsSeries = (account: DemoAccountType, login: string): SeededEventT
     won: number;
   };
 
+  const demoSide = ({ result, staked, won }: SeededBetType): { outcome: string; odds: number } =>
+    result === BetResult.WIN
+      ? { outcome: "Yes", odds: won / staked }
+      : { outcome: "No", odds: 1.8 };
+
   const sessions: {
     start: number;
     end: number;
@@ -218,7 +223,7 @@ const seedPointsSeries = (account: DemoAccountType, login: string): SeededEventT
             context: {
               ...where,
               points: bets.staked,
-              outcome: bets.result === BetResult.WIN ? "Yes" : "No",
+              ...demoSide(bets),
             },
           },
           ...((): SeededEventType[] => {
@@ -235,6 +240,7 @@ const seedPointsSeries = (account: DemoAccountType, login: string): SeededEventT
                 category: EventCategory.OTHER,
                 context: {
                   ...where,
+                  ...demoSide(bets),
                   bet_result: bets.result,
                   staked: bets.staked,
                   points_won: bets.result === BetResult.WIN ? bets.won : undefined,

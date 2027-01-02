@@ -2,7 +2,9 @@
 import type { BetFilterType } from "./BetFilterType";
 import type { BetRuleType } from "./BetRuleType";
 import type { BetTiming } from "./BetTiming";
+import type { OutcomeTitleType } from "./OutcomeTitleType";
 import type { Strategy } from "./Strategy";
+import type { TitleFilterType } from "./TitleFilterType";
 
 export type PredictionSettingsType = {
   enabled: boolean;
@@ -14,6 +16,7 @@ export type PredictionSettingsType = {
   delay_seconds: number;
   timing_percent: number;
   stealth: boolean;
+  skip_unopposed: boolean;
   percentage_gap: number;
   min_bettors: number;
   filter?: BetFilterType;
@@ -23,7 +26,7 @@ export type PredictionSettingsType = {
   loss_limit?: number | null;
   loss_limit_enabled?: boolean;
   min_elapsed_seconds: number;
-  outcome_title: string;
-  title_filter: string;
+  outcome_titles: Array<OutcomeTitleType>;
+  title_filters: Array<TitleFilterType>;
   rules: Array<BetRuleType>;
 };

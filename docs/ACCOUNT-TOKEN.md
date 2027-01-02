@@ -4,14 +4,11 @@ Kick Miner needs the session token of each Kick account it farms with. Account T
 extension, shows it to you so that you can paste it in “Add an account”. It works in Chrome, every
 other Chromium browser (Brave, Edge, Opera, Vivaldi, Helium…) and Firefox.
 
-It was called Miner Connect, and sent the account to Kick Miner by itself. It no longer talks to
-any app: it shows the token, and you paste it.
-
 ## Using it
 
 1. Install Account Token from the
    [Chrome Web Store](https://chromewebstore.google.com/detail/ppndeohoekhljjjgbfiljineehcafmih) or
-   [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/miner-connect/).
+   [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/account-token/).
 2. Open kick.com, signed in to your account, and click the extension.
 3. Click “**Copy**”. The token stays hidden unless you click “**Show**”.
 4. In Kick Miner, click “**Add an account**”, paste the token and click “**Next**”.

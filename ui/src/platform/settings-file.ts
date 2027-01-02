@@ -14,3 +14,6 @@ export const PLATFORM_SETTINGS_PARTS: Record<SettingsFileKey, SettingsPart> = {
   auto_open_cases: AccountSettingsSection.ACCOUNT,
   sync_account: AccountSettingsSection.ACCOUNT,
 };
+
+// ! A Kick sign-in is never renewed: the same one works on several computers.
+export const SIGN_IN_ON_ONE_COMPUTER: boolean = false;

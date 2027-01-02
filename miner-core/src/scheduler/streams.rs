@@ -1,5 +1,7 @@
 use super::*;
 
+use std::cmp::Reverse;
+
 use miner_kit::balances::{KeptBalances, LiveBalance};
 
 use jiff::Timestamp;
@@ -221,7 +223,7 @@ pub(super) fn points_pause<'a>(
 pub enum ChannelSwitch {
     // ! The watched stream is no longer among the campaign's live channels.
     Gone,
-    // ! A channel of the streamer list, with "My streamers first" on.
+    // ! A channel of the streamer list, or one higher in it, with "My streamers first" on.
     Listed,
     // ! A channel the account follows, with « prefer a channel the account follows » on.
     Followed,
@@ -232,20 +234,21 @@ pub enum ChannelSwitch {
 pub(super) enum ChannelRank {
     Other,
     Followed,
-    Listed,
+    // ! Its place in the streamer list, the highest first.
+    Listed(Reverse<usize>),
 }
 
 pub(super) fn channel_rank(input: &FarmInput<'_>, channel: &Channel) -> ChannelRank {
     let settings = input.settings;
-    let listed = settings.drops.streamers_first
-        && settings
-            .channel_points
-            .streamers
-            .iter()
-            .any(|s| s.enabled && s.login == channel.login);
+    let place = settings
+        .channel_points
+        .streamers
+        .iter()
+        .position(|s| s.enabled && s.login == channel.login)
+        .filter(|_| settings.drops.streamers_first);
 
-    if listed {
-        ChannelRank::Listed
+    if let Some(place) = place {
+        ChannelRank::Listed(Reverse(place))
     } else if settings.drops.followed_first && input.followed.contains(channel.login.as_str()) {
         ChannelRank::Followed
     } else {
@@ -253,15 +256,25 @@ pub(super) fn channel_rank(input: &FarmInput<'_>, channel: &Channel) -> ChannelR
     }
 }
 
+// ! What a change of stream may cost: the minute under way, and the first one of the next stream.
+const SWITCH_COST: jiff::SignedDuration = jiff::SignedDuration::from_mins(5);
+
+// ! A reward that would no longer fit after a change of stream the campaign can do without.
+fn missed_by_switching(input: &FarmInput<'_>, campaign: &Campaign, now: Timestamp) -> bool {
+    let rewards = |at| campaign.rewards_from(at, &input.ignored, &input.pauses);
+
+    rewards(now + SWITCH_COST) < rewards(now)
+}
+
 // ! The watched stream stays while it is live in the campaign's category: a
-// stream of the same rank never takes its place, and a fallback stream gives
-// way only to one of the streamer list (it earns channel points too) or one
-// the account follows.
+// stream of the same rank never takes its place. A higher one takes its
+// place at once, but one higher in the streamer list: never at the cost of a reward.
 pub(super) fn pick_channel<'a>(
     input: &FarmInput<'_>,
     campaign: &Campaign,
     live: &'a [Channel],
     watching: Option<&str>,
+    now: Timestamp,
 ) -> Option<&'a Channel> {
     let eligible: Vec<&Channel> = live
         .iter()
@@ -281,7 +294,11 @@ pub(super) fn pick_channel<'a>(
 
     watching
         .and_then(|id| eligible.iter().copied().find(|c| c.id == id))
-        .filter(|current| channel_rank(input, current) == best_rank)
+        .filter(|current| {
+            channel_rank(input, current) == best_rank
+                || (matches!(best_rank, ChannelRank::Listed(_))
+                    && missed_by_switching(input, campaign, now))
+        })
         .or(Some(best))
 }
 
@@ -298,9 +315,7 @@ pub(super) fn channel_switch(
         .map(|current| channel_rank(input, current));
 
     match (current, channel_rank(input, next)) {
-        (Some(current), ChannelRank::Listed) if current < ChannelRank::Listed => {
-            ChannelSwitch::Listed
-        }
+        (Some(current), next @ ChannelRank::Listed(_)) if current < next => ChannelSwitch::Listed,
         (Some(ChannelRank::Other), ChannelRank::Followed) => ChannelSwitch::Followed,
         _ => ChannelSwitch::Gone,
     }

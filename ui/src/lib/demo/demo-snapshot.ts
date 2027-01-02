@@ -1,4 +1,4 @@
-import { demoBettingView } from "./demo-betting";
+import { demoBetLoss, demoNewStrategy, demoStrategyResults } from "./demo-betting";
 import { DEMO_FOLLOWED_CHANNELS, demoFollowSync } from "./demo-follow-sync";
 import { AccountStatus } from "../bindings/AccountStatus";
 import type { AccountSnapshotType } from "../bindings/AccountSnapshotType";
@@ -335,7 +335,7 @@ const streamersFor = (account: DemoAccountType): StreamerViewType[] => {
       watching: watching.has(streamer.login),
       paused: isPaused ? PointsPause.DROPS_SESSION : undefined,
       milestones_reached: [],
-      ...demoBettingView(account.id, streamer),
+      bet_loss: demoBetLoss(account.id, account.settings.channel_points, streamer.login),
       goal_pending: goalPending(account, streamer.login, balance),
     };
   });
@@ -434,6 +434,7 @@ const buildAccountSnapshot = (account: DemoAccountType): AccountSnapshotType => 
     left_out: leftOutFor(account, queue),
     farm_rows_set_aside: account.rowsSetAside ?? [],
     follow_sync: demoFollowSync(account.id),
+    strategy_results: demoStrategyResults(account.settings.channel_points),
     duplicate_elsewhere: account.duplicateElsewhere ?? false,
     // ! Like the core: the journal's last claim per drop (it is oldest first, the last one wins).
     drop_dates: Object.fromEntries(
@@ -467,6 +468,7 @@ export const buildSnapshot = (): SnapshotType =>
     limits: CORE_LIMITS,
     import_default_patch: { proxy: "" },
     new_streamer: demoNewStreamer,
+    new_strategy: demoNewStrategy,
     kick_login: {},
     site_account: demo.site_account,
     site_url: SITE.url,

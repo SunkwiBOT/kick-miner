@@ -46,22 +46,34 @@ const SUMMARIES: [(SummaryFormat, SummaryStyle); 3] = [
 ];
 
 // ! The same: a text has no style.
-fn summary_key(format: SummaryFormat, style: SummaryStyle) -> String {
+fn summary_key(format: SummaryFormat, style: SummaryStyle, virtual_bets: bool) -> String {
     let text = |value: serde_json::Value| value.as_str().expect("a name").to_owned();
     let format_name = text(serde_json::to_value(format).expect("format serialized"));
 
-    match format {
+    let look = match format {
         SummaryFormat::Picture => format!(
             "SUMMARY|{format_name}|{}",
             text(serde_json::to_value(style).expect("style serialized"))
         ),
         SummaryFormat::Text => format!("SUMMARY|{format_name}"),
+    };
+
+    if virtual_bets {
+        format!("{look}|VIRTUAL")
+    } else {
+        look
     }
 }
 
 // ! One day whatever the date of the export: a picture holds its own.
-fn demo_day(language: &str, samples: &[NotificationSample]) -> Day {
-    let mut day = summary::sample(language, jiff::civil::date(2026, 12, 9));
+fn demo_day(language: &str, samples: &[NotificationSample], virtual_bets: bool) -> Day {
+    let mut day = summary::sample(
+        language,
+        jiff::civil::date(2026, 12, 9),
+        false,
+        virtual_bets,
+        Vec::new(),
+    );
 
     for (attention, sample) in day.attention.iter_mut().zip(samples) {
         let name = if attention.of.channel {
@@ -235,18 +247,21 @@ fn main() {
             }
         }
 
-        for (format, style) in SUMMARIES {
+        for ((format, style), virtual_bets) in SUMMARIES
+            .into_iter()
+            .flat_map(|look| [(look, false), (look, true)])
+        {
             let notice = runtime.block_on(miner_kit::summary::notice::<RequestKind>(
                 &summary::LOOK,
                 None,
-                demo_day(resolved, &samples),
+                demo_day(resolved, &samples, virtual_bets),
                 format,
                 style,
                 resolved,
             ));
 
             variants.insert(
-                summary_key(format, style),
+                summary_key(format, style, virtual_bets),
                 vec![NotificationPreviewEntry {
                     event: "daily_summary".to_owned(),
                     variables: Vec::new(),

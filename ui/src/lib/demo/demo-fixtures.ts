@@ -1,11 +1,8 @@
 import { BalanceOrder } from "../bindings/BalanceOrder";
-import { DEMO_BET_OPTIONS } from "./demo-betting";
 import { DropReadyNotice } from "../bindings/DropReadyNotice";
 import { FollowSyncInterval } from "../bindings/FollowSyncInterval";
 import type { FollowSyncOptionsType } from "../bindings/FollowSyncOptionsType";
 import { asOptions } from "../points/follow-sync.utils";
-import { BetTiming } from "../bindings/BetTiming";
-import { Strategy } from "../bindings/Strategy";
 // ! Sample data for the public demo (`npm run build:demo`): invented accounts, public Kick channels,
 // never a token or anything else of theirs. Shapes follow the generated bindings;
 // `demo-backend.ts` ticks the numbers at runtime.
@@ -35,6 +32,7 @@ import type { EventCategory } from "../bindings/EventCategory";
 import type { EventContextType } from "../bindings/EventContextType";
 import type { EventKind } from "../bindings/EventKind";
 import { UpdateInterval } from "../bindings/UpdateInterval";
+import type { BetStrategyType } from "../bindings/BetStrategyType";
 import type { StreamerSettingsType } from "../bindings/StreamerSettingsType";
 import { Language } from "../i18n/i18n.constants";
 import { readDemoLocale } from "./demo-locale";
@@ -120,22 +118,9 @@ export const realChannelType = (
 export const demoNewStreamer: StreamerSettingsType = {
   login: "",
   enabled: true,
-  predictions: {
-    enabled: false,
-    strategy: Strategy.SMART,
-    percentage: 5,
-    max_points: 50_000,
-    min_points: 10,
-    timing: BetTiming.BEFORE_CLOSE,
-    delay_seconds: 6,
-    timing_percent: 80,
-    stealth: false,
-    percentage_gap: 20,
-    min_bettors: 20,
-    ...DEMO_BET_OPTIONS,
-  },
   milestones: [],
-  virtual_strategies: [],
+  strategies: [],
+  record_predictions: true,
 };
 
 // ! As the core's: what spends channel points is off until it is turned on.
@@ -150,6 +135,8 @@ export const defaultAccountSettings = ({
   autoClaim = true,
   priorityCategories = [],
   streamers = [],
+  strategies = [],
+  predictionHistory = false,
 }: {
   proxy?: string;
   // ! The master switches: Drops, and channel points.
@@ -158,6 +145,8 @@ export const defaultAccountSettings = ({
   autoClaim?: boolean;
   priorityCategories?: CategoryEntryType[];
   streamers?: StreamerSettingsType[];
+  strategies?: BetStrategyType[];
+  predictionHistory?: boolean;
 } = {}): AccountSettingsType => ({
   enabled: true,
   farm: {
@@ -194,8 +183,9 @@ export const defaultAccountSettings = ({
     subscriber_priority: true,
     balance_priority: false,
     balance_order: BalanceOrder.FEWEST_FIRST,
-    prediction_history: false,
+    prediction_history: predictionHistory,
     prediction_details: false,
+    strategies,
     follow_sync: {
       enabled: false,
       interval: FollowSyncInterval.HOURS6,
@@ -272,6 +262,9 @@ export const defaultGlobalSettings = (now = Date.now()): GlobalSettingsType => (
       time_zone: "UTC",
       format: SummaryFormat.PICTURE,
       style: SummaryStyle.APP,
+      per_account: false,
+      virtual_bets: false,
+      virtual_picks: null,
     },
     muted_accounts: [],
   },

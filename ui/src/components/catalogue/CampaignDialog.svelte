@@ -107,7 +107,7 @@
   const actionable = $derived(view !== null && accounts.length > 0);
 
   const progress = $derived(
-    campaign ? picked.map((account) => campaignProgress(account, campaign.id, claimed)) : [],
+    campaign ? picked.map((account) => campaignProgress(account, campaign, claimed)) : [],
   );
 
   const ignoredDrops = $derived(picked.flatMap((a) => ignoredRewardIds(a.settings.exclusions)));
@@ -374,7 +374,7 @@
     {#if progress.length > 0}
       <AccountProgressList entries={progress} fill={campaignFill(view)}>
         {#snippet tags(entry)}
-          {#if linkFacet(view, entry.linked) !== LinkFacet.LINKED}<LinkBadge
+          {#if entry.held && linkFacet(view, entry.linked) !== LinkFacet.LINKED}<LinkBadge
               link={linkFacet(view, entry.linked)}
               problem={{
                 account: entry.account,

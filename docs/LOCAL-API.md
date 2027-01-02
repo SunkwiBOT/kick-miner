@@ -57,7 +57,8 @@ token gets `403 APP_ONLY` on every route of [Tokens](#get-apilocal-apitokens) an
 [Webhooks](#get-apilocal-apiwebhooks), whatever its permissions, `admin` included,
 so a stolen token can neither mint itself a successor, revoke yours, nor
 send the events to an address of its own. The one exception: a token may
-revoke itself (`POST /api/local-api/tokens/revoke-self`).
+revoke itself (`POST /api/local-api/tokens/revoke-self`). [Moving accounts](#post-apiaccounts-fileexport)
+through a file is the app's own too: no token reads or writes an account's sign-in that way.
 
 Revoking a token, or its expiry, also ends the live streams it opened
 (`/api/local-api/events`, `/api/events`); signing out ends the ones a
@@ -381,6 +382,50 @@ up in the snapshot.
 { "import": { "flow_id": "4d0e8a71b25c96f3", "lines": [{ "status": "PENDING" }], "status": "RUNNING" } }
 ```
 
+#### `POST /api/accounts-file/export`
+
+- **Permission:** the dashboard's own sign-in only (`403 APP_ONLY` for a token): no token, `admin`
+  included, ever reads an account's sign-in
+- **Body:** `ExportAccountsRequestType`: the `accounts` with their settings, the `account_ids` to
+  export, the `password` that protects the file (`null` for none), and `current_password`, the
+  dashboard's own, asked again unless a trusted header or Home Assistant signs you in
+- **Answers:** `200` `ExportAccountsResponseType`: the `content` of the file
+- **Errors:** `401 WRONG_PASSWORD`, `400 INVALID_REQUEST` for a file password under
+  12 characters, `404 UNKNOWN_ACCOUNT`, `422 PROXY_UNREADABLE`
+
+```json
+{ "content": "{\n  \"kind\": \"kick-miner/account-settings\",\n  \"version\": 3, …" }
+```
+
+#### `POST /api/accounts-file/open`
+
+- **Permission:** the dashboard's own sign-in only (`403 APP_ONLY` for a token)
+- **Body:** `OpenAccountsFileRequestType`: the `content` of the file, 8 MiB at most, and its
+  `password` or `null`
+- **Answers:** `200` `AccountsFileOpeningType`: `OPENED` with the accounts found, their settings and
+  whether each has a proxy, never a sign-in nor a proxy's address; or `REFUSED` with its `problem`:
+  `PASSWORD_REQUIRED`, `WRONG_PASSWORD`, `DAMAGED`, `NEWER`, `NOT_OURS`, `NOT_JSON`, `TOO_LARGE`
+- **Errors:** none of its own
+
+```json
+{ "status": "REFUSED", "problem": "PASSWORD_REQUIRED" }
+```
+
+#### `POST /api/accounts-file/import`
+
+- **Permission:** the dashboard's own sign-in only (`403 APP_ONLY` for a token)
+- **Body:** `ImportAccountsRequestType`: the same `content` and `password`, and the `accounts` to
+  take from it, each with its `id` and, for one that is new, its `settings`
+- **Answers:** `202` `ImportTokensResponseType`: the import, followed in the snapshot's `import` as
+  for a list of tokens (below). A new account whose sign-in has ended is added all the same, and its
+  line reads `SIGN_IN_AGAIN`
+- **Errors:** `400 INVALID_REQUEST` for a file that cannot be opened, `404 UNKNOWN_ACCOUNT` for an
+  account the file does not hold
+
+```json
+{ "import": { "flow_id": "4d0e8a71b25c96f3", "lines": [{ "status": "PENDING" }], "status": "RUNNING" } }
+```
+
 #### Step by step
 
 The session is kick.com's `session_token` cookie: its `kat_…` value as-is,
@@ -505,16 +550,18 @@ curl -s -H "Authorization: Bearer $TOKEN" http://127.0.0.1:8080/api/snapshot | j
 - **Permission:** `logs:read`
 - **Query:** `HistoryPredictionsQueryType`: `account_ids`, `before_at` and `before_row` (the page
   after the one whose `next` gave them, always both), `limit` (1 to 500, 100 by default)
-- **Answers:** `200` `HistoryPredictionsResponseType`: the predictions that ended without a bet from
-  the account, by their end, newest first, with each side's channel points and bettors, the winner,
+- **Answers:** `200` `HistoryPredictionsResponseType`: the predictions recorded without a bet from
+  the account, newest first by their end, or by the close of their vote while their result is not
+  known (`awaiting`), with each side's channel points and bettors, the winner,
   and why no bet was placed (`skip`) when the miner had to decide, with that reason's numbers when
   it has any (`balance`, `count` of bettors, `required`); then `next` while there is another page.
-  Only accounts with “Prediction history” on have any. The “no bet” event of the same prediction
+  Only accounts with “Prediction history” on have any, for every channel but those whose
+  `record_predictions` is off. The “no bet” event of the same prediction
   names it (`context.prediction_id` in `GET /api/history`)
 - **Errors:** `400` `INVALID_REQUEST` when `before_at` comes without `before_row`, or the reverse
 
 ```json
-{ "predictions": [{ "id": "4f1c", "row": 812, "account_id": "123456789", "account_login": "someone", "channel": "xqc", "title": "Will they win?", "created_at": "2026-12-12T09:54:00Z", "ended_at": "2026-12-12T10:00:00Z", "canceled": false, "skip": "PREDICTIONS_OFF", "outcomes": [{ "title": "Yes", "points": 42300, "users": 210, "winner": true }, { "title": "No", "points": 14100, "users": 96, "winner": false }] }], "next": { "before_at": "2026-12-12T10:00:00Z", "before_row": 812 } }
+{ "predictions": [{ "id": "4f1c", "row": 812, "account_id": "123456789", "account_login": "someone", "channel": "xqc", "title": "Will they win?", "created_at": "2026-12-12T09:54:00Z", "ended_at": "2026-12-12T10:00:00Z", "canceled": false, "awaiting": false, "skip": "PREDICTIONS_OFF", "outcomes": [{ "title": "Yes", "points": 42300, "users": 210, "winner": true }, { "title": "No", "points": 14100, "users": 96, "winner": false }] }], "next": { "before_at": "2026-12-12T10:00:00Z", "before_row": 812 } }
 ```
 
 #### `GET /api/history/export`
@@ -527,6 +574,42 @@ curl -s -H "Authorization: Bearer $TOKEN" http://127.0.0.1:8080/api/snapshot | j
 
 ```json
 { "csv": "\ufeffid,date,…\r\n4211,2026-12-12T10:00:00Z,…\r\n", "counts": [{ "category": "POINTS", "count": 1 }], "truncated": false }
+```
+
+#### `GET /api/bets`
+
+- **Permission:** `logs:read`
+- **Query:** `StrategyHistoryQueryType`: `account_id`, `real` (the bets with real channel points, or
+  those with virtual ones: never both), `strategy_id`, `channel`, `since`, `shown` (`ALL`, `WON`,
+  `LOST`, `REFUNDED`, or `UNBET` for the predictions let go), `before_at`, `before_strategy` and
+  `before_prediction` (the `at`, `strategy_id` and `prediction_id` of the last bet of the page before,
+  always all three), `limit` (1 to 500, 100 by default)
+- **Answers:** `200` `StrategyHistoryResponseType`: the bets, newest first, the `totals` of the whole
+  choice whatever `shown` says, its `skips` (how many predictions each strategy let go for each
+  reason, the most frequent first), the `channels` bet on, and whether there are `more`. A bet paid back
+  is in `refunded` alone, never in `won`, `lost`, `staked` nor `net`. `state` is `OPEN`, `WON`, `LOST`,
+  `REFUNDED`, `UNKNOWN` (its result never came) or `UNBET`, with `no_bet` saying why. `settings_version` says which
+  of its strategy's settings decided it: the JSON of `GET /api/bets/export` holds them
+- **Errors:** `400` `INVALID_REQUEST` when only some of the three `before_…` are given
+
+```json
+{ "bets": [{ "strategy_id": "5f0c", "prediction_id": "4f1c", "channel": "someone", "at": "2026-12-12T10:00:00Z", "title": "Will they win?", "pick": "Yes", "odds": 1.62, "stake": 500, "state": "WON", "net": 310, "settings_version": 1 }], "totals": { "bets": 1, "won": 1, "lost": 0, "refunded": 0, "unbet": 0, "staked": 500, "net": 310 }, "skips": [], "channels": ["someone"], "more": false }
+```
+
+#### `GET /api/bets/export`
+
+- **Permission:** `points:read`
+- **Query:** `BetsExportQueryType`: `format` (`CSV` or `JSON`), then the choices of `GET /api/bets`
+- **Answers:** `200` `BetsExportResponseType`: the file's `content`, how many `bets` it holds, and
+  whether it stopped at its limit (`truncated`). The CSV starts with a byte order mark. The JSON is
+  `{ "strategies": […], "bets": […] }`. Each strategy has its `strategy_id`, its name (`strategy`), its
+  `starting_balance` (virtual ones only), its `skips` by reason, whatever `shown` says, and its
+  `settings` by `version`: `since` is when that version first decided, to bet or not. A bet names its
+  version in `settings_version`. A bet of before 1.4.0 has no `settings_version`
+- **Errors:** `404 UNKNOWN_ACCOUNT`
+
+```json
+{ "content": "\ufeffDate,Account,Channel,Strategy,Strategy ID,…\r\n", "bets": 1, "truncated": false }
 ```
 
 #### `GET /api/predictions/export`
@@ -665,7 +748,9 @@ time, Planned closing, Balance before, Balance after, Largest bet.
 
 - **Permission:** app only
 - **Body:** `SummaryPreviewRequestType`: the `format` and the `style` to show (not saved), the
-  `language`, and the `time_zone` its date is read in (an IANA zone)
+  `language`, the `time_zone` its date is read in (an IANA zone), `per_account`, `virtual_bets` and
+  `virtual_picks`, as in `SummarySettingsType`. With `per_account`, the first account with something
+  to tell is shown
 - **Answers:** `200` `NotificationPreviewType`: the day's summary as Discord and Telegram would show
   it, of the last 24 hours, or of a made-up day when nothing happened in them. Its picture is a
   `data:` address
@@ -772,7 +857,7 @@ the bindings.
 | `DISMISS_NOTICE` | `account_id`, `notice` (`NoticeKey`) | `accounts:write` | Close one of the dashboard's tips for that account for good: it joins its `dismissed_notices` |
 | `RESUME_BETTING` | `account_id`, `login` | `points:write` | Bet again on a channel its loss limit stopped: what it lost counts from 0 |
 | `CHANGE_CHANNEL` | `account_id`, `channel_id` | `accounts:write` | Leave a channel being watched for `limits.channel_break_minutes` (30): another one takes its place. Answers `409 NO_OTHER_CHANNEL` when none can (`slots[].replaceable` is `false`). Asked again for a channel already left, it changes nothing |
-| `RESTART_VIRTUAL_STRATEGY` | `account_id`, `login`, `strategy_id` | `accounts:write` | Bring a virtual strategy back to its starting balance and forget its virtual bets |
+| `RESTART_VIRTUAL_STRATEGY` | `account_id`, `strategy_id` | `accounts:write` | Bring a strategy back to its starting balance on every channel and forget its virtual bets; the real ones stay |
 | `CANCEL_ACCOUNT_SIGN_IN` | — | `settings:write` | Cancel the pending kick-alerts.com sign-in |
 | `SIGN_OUT_ACCOUNT` | — | `settings:write` | Sign out of kick-alerts.com, revoking the sign-in there too |
 | `SET_MINER_NAME` | `name` (`string` or `null`) | `settings:write` | This installation's name on kick-alerts.com: 1 to 40 characters once trimmed, no control character; `null` or blank goes back to the default kick-alerts.com gives it. Sent with the next live status |
@@ -959,6 +1044,8 @@ it, built from its `farm` settings (below):
   being one the account follows (`drops.followed_first`). `blocked` says why a
   queued campaign is not watched now (`QueueBlock`): among them `NO_LIVE_CHANNEL`,
   and `EXCLUDED_CHANNELS` when its only live channels are excluded.
+- `slots[].purpose`: why the channel is watched. For XP alone (`IDLE`), its `reason` is `LISTED`,
+  `FOLLOWED` or `MOST_VIEWED`.
 - `slots[].replaceable`: `CHANGE_CHANNEL` can leave this channel, its place would
   not stay empty: another one takes it, for a Drop or for channel points.
 - `left_out`: every other campaign the account could see, in the same order. `position` is
@@ -1015,17 +1102,19 @@ The events view, one row per event:
 | `channelId`, `channelLogin`, `channelDisplayName` | The channel (`channelLogin` is the channel's slug on Kick) |
 | `categoryId`, `categorySlug`, `categoryName` | The channel's category or the campaign's |
 | `accountNickname` | The account's nickname in the app, when it has one |
+| `count`, `until` | How many alike the row stands for (warnings and errors an account repeats one after the other are one row), and when the last one was; `1` and empty for one alone |
 
-The technical logs view, one row per log line or request:
+The technical logs view, one row per log line or request, those an account repeats one after the other as one:
 
 | Field | Value |
 |---|---|
-| `date` | When it happened (a grouped request: its first one) |
+| `date` | When it happened (a grouped line or request: its first one) |
 | `accountId`, `accountLogin` | The account, when the line has one |
 | `level` | The `LogLevel` code: `ERROR`, `WARN`, `INFO` (a request: `ERROR` when it failed, otherwise `INFO`) |
 | `source` | `LOG` for a log line, otherwise the request's `RequestKind` code |
 | `sourceLabel` | That source as the filter names it, in the dashboard's language |
 | `line` | The line as the list shows it |
+| `count`, `until` | How many alike the row stands for, and when the last one was; `1` and empty for one alone |
 | `raw` | JSON only: the log line or the request as `GET /api/logs` and `GET /api/requests` give it |
 
 ## Settings
@@ -1198,6 +1287,16 @@ missed is sent once it is back. A webhook gets its text and its numbers (`contex
 | `time_zone` | `string` | `settings:write` | An IANA zone, never `AUTO`: the server cannot see the viewer's |
 | `format` | `SummaryFormat` | `settings:write` | On Discord and Telegram, a picture (`PICTURE`) or the text (`TEXT`) |
 | `style` | `SummaryStyle` | `settings:write` | The picture: like the app's cards (`APP`) or a short strip (`STRIP`) |
+| `per_account` | `boolean` | `settings:write` | One summary for each account, at the same hour, instead of one for all of them; off by default. An account with nothing to tell sends none |
+| `virtual_bets` | `boolean` | `settings:write` | The virtual bets of `virtual_picks`, in a block of their own; off by default |
+| `virtual_picks` | `Array<SummaryPickType> \| null` | `settings:write` | The virtual strategies counted, each by its `account_id` and `strategy_id`; `null`, the default, counts them all, those to come included |
+
+#### `SummaryPickType`
+
+| Field | Type | Permission | Meaning |
+|---|---|---|---|
+| `account_id` | `string` | `settings:write` | The account |
+| `strategy_id` | `string` | `settings:write` | The id of one of its strategies, in `channel_points.strategies` |
 
 #### `DropMilestonesType`
 
@@ -1240,7 +1339,7 @@ only: Drops off).
 | `slots_mode` | `SlotsMode` | `accounts:write` | Next to a farmed campaign, keep one channel-points channel (`ONE_POINTS_CHANNEL`), or farm a single channel at a time (`SINGLE_CHANNEL`), by `single_priority` |
 | `single_priority` | `Array<SlotPurposeKind>` | `accounts:write` | Only read while `slots_mode` is `SINGLE_CHANNEL`: the two sides, in the order the single channel tries them (each tried only while its switch lets it farm: `farm.masters` for `DROP`, `channel_points.enabled` for `POINTS`) |
 | `proxy` | `string` | `admin` | This account's own proxy, empty for `default_proxy` |
-| `watch_idle_for_xp` | `boolean` | `accounts:write` | “Watch a channel for XP”, on by default: with no Drop and no channel points to farm, watch a live channel so the level and the Daily Reward keep progressing. Off, no channel is watched for XP alone; Drops and channel points keep their own switches |
+| `watch_idle_for_xp` | `boolean` | `accounts:write` | “Watch a channel for XP”, on by default: with no Drop and no channel points to farm, watch a live channel of the list, else one the account follows, else one of the most viewed, so the level and the Daily Reward keep progressing. Off, no channel is watched for XP alone; Drops and channel points keep their own switches |
 | `auto_open_cases` | `boolean` | `accounts:write` | Open the Daily Reward and every eligible event case. While a recharge can still save a day streak, the Daily Reward waits three hours |
 | `sync_account` | `boolean` | `accounts:write` | “Sync with Kick Alerts” (above), on by default for new accounts |
 | `paused_until` | `string` | read only | The end of a timed pause (RFC 3339), absent when none: set by `PAUSE_ACCOUNT`, never by this command (leave it out) |
@@ -1376,6 +1475,7 @@ A Kick category.
 | Field | Type | Permission | Meaning |
 |---|---|---|---|
 | `enabled` | `boolean` | `accounts:write`, + `points:write` to turn on while a bet is on, in `streamers` or for the channels to come (`follow_sync`) | Farm channel points: off, no channel is watched for its channel points and no bet is placed, virtual ones included, whatever `streamers` holds |
+| `strategies` | `Array<BetStrategyType>` | `accounts:write`, + `points:write` to bet with real channel points where none did, or to change a real strategy at work | The account's betting strategies, each for the channels that list it |
 | `streamers` | `Array<StreamerSettingsType>` | `accounts:write` | The channels watched for channel points, in priority order |
 | `rule_order` | `Array<PointsRule>` | `accounts:write` | The viewing order, each rule once: the live channels of the list compare rule by rule from the first, a rule deciding only between the channels every rule above it ties (`GOAL` while `goal_priority` is on, `SUBSCRIBED` while `subscriber_priority` is on, `BALANCE` while `balance_priority` is on, `LIST_ORDER` by their place in the list, `MILESTONE_REACHED` for the channels a reached goal set to `LAST` lowers, which no other rule ranks); followed channels come after |
 | `goal_priority` | `boolean` | `accounts:write` | A channel with a goal under way first (`goal_pending` in the snapshot): a channel points goal of its `milestones` not reached yet |
@@ -1394,9 +1494,9 @@ A Kick category.
 |---|---|---|---|
 | `login` | `string` | `accounts:write` | The channel's slug |
 | `enabled` | `boolean` | `accounts:write` | Watched or not |
-| `predictions` | `PredictionSettingsType` | `accounts:write`, + `points:write` to turn on or change while on | Betting on its predictions |
+| `strategies` | `Array<string>` | `accounts:write`, + `points:write` to add one with real channel points | The strategies that bet on its predictions, by `id`: one with real channel points at most, 5 with virtual ones. Empty: no bet goes there |
+| `record_predictions` | `boolean` | `accounts:write` | Keep its predictions while `prediction_history` is on (on by default) |
 | `milestones` | `Array<MilestoneType>` | `accounts:write` | Points goals that lower its priority or notify once reached |
-| `virtual_strategies` | `Array<VirtualStrategyType>` | `accounts:write` | Strategies tried on its predictions with virtual channel points, 5 at most; their results are `virtual_results` in the snapshot |
 
 #### `PredictionSettingsType`
 
@@ -1404,23 +1504,24 @@ A Kick category.
 |---|---|---|---|
 | `enabled` | `boolean` | `accounts:write` | Bet |
 | `strategy` | `Strategy` | `accounts:write` | How the side is picked |
-| `percentage` | `number` | `accounts:write` | The stake, in percent of the balance |
+| `percentage` | `number` | `accounts:write` | The stake, in percent of the balance, from 0.1 to 100 by tenths. The bet is rounded down to a whole point, and none is placed under 10 |
 | `max_points` | `number` | `accounts:write` | The most points staked at once |
 | `min_points` | `number` | `accounts:write` | The balance under which no bet is placed |
 | `timing` | `BetTiming` | `accounts:write` | When the bet is placed |
 | `delay_seconds` | `number` | `accounts:write` | With `BEFORE_CLOSE`: how many seconds before voting ends |
 | `timing_percent` | `number` | `accounts:write` | With `PERCENT`: how much of the voting time has passed, in percent |
 | `stealth` | `boolean` | `accounts:write` | Never bet more than the current top bettor |
+| `skip_unopposed` | `boolean` | `accounts:write` | Optional, `true` when left out: no bet while nobody has staked on another side, as it could win nothing. `false` bets all the same. `AT_OPEN` without `RULES` always bets |
 | `percentage_gap` | `number` | `accounts:write` | With `SMART`: the gap, in percent, under which it takes the best odds rather than the side with the most points |
 | `min_bettors` | `number` | `accounts:write` | With `SMART` and `RULES`: the fewest bettors before it bets |
 | `min_elapsed_seconds` | `number` | `accounts:write` | With `WHEN_READY`: no bet before this many seconds of voting, up to 3600 (60 by default) |
-| `outcome_title` | `string` | `accounts:write` | With `OUTCOME_TITLE`: the whole title of the outcome to bet on, upper or lower case alike |
-| `title_filter` | `string` | `accounts:write` | Bet only on predictions whose title contains it; empty for all |
+| `outcome_titles` | `Array<OutcomeTitleType>` | `accounts:write` | With `OUTCOME_TITLE`: bet on the outcome one of these titles accepts, 50 at most. If several outcomes are accepted, no bet is placed (`OUTCOME_AMBIGUOUS`). A string is read as one title, equal |
+| `title_filters` | `Array<TitleFilterType>` | `accounts:write` | Bet only on predictions whose title contains one of these texts, 50 at most; empty for all. A string is read as one text |
 | `rules` | `Array<BetRuleType>` | `accounts:write` | With `RULES`: the betting table, 20 lines at most, read from the first |
 | `min_odds` | `number` | `accounts:write` | Optional: the odds the bet must leave once placed; the stake is cut to keep them |
 | `min_odds_enabled` | `boolean` | `accounts:write` | Optional, `true` when left out: `false` keeps `min_odds` without using it |
-| `loss_limit` | `number \| null` | `accounts:write` | Optional: the most channel points this app's bets may lose on the channel, from 10. A stake is cut to what is left, and betting stops there once nothing is (`bet_loss` in the snapshot), until `RESUME_BETTING`. Left out, the channel keeps the limit it has; `null` removes it |
-| `loss_limit_enabled` | `boolean` | `accounts:write` | Optional, `true` when left out with a `loss_limit`: `false` keeps the limit without using it, and what was lost counts from 0 once it is back on |
+| `loss_limit` | `number \| null` | `accounts:write` | Optional: the most channel points this app's bets may lose on the channel, from 10. A stake is cut to what is left, and betting stops there once nothing is (`bet_loss` in the snapshot), until `RESUME_BETTING`, even if the limit is raised, turned off or removed. Left out, the strategy keeps the limit it has; `null` removes it |
+| `loss_limit_enabled` | `boolean` | `accounts:write` | Optional, `true` when left out with a `loss_limit`: `false` keeps the limit without using it, and what was lost counts from 0 once it is back on, unless betting is stopped there |
 | `filter` | `BetFilterType` | `accounts:write` | Optional: a condition the prediction must meet |
 | `filter_enabled` | `boolean` | `accounts:write` | Optional, `true` when left out: `false` keeps `filter` without using it |
 
@@ -1434,14 +1535,33 @@ A Kick category.
 | `max_points` | `number` | `accounts:write` | Optional: the most channel points this line stakes, from 10 |
 | `chance` | `number` | `accounts:write` | Optional: how often the line bets when it fits, from 1 to 99 percent, drawn once per prediction |
 
-#### `VirtualStrategyType`
+#### `OutcomeTitleType`
 
 | Field | Type | Permission | Meaning |
 |---|---|---|---|
-| `id` | `string` | `accounts:write` | Its own id, 40 characters at most, the only one of the account (else `INVALID_REQUEST`), kept for its results to follow it |
-| `name` | `string` | `accounts:write` | Its name, 1 to 40 characters |
-| `balance` | `number` | `accounts:write` | The virtual channel points it starts with, from 100 to 100000000 |
-| `predictions` | `PredictionSettingsType` | `accounts:write` | How it bets. No real channel point is ever spent. `loss_limit` is refused, unless its switch is off: its own balance is its limit |
+| `title` | `string` | `accounts:write` | From 1 to 100 characters. An outcome with this very title comes first, case and extra spaces aside. Without one, accents, emoji and end punctuation do not count either |
+| `match` | `TitleMatch` | `accounts:write` | `EQUALS` (the default): the outcome's whole title. `CONTAINS`: whole words of it, so `No` accepts “No way”, never “Nobody”. Chinese, Japanese, Thai, Lao, Khmer and Burmese have no spaces between words: there, the text is looked for as it is |
+| `enabled` | `boolean` | `accounts:write` | `false` keeps the title without using it (`true` by default) |
+
+#### `TitleFilterType`
+
+| Field | Type | Permission | Meaning |
+|---|---|---|---|
+| `text` | `string` | `accounts:write` | From 1 to 100 characters, looked for anywhere in the prediction's title. Case, accents and extra spaces do not count |
+| `enabled` | `boolean` | `accounts:write` | `false` keeps the text without using it (`true` by default) |
+
+#### `BetStrategyType`
+
+| Field | Type | Permission | Meaning |
+|---|---|---|---|
+| `id` | `string` | `accounts:write` | Its own id, 40 characters at most, the only one of the account (else `INVALID_REQUEST`), kept for its bets to follow it: a strategy left out of a write is removed with its bets |
+| `name` | `string` | `accounts:write` | Its name, 40 characters at most. Empty, the dashboard names it after its settings |
+| `real` | `boolean` | `accounts:write`, + `points:write` to turn on | It bets the account's real channel points; `false`: virtual ones, and no real one is ever spent |
+| `balance` | `number` | `accounts:write` | The virtual channel points it starts with on each of its channels, from 100 to 100000000 |
+| `predictions` | `PredictionSettingsType` | `accounts:write` | How it bets, `enabled` being its own switch. `loss_limit` counts only while `real` is on, channel by channel |
+
+What each did is in the account's snapshot, `strategy_results`: one entry for its virtual bets and one
+for its real ones, refunds apart, with its balance on each channel.
 
 #### `BetFilterType`
 
@@ -1485,7 +1605,7 @@ changed on one of these channels stays.
 
 | Field | Type | Permission | Meaning |
 |---|---|---|---|
-| `predictions` | `PredictionSettingsType` | `accounts:write`, + `points:write` to turn on or change while on | Betting on their predictions |
+| `strategies` | `Array<string>` | `accounts:write`, + `points:write` to add one with real channel points | The strategies they take, by `id` |
 
 ### Values
 
@@ -1514,6 +1634,7 @@ changed on one of these channels stays.
 | `Strategy` | `SMART`, `MOST_VOTED`, `HIGH_ODDS`, `PERCENTAGE`, `SMART_MONEY`, `NUMBER1`, `NUMBER2`, `NUMBER3`, `NUMBER4`, `OUTCOME_TITLE`, `RULES` |
 | `BetTiming` | `AT_OPEN`, `BEFORE_CLOSE`, `PERCENT`, `WHEN_READY` |
 | `RuleShare` | `AT_MOST`, `AT_LEAST` |
+| `TitleMatch` | `EQUALS`, `CONTAINS` |
 | `FilterBy` | `TOTAL_USERS`, `TOTAL_POINTS`, `ODDS`, `ODDS_PERCENTAGE`, `PERCENTAGE_USERS`, `DECISION_USERS`, `DECISION_POINTS` |
 | `FilterOp` | `GT`, `LT`, `GTE`, `LTE` |
 | `LocalApiReach` | `THIS_COMPUTER`, `LOCAL_NETWORK` |
@@ -1537,3 +1658,30 @@ address is never sent to kick-alerts.com.
 - **Tailscale** needs Tailscale running and signed in, with MagicDNS on. The
   server listens on this computer's Tailscale address only, reachable from
   your own tailnet devices at `http://<machine>.<tailnet>.ts.net:<port>`.
+
+## What changed for scripts
+
+What a version removed, renamed or made required, as its release notes announce it.
+
+### 1.4.0
+
+- **Bets are strategies.** A channel's `predictions` and `virtual_strategies` are replaced by
+  `strategies`, a list of ids of the account's new `channel_points.strategies`. The options of the
+  channels added automatically (`channel_points.follow_sync.options`) lose `predictions` too
+  and need `strategies`.
+- `SET_ACCOUNT_SETTINGS` also needs `record_predictions` on each channel.
+- `SET_GLOBAL_SETTINGS` needs `per_account` and `virtual_bets` in `notifications.summary`.
+- `RESTART_VIRTUAL_STRATEGY` no longer takes `login`.
+- In the snapshot, each channel's `virtual_results` gives way to the account's
+  `strategy_results`.
+- `GET /api/history/predictions` also gives the predictions whose result is not known yet
+  (`awaiting`).
+- **A stake can have a decimal**: `percentage` takes `0.5` as well as `5`, so read it as a decimal
+  number. A whole one is still written without a point.
+- **A strategy accepts several titles**: `outcome_title` and `title_filter`, two strings, become the
+  lists `outcome_titles` and `title_filters`. A write with the old names and a string still works.
+- The JSON of `GET /api/bets/export` is no longer the list of the bets: it is an object, with the
+  same list in `bets`. The CSV has one more column, the last one, “Settings version”.
+- In the snapshot's `limits`, `bet_percentage_min` gives way to `bet_percentage_min_tenths`, which
+  holds for the lines of a betting table too: `bet_rule_stake_min_tenths` and `bet_rule_stake_max`
+  are gone.

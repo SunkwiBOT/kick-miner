@@ -30,10 +30,24 @@ impl Manager {
 
         let proxy = self.effective_proxy(&settings.proxy).await?;
         let http = Arc::new(proxied_http(proxy.as_deref(), &self.requests)?);
+
+        self.start_import(ImportLines::Pasted {
+            tokens,
+            http,
+            settings,
+            apply_existing_settings,
+        })
+        .await
+    }
+
+    pub(super) async fn start_import(
+        self: &Arc<Self>,
+        lines: ImportLines,
+    ) -> Result<ImportTokensFlowView> {
         let flow_id = miner_kit::ids::random_hex(8);
         let view = ImportTokensFlowView {
             flow_id: flow_id.clone(),
-            lines: tokens.iter().map(|_| ImportTokenOutcome::Pending).collect(),
+            lines: vec![ImportTokenOutcome::Pending; lines.len()],
             status: ImportTokensFlowStatus::Running,
         };
         let cancel = CancellationToken::new();
@@ -55,18 +69,9 @@ impl Manager {
         }
 
         let this = self.clone();
-        let flow_id_for_task = flow_id.clone();
 
         tokio::spawn(async move {
-            this.run_import(ImportJob {
-                flow_id: flow_id_for_task,
-                tokens,
-                http,
-                settings,
-                apply_existing_settings,
-                cancel,
-            })
-            .await;
+            this.run_import(&flow_id, lines, &cancel).await;
 
             let _ = done_tx.send(true);
         });
@@ -84,35 +89,40 @@ impl Manager {
     // the store, it runs to completion rather than being dropped partway
     // between `upsert_account`, `stop_task`, `save_credential` and
     // `spawn_account`.
-    pub(super) async fn run_import(self: Arc<Self>, job: ImportJob) {
-        let ImportJob {
-            flow_id,
-            tokens,
-            http,
-            settings,
-            apply_existing_settings,
-            cancel,
-        } = job;
+    pub(super) async fn run_import(
+        self: &Arc<Self>,
+        flow_id: &str,
+        lines: ImportLines,
+        cancel: &CancellationToken,
+    ) {
+        match lines {
+            ImportLines::Pasted {
+                tokens,
+                http,
+                settings,
+                apply_existing_settings,
+            } => {
+                for (index, token) in tokens.into_iter().enumerate() {
+                    let line = self.import_pasted(
+                        &http,
+                        &token,
+                        &settings,
+                        apply_existing_settings,
+                        cancel,
+                    );
 
-        for (index, token) in tokens.into_iter().enumerate() {
-            if cancel.is_cancelled() {
-                break;
-            }
-
-            self.set_import_line(&flow_id, index, ImportTokenOutcome::Checking)
-                .await;
-
-            match self
-                .import_one(&http, &token, &settings, apply_existing_settings, &cancel)
-                .await
-            {
-                LineOutcome::Settled(outcome) => {
-                    self.set_import_line(&flow_id, index, outcome).await;
+                    if !self.settle_line(flow_id, index, line, cancel).await {
+                        break;
+                    }
                 }
-                LineOutcome::Cancelled => {
-                    self.set_import_line(&flow_id, index, ImportTokenOutcome::Pending)
-                        .await;
-                    break;
+            }
+            ImportLines::Moved(accounts) => {
+                for (index, account) in accounts.into_iter().enumerate() {
+                    let line = self.import_moved(account, cancel);
+
+                    if !self.settle_line(flow_id, index, line, cancel).await {
+                        break;
+                    }
                 }
             }
         }
@@ -123,47 +133,54 @@ impl Manager {
             ImportTokensFlowStatus::Completed
         };
 
-        self.set_import_status(&flow_id, status).await;
+        self.set_import_status(flow_id, status).await;
     }
 
-    pub(super) async fn import_one(
-        self: &Arc<Self>,
-        http: &Arc<KickHttp>,
-        token: &str,
-        settings: &AccountSettingsPatch,
-        apply_existing_settings: bool,
+    // ! `false`: the import was cancelled, the lines left stay as they are.
+    async fn settle_line(
+        &self,
+        flow_id: &str,
+        index: usize,
+        line: impl std::future::Future<
+            Output = std::result::Result<ImportTokenOutcome, ImportLineError>,
+        >,
         cancel: &CancellationToken,
-    ) -> LineOutcome {
-        match self
-            .import_one_inner(http, token, settings, apply_existing_settings, cancel)
-            .await
-        {
-            Ok(SignedIn {
-                account_id,
-                refreshed,
-            }) => LineOutcome::Settled(ImportTokenOutcome::Imported {
-                account_id,
-                refreshed,
-            }),
-            Err(ImportLineError::Cancelled) => LineOutcome::Cancelled,
-            Err(ImportLineError::Failed(error)) => {
-                tracing::warn!(%error, "a line in a token import failed");
-
-                LineOutcome::Settled(ImportTokenOutcome::Failed {
-                    problem: error.code(),
-                })
-            }
+    ) -> bool {
+        if cancel.is_cancelled() {
+            return false;
         }
+
+        self.set_import_line(flow_id, index, ImportTokenOutcome::Checking)
+            .await;
+
+        let (outcome, goes_on) = match line.await {
+            Ok(outcome) => (outcome, true),
+            Err(ImportLineError::Cancelled) => (ImportTokenOutcome::Pending, false),
+            Err(ImportLineError::Failed(error)) => {
+                tracing::warn!(%error, "a line in an import failed");
+
+                (
+                    ImportTokenOutcome::Failed {
+                        problem: error.code(),
+                    },
+                    true,
+                )
+            }
+        };
+
+        self.set_import_line(flow_id, index, outcome).await;
+
+        goes_on
     }
 
-    pub(super) async fn import_one_inner(
+    async fn import_pasted(
         self: &Arc<Self>,
         default_http: &Arc<KickHttp>,
         token: &str,
         settings: &AccountSettingsPatch,
         apply_existing_settings: bool,
         cancel: &CancellationToken,
-    ) -> std::result::Result<SignedIn, ImportLineError> {
+    ) -> std::result::Result<ImportTokenOutcome, ImportLineError> {
         within_token_line_max(token)?;
 
         let token = crate::kick::auth::parse_pasted_session(token)?;
@@ -177,25 +194,27 @@ impl Manager {
         self.check_kept_proxy(&user_id, apply_existing_settings)
             .await?;
 
-        self.finish_login(
-            session,
-            token,
-            LoginOutcome {
-                source: AccountSource::ImportedToken,
-                // ! Always starts paused, same as a fresh window-sign-in
-                // account: the setup wizard the import flow runs once
-                // results are in decides the real `enabled` state.
-                new_account: AccountSettings {
-                    enabled: false,
-                    ..settings.clone().apply(AccountSettings::default())
+        let signed_in = self
+            .finish_login(
+                session,
+                token,
+                LoginOutcome {
+                    source: AccountSource::ImportedToken,
+                    // ! Always starts paused, same as a fresh window-sign-in
+                    // account: the setup wizard the import flow runs once
+                    // results are in decides the real `enabled` state.
+                    new_account: AccountSettings {
+                        enabled: false,
+                        ..settings.clone().apply(AccountSettings::default())
+                    },
+                    existing_patch: apply_existing_settings.then_some(settings),
                 },
-                existing_patch: apply_existing_settings.then_some(settings),
-            },
-            cancel,
-        )
-        .await
-        .map_err(ImportLineError::from)?
-        .ok_or(ImportLineError::Cancelled)
+                cancel,
+            )
+            .await?
+            .ok_or(ImportLineError::Cancelled)?;
+
+        Ok(signed_in.into())
     }
 
     // ! An existing account kept as is restarts on its own stored proxy: one

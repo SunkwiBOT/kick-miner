@@ -78,8 +78,8 @@ pub const EVENTS: [(&str, Topic); 16] = [
     ("campaign_set_aside", Topic::Drops),
     ("drop_unlinked", Topic::Drops),
     ("campaign_unlinked", Topic::Drops),
-    ("prediction_placed", Topic::Points),
-    ("prediction_result", Topic::Points),
+    ("prediction_placed", Topic::BetPlaced),
+    ("prediction_result", Topic::BetResult),
     ("betting_stopped", Topic::Points),
     ("stream_online", Topic::Other),
     ("stream_offline", Topic::Other),
@@ -207,6 +207,8 @@ fn targets(settings: &NotificationSettings) -> Targets {
 // ! What a day's summary says, for the desktop app and the open dashboards.
 pub struct DaySummary {
     pub day: jiff::civil::Date,
+    // ! The one account it is about, by login.
+    pub account: Option<String>,
     pub notice: Notice,
     // ! « System notifications » and « Browser notifications ».
     pub system: bool,
@@ -214,9 +216,14 @@ pub struct DaySummary {
 }
 
 impl DaySummary {
-    // ! Tagged by its day: every open dashboard shows it under the same tag.
+    // ! Tagged by its day and its account: every open dashboard shows it under the same tag.
     pub fn browser_notice(&self) -> kit::BrowserNotice {
-        kit::BrowserNotice::of(&BRAND, &self.notice, format!("summary-{}", self.day))
+        let tag = match &self.account {
+            Some(account) => format!("summary-{}-{account}", self.day),
+            None => format!("summary-{}", self.day),
+        };
+
+        kit::BrowserNotice::of(&BRAND, &self.notice, tag)
     }
 }
 
@@ -350,11 +357,9 @@ impl Notifier {
                     .get(*key)
                     .filter(|template| !template.trim().is_empty())
                     .and_then(|template| kit::format::check(template, topic.variables()).err());
-                let mut previews: Vec<_> = request
-                    .samples()
-                    .map(|sample| {
-                        let event = preview_event(key, language, sample, recent);
-
+                let mut previews: Vec<_> = preview_events(key, language, request, recent)
+                    .into_iter()
+                    .map(|event| {
                         self.sender
                             .preview(&formatted(event, &voice, &request.format), request.identity)
                     })
@@ -546,6 +551,20 @@ fn points_of(event: &MinerEvent) -> Option<i64> {
     }
 }
 
+fn bet_result(event: &MinerEvent) -> Option<BetResult> {
+    event.context.bet_result
+}
+
+// ! None for a bet this app knows nothing of: one placed by hand, whose result alone is told.
+fn stake_of(event: &MinerEvent) -> Option<i64> {
+    match event.kind {
+        EventKind::PredictionPlaced => event.context.points,
+        EventKind::PredictionResult => event.context.staked,
+        _ => None,
+    }
+    .filter(|stake| *stake > 0)
+}
+
 fn value(event: &MinerEvent, language: &str, name: &str) -> Option<String> {
     let context = &event.context;
     let count = |value: i64| i18n::number(language, value);
@@ -578,6 +597,33 @@ fn value(event: &MinerEvent, language: &str, name: &str) -> Option<String> {
             _ => Some(crate::VERSION.to_owned()),
         },
         var::NEW_VERSION => context.version.clone(),
+        var::RESULT => bet_result(event).map(|result| {
+            let key = match result {
+                BetResult::Win => "bets_state_won",
+                BetResult::Lose => "bets_state_lost",
+                BetResult::Refund => "bets_state_refunded",
+            };
+
+            i18n::text(language, key, &[])
+        }),
+        var::RESULT_ICON => bet_result(event).map(|result| {
+            match result {
+                BetResult::Win => "🟢",
+                BetResult::Lose => "🔴",
+                BetResult::Refund => "⚪",
+            }
+            .to_owned()
+        }),
+        var::PROFIT => bet_result(event)
+            .zip(stake_of(event))
+            .map(|(result, stake)| {
+                let net = result.net(stake, context.points_won.unwrap_or_default());
+
+                format!("{}{}", if net > 0 { "+" } else { "" }, count(net))
+            }),
+        var::STAKE => stake_of(event).map(count),
+        var::OUTCOME => context.outcome.clone(),
+        var::ODDS => context.odds.map(|odds| i18n::odds(language, odds)),
         _ => None,
     }
 }
@@ -814,6 +860,52 @@ fn preview_event(
         .unwrap_or(built)
 }
 
+const RESULTS: [BetResult; 3] = [BetResult::Win, BetResult::Lose, BetResult::Refund];
+
+// ! One per sample; a bet's result shows won, lost and refunded, whatever the last ones were.
+fn preview_events(
+    key: &str,
+    language: &'static str,
+    request: &NotificationPreviewRequest,
+    recent: &Recent,
+) -> Vec<MinerEvent> {
+    let samples: Vec<_> = request.samples().collect();
+
+    if key != "prediction_result" {
+        return samples
+            .into_iter()
+            .map(|sample| preview_event(key, language, sample, recent))
+            .collect();
+    }
+
+    (0..samples.len().max(RESULTS.len()))
+        .map(|index| {
+            let sample = samples[index % samples.len()];
+            let result = RESULTS[index % RESULTS.len()];
+            let latest = preview_event(key, language, sample, recent);
+
+            if latest.context.bet_result == Some(result) {
+                latest
+            } else {
+                ended(sample_for(key, language, sample), result)
+            }
+        })
+        .collect()
+}
+
+// ! The sample's bet, which won, with another result.
+fn ended(mut event: MinerEvent, result: BetResult) -> MinerEvent {
+    let context = &mut event.context;
+
+    context.bet_result = Some(result);
+
+    if result != BetResult::Win {
+        context.points_won = Some(0);
+    }
+
+    event
+}
+
 // ! The Journal keeps no name nor picture (`MinerEvent::stored`): the page's own for the account,
 // as a built sample takes them, and for the channel where it is the sample's.
 fn named(mut event: MinerEvent, sample: &NotificationSample) -> MinerEvent {
@@ -886,6 +978,15 @@ fn sample_for(key: &str, language: &'static str, sample: &NotificationSample) ->
     let required = sample.required.unwrap_or(SAMPLE_REQUIRED).max(minutes);
     let points = sample.points.map_or(SAMPLE_POINTS, i64::from);
     let balance = sample.balance.map_or(SAMPLE_BALANCE, i64::from);
+    let stake = points * SAMPLE_STAKE_FACTOR;
+    let bet = EventContext {
+        outcome: sample
+            .outcome
+            .clone()
+            .or_else(|| name("notify_test_outcome")),
+        odds: Some(SAMPLE_ODDS),
+        ..channel.clone()
+    };
     let (kind, context) = match key {
         "drop_claimed" => (EventKind::DropClaimed, drops),
         "drop_ready" => (
@@ -931,28 +1032,24 @@ fn sample_for(key: &str, language: &'static str, sample: &NotificationSample) ->
         "prediction_placed" => (
             EventKind::PredictionPlaced,
             EventContext {
-                points: Some(points * SAMPLE_STAKE_FACTOR),
-                outcome: sample
-                    .outcome
-                    .clone()
-                    .or_else(|| name("notify_test_outcome")),
-                ..channel
+                points: Some(stake),
+                ..bet
             },
         ),
         "prediction_result" => (
             EventKind::PredictionResult,
             EventContext {
                 bet_result: Some(BetResult::Win),
-                points_won: Some(points * SAMPLE_STAKE_FACTOR * 2),
-                staked: Some(points * SAMPLE_STAKE_FACTOR),
+                points_won: Some((stake as f64 * SAMPLE_ODDS) as i64),
+                staked: Some(stake),
                 balance: Some(balance),
-                ..channel
+                ..bet
             },
         ),
         "betting_stopped" => (
             EventKind::BettingStopped,
             EventContext {
-                points: Some(points * SAMPLE_STAKE_FACTOR * 10),
+                points: Some(stake * 10),
                 ..channel
             },
         ),
@@ -1001,6 +1098,7 @@ const SAMPLE_REQUIRED: u32 = 120;
 const SAMPLE_POINTS: i64 = 50;
 const SAMPLE_BALANCE: i64 = 12_340;
 const SAMPLE_STAKE_FACTOR: i64 = 10;
+const SAMPLE_ODDS: f64 = 1.85;
 const SAMPLE_LEVEL: u32 = 12;
 const SAMPLE_REFUSAL: &str = "403";
 

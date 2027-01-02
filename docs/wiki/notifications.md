@@ -32,6 +32,8 @@ you: an account to sign in, a Drop to claim or to link, a streak at risk. Discor
 a picture, like the app or as a short strip, or as text; ntfy, webhooks and your devices' notifications
 get the text. When nothing happened, nothing is sent. If the computer is off or asleep at that hour,
 it is sent once it is back, even the next day; after several days, only the last one is. An account whose notifications are off is not in it.
+“One summary per account” sends each account's own at the same hour, instead of one for all. “Virtual
+bets”, off by default, adds those of the strategies you tick, in a block of their own.
 
 Kick Miner also shows desktop notifications, and on a server, browser notifications while the
 dashboard is open.

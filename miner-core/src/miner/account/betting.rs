@@ -1,8 +1,9 @@
 use super::*;
+use crate::config::ChannelPointsSettings;
 use miner_kit::predictions::{
-    self, virtual_bets, Around, BetChannel, BetResult, DecisionCheck, LimitReached,
-    PredictionDecision, PredictionEvent, PredictionSettings, Room, Skip, Unanswered, Verdict,
-    VirtualStrategy,
+    self, bets, virtual_strategies, Around, BetChannel, BetResult, BetStrategy, DecisionCheck,
+    LimitReached, NoBet, Placing, PredictionDecision, PredictionEvent, PredictionSettings, Room,
+    Skip, Unanswered, Verdict,
 };
 
 // ! By listed channel, under its id and its name: a bet keeps the first, a list only the second.
@@ -21,11 +22,15 @@ impl LossLimits {
     }
 }
 
-fn strategies_of<'a>(streamers: &'a [StreamerSettings], login: &str) -> &'a [VirtualStrategy] {
-    streamers
+// ! The ones that try virtual points on that channel, while it is on.
+fn virtual_of<'a>(points: &'a ChannelPointsSettings, login: &str) -> Vec<&'a BetStrategy> {
+    points
+        .streamers
         .iter()
         .find(|streamer| streamer.login == login && streamer.enabled)
-        .map_or(&[], |streamer| &streamer.virtual_strategies)
+        .map_or_else(Vec::new, |streamer| {
+            virtual_strategies(&points.strategies, &streamer.strategies)
+        })
 }
 
 impl<T: KickApi> AccountMiner<T> {
@@ -47,15 +52,27 @@ impl<T: KickApi> AccountMiner<T> {
         self.betting.loss(
             &streamer.login,
             self.known_channel_id(&streamer.login).as_deref(),
-            &streamer.predictions,
+            &self
+                .settings
+                .channel_points
+                .real_strategy(streamer)?
+                .predictions,
         )
+    }
+
+    fn loss_limit(&self, streamer: &StreamerSettings) -> Option<u32> {
+        self.settings
+            .channel_points
+            .real_strategy(streamer)?
+            .predictions
+            .active_loss_limit()
     }
 
     fn loss_limits(&self) -> LossLimits {
         let mut limits = HashMap::new();
 
         for streamer in &self.settings.channel_points.streamers {
-            let limit = streamer.predictions.active_loss_limit();
+            let limit = self.loss_limit(streamer);
 
             if let Some(id) = self.known_channel_id(&streamer.login) {
                 limits.insert(id, limit);
@@ -83,14 +100,13 @@ impl<T: KickApi> AccountMiner<T> {
     // paused, signed out, or no longer follows the channel.
     pub(super) fn close_forgotten_bets(&mut self, now: Timestamp) {
         let open = self
-            .virtual_results
-            .values()
-            .flatten()
-            .any(|result| result.open > 0);
+            .strategy_results
+            .iter()
+            .any(|result| !result.real && result.open > 0);
 
         if open {
             match self.betting.give_back(&self.context.store, now) {
-                Ok(true) => self.read_virtual_results(None),
+                Ok(true) => self.read_results(None),
                 Ok(false) => {}
                 Err(error) => self.betting_error(
                     "a forgotten virtual bet could not be given back",
@@ -118,7 +134,7 @@ impl<T: KickApi> AccountMiner<T> {
                 (
                     streamer.login.clone(),
                     self.known_channel_id(&streamer.login),
-                    streamer.predictions.active_loss_limit(),
+                    self.loss_limit(streamer),
                 )
             })
             .collect();
@@ -137,19 +153,10 @@ impl<T: KickApi> AccountMiner<T> {
 
         self.give_up_bets(None);
 
-        if let Err(error) = virtual_bets::forget_removed(
+        if let Err(error) = bets::forget_removed(
             &self.context.store,
             &self.id,
-            self.settings
-                .channel_points
-                .streamers
-                .iter()
-                .map(|streamer| {
-                    (
-                        streamer.login.as_str(),
-                        streamer.virtual_strategies.as_slice(),
-                    )
-                }),
+            &self.settings.channel_points.strategies,
         ) {
             self.betting_error(
                 "the bets of removed strategies could not be forgotten",
@@ -158,20 +165,24 @@ impl<T: KickApi> AccountMiner<T> {
             );
         }
 
-        self.read_virtual_results(None);
+        self.read_results(None);
         self.watch_open_bets();
     }
 
     // ! A bet of before a restart is read to its result too, whatever was turned off since.
     fn watch_open_bets(&mut self) {
-        let tried = self
-            .virtual_results
-            .iter()
-            .filter(|(_, results)| results.iter().any(|result| result.open > 0))
-            .map(|(login, _)| login.as_str());
+        let tried =
+            bets::open_virtual_channels(&self.context.store, &self.id).unwrap_or_else(|error| {
+                self.betting_error("the open virtual bets could not be read", None, error);
 
-        self.bets
-            .watch(self.betting.awaited_channels().chain(tried));
+                Vec::new()
+            });
+
+        self.bets.watch(
+            self.betting
+                .awaited_channels()
+                .chain(tried.iter().map(String::as_str)),
+        );
     }
 
     fn publish_stopped(&mut self, reached: Option<LimitReached>) {
@@ -202,6 +213,8 @@ impl<T: KickApi> AccountMiner<T> {
             Timestamp::now(),
         ) {
             Ok((unanswered, reached)) => {
+                let gone = !unanswered.is_empty();
+
                 for Unanswered { channel, stake } in unanswered {
                     let event = self
                         .emit(
@@ -217,6 +230,10 @@ impl<T: KickApi> AccountMiner<T> {
                 }
 
                 self.publish_stopped(reached);
+
+                if gone {
+                    self.read_results(None);
+                }
             }
             Err(error) => {
                 self.betting_error("a bet without a result could not be counted", None, error)
@@ -264,29 +281,66 @@ impl<T: KickApi> AccountMiner<T> {
         &mut self,
         event: &PredictionEvent,
         login: &str,
+        strategy_id: &str,
         settings: &PredictionSettings,
         outcome_id: &str,
         stake: i64,
     ) -> bool {
         let written = self.betting.placing(
             &self.context.store,
-            &event.id,
-            BetChannel {
-                id: &event.channel_id,
+            &Placing {
+                strategy_id,
+                event,
                 login,
+                outcome_id,
+                stake,
+                settings,
             },
-            outcome_id,
-            stake,
             self.context.clock.corrected_now(),
         );
 
         match written {
-            Ok(()) => true,
+            Ok(()) => {
+                self.real_bet_changed(Some(strategy_id.to_owned()));
+
+                true
+            }
             Err(error) => {
                 self.betting_error("a stake could not be written", Some(login), error);
 
                 settings.active_loss_limit().is_none()
             }
+        }
+    }
+
+    // ! Why the strategy that bets on that channel let a prediction go, for its own history.
+    pub(super) fn keep_no_bet(&self, event: &PredictionEvent, login: &str, why: NoBet) {
+        let points = &self.settings.channel_points;
+        let strategy = points
+            .streamers
+            .iter()
+            .find(|streamer| streamer.login == login)
+            .and_then(|streamer| points.real_strategy(streamer))
+            .filter(|_| why.skip != Skip::PredictionsOff);
+
+        let Some(strategy) = strategy else {
+            return;
+        };
+        let let_go = bets::LetGo {
+            strategy_id: &strategy.id,
+            real: true,
+            channel: login,
+            event,
+            why,
+            settings: &strategy.predictions,
+        };
+
+        if let Err(error) = self
+            .context
+            .store
+            .record_no_bet(&self.id, &let_go, Timestamp::now())
+        {
+            self.betting_error("a prediction let go could not be kept", Some(login), error);
         }
     }
 
@@ -297,21 +351,30 @@ impl<T: KickApi> AccountMiner<T> {
     }
 
     pub(super) fn stake_never_placed(&mut self, event_id: &str) {
+        let strategy = self.betting_strategy(event_id);
+
         if let Err(error) = self.betting.never_placed(&self.context.store, event_id) {
             self.betting_error("a stake never placed could not be taken back", None, error);
         }
+
+        self.real_bet_changed(strategy);
     }
 
     pub(super) fn stake_refused(&mut self, event_id: &str) {
+        let strategy = self.betting_strategy(event_id);
+
         self.context.own_bets.refused(event_id, &self.id);
 
         if let Err(error) = self.betting.refused(&self.context.store, event_id) {
             self.betting_error("a refused stake could not be taken back", None, error);
         }
+
+        self.real_bet_changed(strategy);
     }
 
     pub(super) fn count_end(&mut self, event: &PredictionEvent) {
         let limits = self.loss_limits();
+        let strategy = self.betting_strategy(&event.id);
 
         match self.betting.ended(
             &self.context.store,
@@ -322,50 +385,60 @@ impl<T: KickApi> AccountMiner<T> {
             Ok(reached) => self.publish_stopped(reached),
             Err(error) => self.betting_error("the end of a bet could not be counted", None, error),
         }
+
+        self.real_bet_changed(strategy);
     }
 
-    // ! Read from the bets only when one of them changes: a snapshot takes them as they are.
-    fn read_virtual_results(&mut self, channel: Option<&str>) {
-        for streamer in &self.settings.channel_points.streamers {
-            if channel.is_some_and(|channel| channel != streamer.login) {
-                continue;
+    // ! Read from the bets only when one of them changes: a snapshot takes them as they are. `only`:
+    // the strategies whose bets did, all of them without it.
+    fn read_results(&mut self, only: Option<&[String]>) {
+        let strategies = &self.settings.channel_points.strategies;
+        let changed = |id: &String| only.is_none_or(|only| only.contains(id));
+
+        match bets::strategy_results(
+            &self.context.store,
+            &self.id,
+            strategies.iter().filter(|strategy| changed(&strategy.id)),
+        ) {
+            Ok(results) => {
+                self.strategy_results
+                    .retain(|result| !changed(&result.strategy_id));
+                self.strategy_results.extend(results);
             }
-
-            if streamer.virtual_strategies.is_empty() {
-                self.virtual_results.remove(&streamer.login);
-
-                continue;
-            }
-
-            match virtual_bets::virtual_results(
-                &self.context.store,
-                &self.id,
-                &streamer.login,
-                &streamer.virtual_strategies,
-            ) {
-                Ok(mut results) => {
-                    for result in &mut results {
-                        result.last_skip =
-                            self.betting.virtual_bets().last_skip(&result.strategy_id);
-                    }
-
-                    self.virtual_results.insert(streamer.login.clone(), results);
-                }
-                Err(error) => {
-                    tracing::warn!(account = %self.login, %error, "the virtual strategies could not be read")
-                }
-            }
+            Err(error) => self.betting_error(
+                "the results of the strategies could not be read",
+                None,
+                error,
+            ),
         }
+    }
+
+    // ! `strategy`: the one whose real bet was placed, taken back or settled.
+    fn real_bet_changed(&mut self, strategy: Option<String>) {
+        if let Some(strategy) = strategy {
+            self.read_results(Some(&[strategy]));
+        }
+    }
+
+    // ! The bet as it was placed, even before a restart; none for one the app did not place.
+    pub(super) fn bet_placed(&self, event_id: &str) -> Option<bets::PlacedBet> {
+        bets::placed_bet(&self.context.store, &self.id, event_id).unwrap_or_else(|error| {
+            self.betting_error("a placed bet could not be read", None, error);
+
+            None
+        })
+    }
+
+    fn betting_strategy(&self, event_id: &str) -> Option<String> {
+        self.betting.strategy_of(event_id).map(str::to_owned)
     }
 
     // ! Beside the real bets, on the same words from the platform: none on a channel read only to
     // settle its bets after its stream ended.
     pub(super) fn virtual_seen(&mut self, login: &str, event: &PredictionEvent) {
-        let strategies = strategies_of(&self.settings.channel_points.streamers, login);
+        let strategies = virtual_of(&self.settings.channel_points, login);
 
-        if strategies.is_empty()
-            || (event.status == predictions::event::ACTIVE && !self.is_live(login))
-        {
+        if event.status == predictions::event::ACTIVE && !self.is_live(login) {
             return;
         }
 
@@ -375,12 +448,12 @@ impl<T: KickApi> AccountMiner<T> {
             &self.context.store,
             account,
             login,
-            strategies,
+            &strategies,
             event,
             self.context.clock.latest_now(),
         ) {
-            Ok(true) => self.read_virtual_results(Some(login)),
-            Ok(false) => {}
+            Ok(settled) if settled.is_empty() => {}
+            Ok(settled) => self.read_results(Some(&settled)),
             Err(error) => self.betting_error(
                 "a prediction could not be told to the virtual strategies",
                 Some(login),
@@ -423,11 +496,11 @@ impl<T: KickApi> AccountMiner<T> {
     }
 
     pub(super) fn next_virtual_bet_at(&self) -> Option<Timestamp> {
-        let streamers = &self.settings.channel_points.streamers;
+        let points = &self.settings.channel_points;
 
         self.betting
             .virtual_bets()
-            .next_at(|login| strategies_of(streamers, login))
+            .next_at(|login| virtual_of(points, login))
     }
 
     // ! `now`: the platform's own time, which stamped the predictions.
@@ -437,49 +510,46 @@ impl<T: KickApi> AccountMiner<T> {
         }
 
         let closed = self.closed_to_virtual();
-        let streamers = &self.settings.channel_points.streamers;
-        let results = &self.virtual_results;
+        let points = &self.settings.channel_points;
+        let results = &self.strategy_results;
         let (account, bets) = self.betting.virtual_desk();
-        let changed = bets.place_due(
+        let placed = bets.place_due(
             &self.context.store,
             account,
-            |login| strategies_of(streamers, login),
+            |login| virtual_of(points, login),
             |login| closed.get(login).copied(),
             |login, strategy| {
                 results
-                    .get(login)
-                    .and_then(|results| results.iter().find(|one| one.strategy_id == strategy.id))
-                    .map_or(i64::from(strategy.balance), |result| result.balance)
+                    .iter()
+                    .find(|one| !one.real && one.strategy_id == strategy.id)
+                    .and_then(|result| result.balances.iter().find(|one| one.channel == login))
+                    .map_or(i64::from(strategy.balance), |held| held.balance)
             },
             now,
         );
 
-        match changed {
-            Ok(channels) => {
-                for channel in channels {
-                    self.read_virtual_results(Some(&channel));
-                }
+        match placed {
+            Ok(strategies) if strategies.is_empty() => {}
+            Ok(strategies) => {
+                self.read_results(Some(&strategies.into_iter().collect::<Vec<_>>()));
             }
             Err(error) => {
                 self.betting_error("the virtual bets could not be placed", None, error);
-                self.read_virtual_results(None);
+                self.read_results(None);
             }
         }
     }
 
-    pub(super) fn restart_virtual_strategy(
-        &mut self,
-        login: &str,
-        strategy_id: &str,
-    ) -> Result<()> {
-        virtual_bets::restart_virtual(&self.context.store, &self.id, login, strategy_id)?;
-        self.read_virtual_results(Some(login));
+    pub(super) fn restart_virtual_strategy(&mut self, strategy_id: &str) -> Result<()> {
+        bets::restart_virtual(&self.context.store, &self.id, strategy_id)?;
+        self.read_results(Some(&[strategy_id.to_owned()]));
 
         Ok(())
     }
 
     pub(super) fn count_result(&mut self, event_id: &str, result: BetResult, payout: i64) {
         let limits = self.loss_limits();
+        let strategy = self.betting_strategy(event_id);
 
         match self.betting.settled(
             &self.context.store,
@@ -494,6 +564,8 @@ impl<T: KickApi> AccountMiner<T> {
                 self.betting_error("the result of a bet could not be counted", None, error)
             }
         }
+
+        self.real_bet_changed(strategy);
     }
 
     // ! The other accounts of the app are counted in the odds of this one's bet. The checks kept
@@ -542,6 +614,17 @@ impl<T: KickApi> AccountMiner<T> {
     fn details_kept(&self) -> bool {
         self.settings.channel_points.prediction_history
             && self.settings.channel_points.prediction_details
+    }
+
+    // ! The prediction history takes that channel's predictions: every one of the list but those that
+    // say no. Whatever else is written of a prediction follows its own line, and is nothing without.
+    pub(super) fn records(&self, login: &str) -> bool {
+        let points = &self.settings.channel_points;
+
+        points
+            .streamers
+            .iter()
+            .any(|streamer| streamer.login == login && points.records_predictions(streamer))
     }
 
     fn decision_kept(&self, settings: &PredictionSettings) -> bool {

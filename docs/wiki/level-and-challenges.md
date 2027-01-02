@@ -20,9 +20,13 @@ hours cover that moment. The app must be running to claim it. The overview shows
 Journal says when the reward is held and when it is claimed. With no recharge left, it is claimed at
 once.
 
-With no Drop and no channel points to farm, an account watches a live channel for XP, never one
-streaming a campaign it excludes nor one of its excluded channels. “Watch a channel for XP”, in the account settings and in the steps
-of adding an account, turns that off: no channel is then watched for XP alone, and the account's Home
-card and overview say so.
+With no Drop and no channel points to farm, an account watches a live channel for XP: one of your
+list, else one the account follows on Kick, else one of the most viewed. It moves to a better one
+when it goes live, never between two of the same kind. The channels the account follows are read
+again every half hour. A channel streaming a campaign the account excludes, or one of its excluded
+channels, is never taken. The Home page says where the channel comes from.
+
+“Watch a channel for XP”, in the account settings and in the steps of adding an account, turns that
+off: no channel is then watched for XP alone, and the account's Home card and overview say so.
 
 <a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/level-challenges.avif"><img src="../media/en/level-challenges.avif" alt="An account's Level & XP and its challenges"></a>

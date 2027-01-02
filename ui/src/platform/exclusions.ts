@@ -1,3 +1,4 @@
+import { BadgeMeaning } from "../lib/badge-meanings.constants";
 import type { ExclusionSideViewType, SidedExclusionList } from "../lib/accounts/exclusions.utils";
 import { ExclusionList } from "../lib/bindings/ExclusionList";
 import { ExclusionSide } from "../lib/bindings/ExclusionSide";
@@ -33,6 +34,12 @@ export const IGNORED_OWN_SIDE: Partial<Record<IgnoredKind, ExclusionSide>> = {
 export const IGNORED_KIND_LABELS: Record<IgnoredKind, () => string> = {
   [IgnoredKind.CAMPAIGN]: () => t.exclusions_kind_campaign(),
   [IgnoredKind.DROP]: () => t.exclusions_kind_drop(),
+};
+
+// ! A type wears its own colour, as everywhere.
+export const IGNORED_KIND_MEANINGS: Record<IgnoredKind, BadgeMeaning> = {
+  [IgnoredKind.CAMPAIGN]: BadgeMeaning.LABEL,
+  [IgnoredKind.DROP]: BadgeMeaning.DROPS,
 };
 
 // ! What the « Drops » pages turn on when they add an entry; the « Channel points » page turns

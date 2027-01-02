@@ -8,9 +8,11 @@ The **Journal** keeps every event, by account and by tab, with why each watch st
 each line in your language. Its technical logs add every request sent to Kick and to other
 services. The claimed Drops export as CSV.
 
-“Every prediction”, a switch at the top of the Activity tab, off by default, shows each prediction
-that ended with its sides, their channel points and its winner, and why no bet was placed on it. It
-lists the accounts whose “Prediction history” is on (see below).
+“Every prediction”, a switch at the top of the Activity tab, shows each prediction
+once its vote is closed, with its sides, their channel points, its winner once it is known, and why
+no bet was placed on it. It
+lists the accounts whose “Prediction history” is on (see below),
+and is on by itself for them. These predictions say “Recorded”: the account placed no bet on them.
 
 ## Stats
 
@@ -18,7 +20,8 @@ The **Stats** page shows channel points, Drops and watch time over 7, 30 or 90 d
 per channel. “Prediction history”, in an account's settings, keeps every prediction it sees,
 exported from the Stats page. “Detailed prediction history” adds each prediction's numbers over time, the balances around the
 bet, the settings and the checks behind it, in the JSON export, and “Keep predictions for”
-gives them a time of their own, the Journal's until you choose another.
+gives them a time of their own, the Journal's until you choose another. “Except on these channels”
+leaves out the channels you name.
 
 <a href="https://raw.githubusercontent.com/SunkwiBOT/kick-miner/refs/heads/main/docs/media/en/stats.avif"><img src="../media/en/stats.avif" alt="The Stats page over 30 days"></a>
 
